@@ -37,11 +37,7 @@
       <div id="preparation" hidden><h3>Getting ready</h3><p id="appointment-preparation"></p></div>
       <section id="invoice-detail" hidden aria-label="Invoice breakdown"><h3>Itemized charges</h3><ul id="invoice-lines"></ul></section>
       <section id="calendar-actions" hidden aria-label="Add to calendar">
-        <h3>Add to calendar</h3>
-        <div class="appointment-actions">
-          <a class="btn primary" id="google-calendar" target="_blank" rel="noopener noreferrer">Google Calendar</a>
-          <button class="btn secondary" id="download-calendar" type="button">Download calendar file</button>
-        </div>
+        <button class="btn primary" id="open-calendar" type="button" aria-haspopup="dialog" aria-controls="calendar-sheet">Add to calendar</button>
       </section>
       <section id="payment-actions" hidden>
         <h3 id="payment-heading">Pay deposit</h3>
@@ -79,6 +75,15 @@
       </div>
       <p id="appointment-message" role="status"></p>
     </article>
+    <dialog class="calendar-sheet" id="calendar-sheet" aria-labelledby="calendar-sheet-title"><div class="calendar-sheet__body">
+      <button type="button" class="calendar-sheet__close" id="close-calendar" aria-label="Close">&times;</button>
+      <h2 id="calendar-sheet-title">Add to calendar</h2>
+      <div class="calendar-options">
+        <a class="calendar-option" id="google-calendar" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+        <button class="calendar-option" id="apple-calendar" type="button">Apple Calendar</button>
+        <a class="calendar-option" id="outlook-calendar" target="_blank" rel="noopener noreferrer">Outlook</a>
+      </div>
+    </div></dialog>
     <p class="appointment-help"><a href="/account">My appointments</a><a href="sms:+18282733894">Text Nieman</a><a href="tel:+18282733894">Call (828) 273-3894</a></p>
   </main>
   <script type="module" src="/scripts/appointment-page.mjs"></script>
