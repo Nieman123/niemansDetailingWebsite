@@ -79,6 +79,16 @@ export function googleCalendarUrl(appointment) {
   return `https://calendar.google.com/calendar/render?${query}`;
 }
 
+export function outlookCalendarUrl(appointment) {
+  const { service, start, end, address } = appointment;
+  const query = new URLSearchParams({
+    path: "/calendar/action/compose", rru: "addevent",
+    subject: `${service} | Nieman’s Detailing`, location: address,
+    startdt: new Date(start).toISOString(), enddt: new Date(end).toISOString(),
+  });
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${query}`;
+}
+
 function foldIcs(line) {
   const encoder = new TextEncoder();
   let bytes = 0;

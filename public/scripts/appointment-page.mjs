@@ -1,4 +1,4 @@
-import { appointmentMoney, appointmentRequest, appointmentTime, calendarFile, googleCalendarUrl, taxRateLabel } from "./appointment-utils.mjs";
+import { appointmentMoney, appointmentRequest, appointmentTime, calendarFile, googleCalendarUrl, outlookCalendarUrl, taxRateLabel } from "./appointment-utils.mjs";
 import { reportBookingConversion } from "./booking-analytics.mjs";
 import { slotCalendar, slotPicker } from "./slot-picker.mjs";
 import { tipPicker } from "./tip-picker.mjs";
@@ -117,6 +117,7 @@ function render() {
   byId("appointment-details").hidden = false;
   byId("calendar-actions").hidden = appointment.status !== "confirmed";
   byId("google-calendar").href = googleCalendarUrl(appointment);
+  byId("outlook-calendar").href = outlookCalendarUrl(appointment);
   const dueDeposit = appointment.status === "awaiting_deposit" && appointment.depositDeadline > Date.now();
   const dueBalance = appointment.status === "completed" && balanceCents >= 50;
   byId("payment-actions").hidden = appointment.paymentUnderReview || appointment.paymentPending || (!dueDeposit && !dueBalance);
@@ -157,6 +158,25 @@ function moveDepositNote(start) {
     return "This time is less than 96 hours away. Once Nieman approves it, your deposit becomes nonrefundable.";
   }
   return "Your deposit carries over. Cancel at least 96 hours before the new time for a refund.";
+}
+
+// One "Add to calendar" button opens a sheet with Google, Apple (.ics file), and Outlook.
+function setupCalendarSheet(id) {
+  const sheet = byId("calendar-sheet");
+  const open = byId("open-calendar");
+  open.onclick = () => sheet.showModal();
+  byId("close-calendar").onclick = () => sheet.close();
+  // A tap on the backdrop lands on the dialog element itself.
+  sheet.addEventListener("click", event => { if (event.target === sheet) sheet.close(); });
+  sheet.addEventListener("close", () => open.focus());
+  for (const link of sheet.querySelectorAll("a.calendar-option")) link.addEventListener("click", () => sheet.close());
+  byId("apple-calendar").onclick = () => {
+    const file = new Blob([calendarFile(id, appointment)], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(file);
+    Object.assign(document.createElement("a"), { href: url, download: "detailing-appointment.ics" }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    sheet.close();
+  };
 }
 
 // Request a new time from the same calendar as /schedule: only times open under the booking rules.
@@ -238,12 +258,7 @@ async function openAppointment() {
   render();
   reportBookingConversion(id, appointment);
   if (returned === "complete" && appointment.status === "awaiting_deposit") message.textContent = "Payment is being verified. Keep your appointment link to check again.";
-  byId("download-calendar").onclick = () => {
-    const file = new Blob([calendarFile(id, appointment)], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(file);
-    Object.assign(document.createElement("a"), { href: url, download: "detailing-appointment.ics" }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  };
+  setupCalendarSheet(id);
   const pay = byId("pay-appointment");
   pay.onclick = run(async () => {
     if (!byId("accept-payment").checked) { message.textContent = "Accept the terms to continue."; return; }

@@ -77,6 +77,13 @@ assert.equal((await asOwner('list', { search: 'test customer' })).result.records
 assert.equal((await asOwner('list', { search: '555-0123' })).result.records.length, 2);
 assert.equal((await asOwner('list', { search: 'nobody-matches-this' })).result.records.length, 0);
 assert.deepEqual((await asOwner('list', { view: 'confirmed' })).result.records.map(record => record.status), ['confirmed']);
+// The default "open" queue puts the soonest appointment first, whatever order they were booked in.
+const sooner = await asOwner('create', { ...appointment, requestId: randomUUID(), start: start - 86_400_000, saveClientDefault: false });
+assert.equal(sooner.status, 200, JSON.stringify(sooner));
+const openQueue = (await asOwner('list', { view: 'open' })).result.records;
+assert.equal(openQueue[0].id, sooner.result.id);
+assert.deepEqual(openQueue.map(record => record.start), openQueue.map(record => record.start).sort((x, y) => x - y));
+await db.collection('appointments').doc(sooner.result.id).delete();
 assert.equal((await post('health', {}, stranger.idToken)).status, 403);
 const health = (await asOwner('health')).result;
 assert(Array.isArray(health.checks) && health.checks.some(item => item.id === 'stripe'));
