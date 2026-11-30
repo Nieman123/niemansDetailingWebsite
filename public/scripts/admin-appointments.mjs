@@ -36,9 +36,7 @@ function appointmentUrl(id) {
   if (filter.value !== "open") query.set("filter", filter.value);
   return "/admin/appointments" + (query.size ? "?" + query : "");
 }
-// "open" is the default queue: the server's recent list, minus completed and canceled jobs.
-const serverView = view => view === "open" ? "all" : view;
-const isOpen = record => !["completed", "cancelled"].includes(record.status);
+// "open" is the default queue: every unfinished booking, soonest appointment first, sorted by the server.
 const feedback = () => recordId ? detailStatus : listStatus;
 const refundBanner = Object.assign(document.createElement("p"), { className: "appointment-notice refund-banner", hidden: true });
 listStatus.before(refundBanner);
@@ -680,19 +678,17 @@ async function refreshList() {
 
     const view = filter.value;
     const query = search.value.trim();
-    const { records, next, refunds } = await ownerRequest("list", { view: serverView(view), search: query });
+    const { records, next, refunds } = await ownerRequest("list", { view, search: query });
     if (session !== scope || recordId) return;
     refundBanner.hidden = !refunds.open;
     refundBanner.textContent = refunds.open
       ? `${refunds.open} deposit refund${refunds.open === 1 ? "" : "s"} in progress${refunds.failed ? `, ${refunds.failed} failed and need${refunds.failed === 1 ? "s" : ""} attention in Stripe` : ""}. Choose "Refunds" in the filter to see them.`
       : "";
-    // The default view hides finished and canceled jobs; every other filter is already exact on the server.
-    const visible = view === "open" && !query ? records.filter(isOpen) : records;
-    list.replaceChildren(...visible.map(renderRow));
+    list.replaceChildren(...records.map(renderRow));
     olderCursor = next;
     loadOlder.hidden = !next;
-    status.textContent = visible.length ? (query && records.length === 100 ? "Showing the first 100 matches. Add more of the name or number to narrow it." : "")
-      : query ? "No appointments match that search." : records.length ? (view === "open" ? "No open appointments in this batch. Choose \"All\" to see completed ones." : "No appointments match this filter.") : ["open", "all"].includes(view) ? "Your first appointment will appear here." : "No appointments match this filter.";
+    status.textContent = records.length ? (query && records.length === 100 ? "Showing the first 100 matches. Add more of the name or number to narrow it." : "")
+      : query ? "No appointments match that search." : view === "open" ? "No open appointments. Choose \"All\" to see completed ones." : view === "all" ? "Your first appointment will appear here." : "No appointments match this filter.";
   } catch (error) {
     if (session === scope && recordId === id) {
       status.textContent = id && error.code === "record_not_found" ? "This appointment could not be found." : explain(error);
@@ -831,13 +827,13 @@ search.addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(refreshList, 350);
 });
-// "Recent" and "All" page back through older bookings 50 at a time.
+// "All" pages back through older bookings 50 at a time.
 loadOlder.addEventListener("click", async () => {
   if (!olderCursor) return;
   loadOlder.disabled = true;
   try {
     const { records, next } = await ownerRequest("list", { view: "all", before: olderCursor });
-    list.append(...(filter.value === "open" ? records.filter(isOpen) : records).map(renderRow));
+    list.append(...records.map(renderRow));
     olderCursor = next;
     loadOlder.hidden = !next;
   } catch (error) { listStatus.textContent = explain(error); }
