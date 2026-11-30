@@ -33,7 +33,7 @@
 .appointment-app .business-name { font-weight: 700; color: var(--brand-2); }
 .appointment-summary { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
 .appointment-summary dt { color: var(--muted); }
-.appointment-summary dd { margin: 0; overflow-wrap: anywhere; }
+.appointment-summary dd { margin: 0; overflow-wrap: break-word; min-width: 0; }
 #appointment-preparation { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (min-width: 560px) { .appointment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 920px) { .appointment-layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); } }
