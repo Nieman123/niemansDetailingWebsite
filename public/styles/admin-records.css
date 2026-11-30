@@ -2,7 +2,7 @@
 
 /* ---------- Directory ---------- */
 .records-app .sidebar-head { gap: 12px; }
-.records-app .sidebar-head h2 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.records-app .sidebar-head h2 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
 .records-app .records-head-actions { display: flex; gap: 8px; }
 .records-app .records-refresh { min-height: 40px; padding: 6px 14px; font-size: 14px; }
 .records-app .filters { display: grid; gap: 10px; padding: 0; border: 0; background: none; }
@@ -42,8 +42,8 @@
 
 .records-app .summary-grid { padding: 0; border: 0; background: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .records-app .summary-card { display: grid; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--nd-line); border-radius: 12px; background: var(--nd-surface); }
-.records-app .summary-card .label { overflow: hidden; color: var(--nd-muted); font-size: 11px; letter-spacing: .06em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
-.records-app .summary-card .value { color: var(--nd-text); font-family: var(--nd-font-display); font-size: 22px; font-weight: 800; line-height: 1.1; }
+.records-app .summary-card .label { overflow: hidden; color: var(--nd-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.records-app .summary-card .value { color: var(--nd-text); font-family: var(--nd-font-display); font-size: 22px; font-weight: 700; line-height: 1.1; }
 
 /* ---------- Record cards ---------- */
 .records-app :is(.lead-list, .client-list) { display: grid; grid-auto-rows: max-content; align-content: start; gap: 8px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
@@ -62,7 +62,7 @@
 .records-app :is(.lead-item-name, .client-item-name) { overflow: hidden; font-family: var(--nd-font-display); font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .records-app :is(.lead-item-mid, .client-item-sub) { overflow: hidden; color: var(--nd-text-2); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .records-app :is(.lead-item-bottom, .client-item-bottom) { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--nd-muted); font-size: 13px; }
-.records-app .lead-item-bottom > span:first-child { color: var(--nd-gold); font-family: var(--nd-font-display); font-size: 16px; font-weight: 800; }
+.records-app .lead-item-bottom > span:first-child { color: var(--nd-gold); font-family: var(--nd-font-display); font-size: 16px; font-weight: 700; }
 .records-app .pill { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; }
 
 .record-quick { display: flex; flex-direction: column; border-left: 1px solid var(--nd-line); }
@@ -74,23 +74,23 @@
 /* ---------- Record detail ---------- */
 .records-app :is(#lead-detail-card, #client-detail-card) { gap: 18px; }
 .records-app .detail-header { display: grid; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--nd-line); }
-.records-app .detail-header h3 { margin: 0; font-size: clamp(26px, 4vw, 32px); font-weight: 800; letter-spacing: -.02em; }
+.records-app .detail-header h3 { margin: 0; font-size: clamp(26px, 4vw, 32px); font-weight: 700; letter-spacing: -.02em; }
 .records-app .detail-actions { display: flex; flex-wrap: wrap; flex-direction: row; align-items: stretch; justify-content: flex-start; gap: 8px; width: 100%; }
 .records-app .detail-actions .btn { flex: 0 1 auto; min-width: 110px; padding-inline: 18px; }
 .records-app .detail-actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; text-align: center; }
 .records-app .detail-actions .pill { margin-right: 100%; grid-column: 1 / -1; justify-self: start; padding: 4px 12px; border: 1px solid var(--nd-gold-line); background: var(--nd-gold-tint); color: var(--nd-gold); font-size: 15px; text-transform: none; }
 .records-app .detail-actions .records-contact { border-color: var(--nd-purple); background: var(--nd-purple-tint); color: var(--nd-text); }
 .records-app .detail-actions [aria-disabled="true"] { opacity: .4; pointer-events: none; }
-.records-app .detail-section h4 { margin: 0 0 12px; color: var(--nd-gold); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.records-app .detail-section h4 { margin: 0 0 12px; color: var(--nd-gold); font-size: 13px; }
 .records-app .detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--nd-line); border-radius: 14px; background: var(--nd-line); }
 .records-app .detail-grid .row { display: grid; grid-template-columns: 1fr; gap: 3px; padding: 12px 14px; border: 0; background: var(--nd-surface); }
-.records-app .detail-grid .k { color: var(--nd-muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.records-app .detail-grid .k { color: var(--nd-muted); font-size: 12px; }
 .records-app .detail-grid .v { color: var(--nd-text); font-size: 15px; overflow-wrap: anywhere; }
 .records-app :is(.records-fold, .records-tech) { border: 1px solid var(--nd-line); border-radius: 14px; padding: 0 16px; }
 .records-app :is(.records-fold, .records-tech)[open] { padding-bottom: 16px; }
 .records-app :is(.records-fold, .records-tech) > summary {
   display: flex; align-items: center; justify-content: space-between; min-height: 54px; list-style: none;
-  color: var(--nd-gold); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--nd-gold); font-size: 13px; font-weight: 700;
 }
 .records-app :is(.records-fold, .records-tech) > summary::-webkit-details-marker { display: none; }
 .records-app .records-tech pre { overflow-x: auto; padding: 12px; border-radius: 10px; background: var(--nd-bg); font-size: 13px; }
