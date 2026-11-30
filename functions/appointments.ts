@@ -1648,9 +1648,12 @@ export async function reconcileAppointments(db: Firestore) {
 }
 
 const LIST_PAGE = 50;
-const LIST_VIEWS = new Set(["all", "today", "pending_approval", "awaiting_deposit", "confirmed", "in_progress", "due", "refunds", "cancelled"]);
+const LIST_VIEWS = new Set(["open", "all", "today", "pending_approval", "awaiting_deposit", "confirmed", "in_progress", "due", "refunds", "cancelled"]);
 const refundOpenState = (appointment: Appointment) => !!appointment.refund && appointment.refund.state !== "succeeded";
 const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) => b.createdAt - a.createdAt;
+// The default queue: every booking that isn't finished, canceled or a no-show, soonest start first.
+const OPEN_STATUSES = ["draft", "awaiting_deposit", "pending_approval", "confirmed", "in_progress"];
+const soonestFirst = (a: { start: number }, b: { start: number }) => (a.start || Infinity) - (b.start || Infinity);
 
 // The admin queue. Each filter runs its own query so older records stay reachable, and search scans
 // the most recent 1,000 bookings by name, phone, email, address, vehicle or notes.
@@ -1674,6 +1677,8 @@ async function listAppointments(db: Firestore, body: Record<string, unknown>) {
     if (before !== null) query = query.startAfter(before);
     records = rows(await query.limit(LIST_PAGE).get());
     if (records.length === LIST_PAGE) next = records[records.length - 1].appointment.createdAt;
+  } else if (view === "open") {
+    records = rows(await collection.where("status", "in", OPEN_STATUSES).limit(300).get());
   } else if (view === "today") {
     const today = easternDate(now);
     const from = now - 36 * HOUR;
@@ -1688,7 +1693,7 @@ async function listAppointments(db: Firestore, body: Record<string, unknown>) {
     records = rows(await collection.where("status", "==", view).limit(300).get());
   }
   const details = records.map(({ id, appointment }) => adminDetails(id, appointment));
-  if (view === "today") details.sort((a, b) => a.start - b.start);
+  if (view === "today" || (view === "open" && !search)) details.sort(soonestFirst);
   else details.sort(newestFirst);
   const refunds = rows(await collection.where("refund.state", "in", ["queued", "pending", "failed"]).limit(100).get())
     .filter(({ appointment }) => refundOpenState(appointment));
