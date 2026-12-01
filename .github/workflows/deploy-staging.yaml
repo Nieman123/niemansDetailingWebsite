@@ -53,6 +53,7 @@ jobs:
           node scripts/test-deposit-waiver.mjs
           node scripts/test-invoices.mjs
           node scripts/test-business-report.mjs
+          node scripts/test-gift-cards.mjs
 
       - name: Install Firebase CLI
         run: npm install --global "firebase-tools@$FIREBASE_CLI_VERSION"
@@ -68,7 +69,7 @@ jobs:
           trap 'rm -f "$emulator_env"' EXIT
           printf '%s\n' 'APPOINTMENT_INTEGRATIONS_PROJECT=demo-detailing-staging' 'HOSTING_ORIGIN=https://demo-detailing-staging.web.app' > "$emulator_env"
           firebase emulators:exec --non-interactive --project demo-detailing-staging \
-            --only auth,firestore,functions,hosting 'node scripts/test-appointments-api.mjs && node scripts/test-invoices-api.mjs'
+            --only auth,firestore,functions,hosting 'node scripts/test-appointments-api.mjs && node scripts/test-invoices-api.mjs && node scripts/test-gift-cards-api.mjs'
 
       # tools/build-images.mjs reuses a variant when its source bytes and settings are unchanged,
       # so restoring an older cache only rebuilds the images that changed since then.
@@ -226,7 +227,7 @@ jobs:
           });
           assert.equal(unauthorized.status, 401);
           assert.equal((await unauthorized.json()).error, 'sign_in_required');
-          for (const [path, marker] of [['/schedule', 'Schedule your detail'], ['/account', 'My appointments'], ['/admin/content', 'Site content']]) {
+          for (const [path, marker] of [['/schedule', 'Schedule your detail'], ['/account', 'My appointments'], ['/admin/content', 'Site content'], ['/gift-cards', 'Buy a gift card'], ['/admin/gift-cards', 'New gift card']]) {
             const surface = await request(path);
             assert.equal(surface.status, 200);
             assert.ok((await surface.text()).includes(marker), path);

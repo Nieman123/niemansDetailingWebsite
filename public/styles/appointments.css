@@ -85,3 +85,11 @@
 }
 @media (max-width: 599px) { .appointment-customer #open-calendar { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .calendar-sheet[open] { animation: none; } }
+
+/* Gift card code on the invoice and appointment pay pages. */
+.appointment-app .gift-apply { margin: 12px 0 4px; padding: 4px 16px 12px; border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius); }
+.appointment-app .gift-apply > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--nd-gold); }
+.appointment-app .gift-apply__form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.appointment-app .gift-apply__form .field { margin: 0; }
+.appointment-app .gift-apply__form input { text-transform: uppercase; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .04em; }
+@media (max-width: 520px) { .appointment-app .gift-apply__form { grid-template-columns: 1fr; } }

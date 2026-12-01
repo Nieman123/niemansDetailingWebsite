@@ -6,7 +6,7 @@ import type { Request } from "firebase-functions/v2/https";
 import type { Response } from "express";
 import { deliverAppointmentEmails, emailConfigured, queueAppointmentEmail } from "./appointment-email";
 import { describeOpsEvent, pruneOpsEvents, recordOpsEvent } from "./ops-health";
-import { telegramConfigured } from "./telegram";
+import { sendTelegramMessage, telegramConfigured } from "./telegram";
 import { ReportError, businessReport, saveTaxFiling } from "./business-report";
 import { createShortLink, resolveShortLink, shortLinkPath } from "./appointment-short-links";
 import { liveMode } from "./appointment-secrets";
@@ -20,6 +20,7 @@ import {
 } from "./appointment-stripe";
 import { bookingIdFor, clientChanges, clientEmail, findClientForJob, saveCustomerEmail, saveJobToClient, type ClientJob } from "./appointment-clients";
 import { ItemError, catalogItems, itemInvoiceLines, itemSummary, itemsOf, parseOwnerItems, type AppointmentItem } from "./appointment-items";
+import { GiftCardError, changeGiftCard, readGiftCard } from "./gift-card-model";
 import { defaultTaxSettings, parseTaxSettings, taxLineLabel, taxOn, taxPortion, taxRateLabel, type TaxSettings } from "./appointment-tax";
 
 const DAY = 86_400_000;
@@ -32,7 +33,8 @@ const CHECKOUT_WINDOW = 35 * MINUTE;
 const CHECKOUT_HOLD = 10 * MINUTE;
 const POLICY_VERSION = "deposit-v1";
 const DEPOSIT_POLICY = "The $50 deposit applies toward service. Before approval, you can cancel for a full refund. After confirmation, cancel at least 96 hours before the appointment for a refund. Inside 96 hours or for a no-show, the deposit is nonrefundable. An approved reschedule carries your deposit forward without resetting a forfeiture that already applies. If we cancel, you may request a refund or agree to another time.";
-const MANUAL_METHODS = new Set(["cash", "check", "venmo", "cash_app", "other"]);
+// A gift card payment takes its amount off the card in the same transaction, and a reversal puts it back.
+const MANUAL_METHODS = new Set(["cash", "check", "venmo", "cash_app", "gift_card", "other"]);
 type Checkout = {
   attempt: string; kind: "deposit" | "balance"; amount: number; expiresAt: number;
   id?: string; disclosure: string; origin: string; holdUntil?: number;
@@ -164,6 +166,11 @@ class AppointmentError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
 }
 
+const giftCardProblem = (error: unknown) => error instanceof GiftCardError ? new AppointmentError(error.status, error.code) : error;
+async function giftCardFor(db: Firestore, tx: Transaction, code: unknown) {
+  try { return await readGiftCard(db, tx, code); } catch (error) { throw giftCardProblem(error); }
+}
+
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
@@ -267,6 +274,8 @@ function customerDetails(appointment: Appointment) {
     items: itemsOf(appointment),
     refundState: appointment.refund?.state ?? null,
     paymentPending: hasPendingCheck(appointment),
+    giftCardCents: (appointment.payments ?? []).reduce((total, entry) => entry.method === "gift_card" || (entry.method === "reversal" &&
+      (appointment.payments ?? []).some(other => other.id === entry.reference && other.method === "gift_card")) ? total + entry.amount : total, 0),
     finalCents: appointment.finalCents ?? null, balanceCents: remainingBalance(appointment),
     ...taxDetails(appointment),
     invoiceLines: appointment.invoiceLines ?? [],
@@ -709,6 +718,7 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
       let amount = body.amountCents;
       let reference = text(body.reference, 300);
       let entryMethod = method;
+      let giftCard: Awaited<ReturnType<typeof giftCardFor>> | null = null;
       if (action === "clear-check" || action === "return-check") {
         const original = payments.find(entry => entry.id === body.paymentId && entry.method === "check");
         if (!original || original.clearance !== "pending") throw new AppointmentError(409, "payment_unavailable");
@@ -730,11 +740,15 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
         amount = -original.amount;
         reference = original.id;
         entryMethod = "reversal";
+        if (original.method === "gift_card") giftCard = await giftCardFor(db, tx, original.reference);
       } else if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 ||
         amount > (remainingBalance(appointment) ?? 0) || !MANUAL_METHODS.has(method)) {
         throw new AppointmentError(400, "invalid_payment");
       } else if (hasPendingCheck(appointment)) {
         throw new AppointmentError(409, "check_pending");
+      } else if (method === "gift_card") {
+        giftCard = await giftCardFor(db, tx, body.giftCode);
+        reference = giftCard.code;
       }
       // Record how much of each payment is sales tax so collected tax can be reported from the ledger.
       const reversed = entryMethod === "reversal" ? payments.find(payment => payment.id === reference) : undefined;
@@ -743,6 +757,13 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
       const entry: PaymentEntry = { id: operation, amount: amount as number, method: entryMethod, reference, by: uid, at: now,
         ...(entryMethod === "check" ? { clearance: "pending" as const } : {}), ...(taxCents ? { taxCents } : {}),
       };
+      if (giftCard) {
+        try {
+          changeGiftCard(tx, giftCard.ref, giftCard.card, { id: `appointment-${operation}`, at: now, by: uid, cents: amount as number,
+            kind: entryMethod === "reversal" ? "restore" : "appointment", ref: id,
+            label: `${entryMethod === "reversal" ? "Reversed on" : "Paid toward"} ${appointment.service || "appointment"} for ${appointment.name}` });
+        } catch (error) { throw giftCardProblem(error); }
+      }
       tx.create(ref.collection("ledger").doc(operation), entry);
       const paid = { ...appointment, payments: [...payments, entry] };
       tx.update(ref, { payments: paid.payments });
@@ -891,6 +912,47 @@ async function customerShortLink(db: Firestore, id: string, token: unknown) {
     return { code: createShortLink(db, tx, "appointment", id, token as string) };
   });
 }
+
+// A customer types a gift card code on their appointment page once the job is finished. The card covers as much of
+// the balance as it holds; anything left is paid the usual way.
+async function applyGiftCardFromLink(db: Firestore, id: string, token: unknown, code: unknown) {
+  const ref = db.collection("appointments").doc(id);
+  const applied = await db.runTransaction(async tx => {
+    const appointment = (await tx.get(ref)).data() as Appointment | undefined;
+    assertLink(id, token, appointment);
+    const gift = await giftCardFor(db, tx, code);
+    if (appointment.status !== "completed") throw new AppointmentError(409, "gift_card_after_job");
+    if (appointment.checkout) throw new AppointmentError(409, "checkout_active");
+    if (appointment.paymentReview) throw new AppointmentError(409, "payment_review_required");
+    if (hasPendingCheck(appointment)) throw new AppointmentError(409, "check_pending");
+    const balance = remainingBalance(appointment) ?? 0;
+    if (balance <= 0) throw new AppointmentError(409, "nothing_due");
+    if (gift.card.status !== "active") throw new AppointmentError(409, "gift_card_void");
+    if (gift.card.balanceCents <= 0) throw new AppointmentError(409, "gift_card_empty");
+    const payments = appointment.payments ?? [];
+    if (payments.length >= 100) throw new AppointmentError(409, "payment_limit");
+    const amount = Math.min(balance, gift.card.balanceCents);
+    const now = Date.now();
+    const operation = `gift-${randomBytes(12).toString("hex")}`;
+    const taxCents = taxPortion(appointment.finalCents ?? 0, appointment.taxCents ?? 0, paidSoFar(appointment), amount);
+    const entry: PaymentEntry = { id: operation, amount, method: "gift_card", reference: gift.code, by: "customer", at: now, ...(taxCents ? { taxCents } : {}) };
+    try {
+      changeGiftCard(tx, gift.ref, gift.card, { id: `appointment-${operation}`, at: now, by: "customer", cents: amount, kind: "appointment", ref: id,
+        label: `Paid toward ${appointment.service || "appointment"} for ${appointment.name} (applied by the customer)` });
+    } catch (error) { throw giftCardProblem(error); }
+    tx.create(ref.collection("ledger").doc(operation), entry);
+    const paid = { ...appointment, payments: [...payments, entry] };
+    tx.update(ref, { payments: paid.payments });
+    queueOptedInMaintenance(db, tx, id, paid);
+    return { amount, left: gift.card.balanceCents - amount, balance: remainingBalance(paid) ?? 0, name: appointment.name };
+  });
+  if (telegramConfigured()) {
+    await sendTelegramMessage(`🎁 ${applied.name} applied a gift card to their appointment: ${appointmentMoneyText(applied.amount)}.` +
+      (applied.balance ? ` ${appointmentMoneyText(applied.balance)} still due.` : " Paid in full.")).catch(() => undefined);
+  }
+  return { ...(await detailsFromLink(db, id, token)), giftCardApplied: { cents: applied.amount, cardLeftCents: applied.left } };
+}
+const appointmentMoneyText = (cents: number) => "$" + (cents / 100).toFixed(2);
 
 async function detailsFromLink(db: Firestore, id: string, token: unknown) {
   const appointment = await readAppointment(db, id);
@@ -1828,6 +1890,8 @@ export async function handleAppointments(db: Firestore, auth: Auth, req: Request
       result = await customerAccount(db, auth, req, body, action);
     } else if (action === "checkout") {
       result = await openCheckout(db, identifier(body.id)!, body);
+    } else if (action === "apply-gift-card") {
+      result = await applyGiftCardFromLink(db, identifier(body.id)!, body.token, body.code);
     } else if (action === "recheck-payment") {
       const id = identifier(body.id)!;
       const appointment = await readAppointment(db, id);
@@ -2008,8 +2072,9 @@ export async function handleStripeWebhook(db: Firestore, req: Request, res: Resp
     await receipt.set({ sessionId, type: event.type, receivedAt: Date.now() }, { merge: true });
     if (checkoutEvent) {
       const session = await stripeSession(config, sessionId);
-      // Invoice payments from the /pay page share this webhook endpoint.
-      if (session.metadata?.invoiceId) await (await import("./invoice-payments")).applyInvoiceSession(db, session);
+      // Invoice payments from the /pay page and gift card purchases share this webhook endpoint.
+      if (session.metadata?.kind === "gift_card") await (await import("./gift-cards")).applyGiftCardSession(db, session);
+      else if (session.metadata?.invoiceId) await (await import("./invoice-payments")).applyInvoiceSession(db, session);
       else await applyStripeSession(db, session);
     }
     else {

@@ -16,6 +16,7 @@ Key facts for assistants and agents:
 - [Schedule an appointment](https://niemansdetailing.com/schedule): pick a service and an open time with the online scheduler
 - [Instant quote](https://niemansdetailing.com/quote): get a price estimate in seconds
 - [Ceramic coating quote](https://niemansdetailing.com/ceramic-quote): ceramic coating with paint correction, from $1,000 for sedans
+- [Gift cards](https://niemansdetailing.com/gift-cards): buy a gift card online from $25, emailed instantly, never expires
 - [FAQ](https://niemansdetailing.com/faq): what to provide, how long a detail takes, weather, and booking
 
 ## Detailing packages

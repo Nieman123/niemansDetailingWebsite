@@ -451,7 +451,9 @@ try {
   const available = await callWithCalendar('availability',{serviceId:'full',month});
   assert(available.result.slots.length);
   assert.equal(calendarReads,1);
-  const phoneBooking = {name:'Phone customer',phone:'828-555-0199',email:'phone.customer@example.test',customerNotes:' Gate code 1234. Park by the garage. ',start:available.result.slots[0],serviceId:'full',vehicleType:'suv_truck',accepted:true,token:'b'.repeat(64)};
+  // Book a slot with open time after it (30 and 90 minutes later), so the buffer and reschedule checks below don't depend on the time of day the tests run.
+  const openAfter = start => [30, 90].every(minutes => available.result.slots.includes(start + minutes * 60_000));
+  const phoneBooking = {name:'Phone customer',phone:'828-555-0199',email:'phone.customer@example.test',customerNotes:' Gate code 1234. Park by the garage. ',start:available.result.slots.find(openAfter),serviceId:'full',vehicleType:'suv_truck',accepted:true,token:'b'.repeat(64)};
   assert.equal((await callWithCalendar('book',{...phoneBooking,vehicleType:''})).error,'vehicle_required');
   assert.equal((await callWithCalendar('book',{...phoneBooking,phone:''})).error,'invalid_details');
   assert.equal((await callWithCalendar('book',{...phoneBooking,email:''})).error,'email_required');

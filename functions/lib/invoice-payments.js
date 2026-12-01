@@ -23,6 +23,7 @@ const appointment_clients_1 = require("./appointment-clients");
 const appointment_stripe_1 = require("./appointment-stripe");
 const appointment_secrets_1 = require("./appointment-secrets");
 const ops_health_1 = require("./ops-health");
+const gift_card_model_1 = require("./gift-card-model");
 const telegram_1 = require("./telegram");
 const ID = /^[\w-]{1,128}$/;
 const HASH = /^[a-f0-9]{64}$/;
@@ -79,7 +80,7 @@ async function readLinked(db, id, token) {
     assertPayLink(token, invoice);
     return { id, invoice };
 }
-const methodLabel = (method) => ({ check: "Check", cash: "Cash", ach: "Bank transfer", card: "Card", stripe: "Paid online", other: "Payment" }[method] ?? "Payment");
+const methodLabel = (method) => ({ check: "Check", cash: "Cash", ach: "Bank transfer", card: "Card", gift_card: "Gift card", stripe: "Paid online", other: "Payment" }[method] ?? "Payment");
 function openCheckout(invoice, now = Date.now()) {
     return !!invoice.checkout && invoice.checkout.expiresAt > now;
 }
@@ -256,6 +257,46 @@ async function startCheckout(db, idValue, token, tipValue) {
     }
     return { url: session.url };
 }
+// The customer types a gift card code on the pay page. The card covers as much of the balance as it holds.
+async function applyGiftCard(db, idValue, token, code) {
+    const { id } = await readLinked(db, idValue, token);
+    const ref = invoiceRef(db, id);
+    const applied = await db.runTransaction(async (tx) => {
+        const invoice = (await tx.get(ref)).data();
+        assertPayLink(token, invoice);
+        const gift = await (0, gift_card_model_1.readGiftCard)(db, tx, code);
+        if (invoice.status !== "open")
+            throw new invoice_model_1.InvoiceError(409, invoice.status === "paid" ? "already_paid" : "invoice_void");
+        if (openCheckout(invoice))
+            throw new invoice_model_1.InvoiceError(409, "checkout_active");
+        const balance = (0, invoice_model_1.invoiceTotals)(invoice).balanceCents;
+        if (balance <= 0)
+            throw new invoice_model_1.InvoiceError(409, "nothing_due");
+        if (gift.card.status !== "active")
+            throw new gift_card_model_1.GiftCardError(409, "gift_card_void");
+        if (gift.card.balanceCents <= 0)
+            throw new gift_card_model_1.GiftCardError(409, "gift_card_empty");
+        if (invoice.payments.length >= 50)
+            throw new invoice_model_1.InvoiceError(409, "payment_limit");
+        const now = Date.now();
+        const cents = Math.min(balance, gift.card.balanceCents);
+        const payment = { id: `gift-${(0, node_crypto_1.randomBytes)(12).toString("hex")}`, method: "gift_card", reference: gift.code,
+            date: easternDay(now), cents, recordedAt: now, by: "customer" };
+        (0, gift_card_model_1.changeGiftCard)(tx, gift.ref, gift.card, { id: `invoice-${payment.id}`, at: now, by: "customer", cents, kind: "invoice", ref: id,
+            label: `Paid toward invoice ${invoice.number} for ${invoice.billTo.name} (applied by the customer)` });
+        const revised = { ...invoice, payments: [...invoice.payments, payment], updatedAt: now };
+        revised.status = (0, invoice_model_1.invoiceTotals)(revised).balanceCents === 0 ? "paid" : "open";
+        revised.paidAt = revised.status === "paid" ? invoice.paidAt ?? now : null;
+        tx.set(ref, revised);
+        return { invoice: revised, cents, left: gift.card.balanceCents - cents };
+    });
+    const { invoice, cents } = applied;
+    if ((0, telegram_1.telegramConfigured)()) {
+        await (0, telegram_1.sendTelegramMessage)(`🎁 Gift card applied to invoice ${invoice.number} (${invoice.billTo.name}): ${money(cents)}.` +
+            (invoice.status === "paid" ? " Paid in full." : ` ${money((0, invoice_model_1.invoiceTotals)(invoice).balanceCents)} still due.`)).catch(() => undefined);
+    }
+    return { ...(await customerView(invoice, await invoiceSettings(db))), giftCardApplied: { cents, cardLeftCents: applied.left } };
+}
 // Public pay-page API at /api/pay/<action>. Every action needs the invoice ID and a pay-link token.
 async function handleInvoicePay(db, req, res, action) {
     if (req.method !== "POST") {
@@ -295,12 +336,15 @@ async function handleInvoicePay(db, req, res, action) {
         else if (action === "checkout") {
             result = await startCheckout(db, body.id, body.token, body.tipCents);
         }
+        else if (action === "apply-gift-card") {
+            result = await applyGiftCard(db, body.id, body.token, body.code);
+        }
         else
             throw new invoice_model_1.InvoiceError(404, "not_found");
         res.json({ ok: true, result });
     }
     catch (error) {
-        if (error instanceof invoice_model_1.InvoiceError) {
+        if (error instanceof invoice_model_1.InvoiceError || error instanceof gift_card_model_1.GiftCardError) {
             if (error.status >= 500)
                 await (0, ops_health_1.recordOpsEvent)(db, { source: "payments", code: error.code, detail: `During invoice pay "${action}".` });
             res.status(error.status).json({ ok: false, error: error.code });

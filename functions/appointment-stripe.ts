@@ -149,6 +149,36 @@ export async function createInvoiceSession(config: StripeConfig, input: {
   }
 }
 
+// Hosted Checkout for a gift card bought on the site. The order ID and amount ride in metadata, so a paid
+// session can always become a card, even if the order's saved session ID was lost.
+export async function createGiftCardSession(config: StripeConfig, input: {
+  orderId: string; origin: string; amount: number; expiresAt: number; email: string; recipient: string;
+}) {
+  const { orderId, origin, amount, expiresAt } = input;
+  const body: Record<string, string> = {
+    mode: "payment",
+    "metadata[kind]": "gift_card", "metadata[orderId]": orderId, "metadata[amountCents]": String(amount),
+    "payment_intent_data[metadata][kind]": "gift_card", "payment_intent_data[metadata][orderId]": orderId,
+    "payment_intent_data[description]": "Nieman's Detailing gift card",
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": String(amount),
+    "line_items[0][price_data][product_data][name]": "Nieman's Detailing gift card",
+    ...(input.recipient ? { "line_items[0][price_data][product_data][description]": `For ${input.recipient.slice(0, 80)}. Never expires.` }
+      : { "line_items[0][price_data][product_data][description]": "Never expires." }),
+    customer_email: input.email,
+    expires_at: String(Math.floor(expiresAt / 1000)),
+    success_url: `${origin}/gift-cards?checkout=complete`,
+    cancel_url: `${origin}/gift-cards?checkout=back`,
+  };
+  try {
+    return await stripeRequest<StripeSession>(config, "checkout/sessions", { ...body, ...checkoutBranding(origin) }, `gift-${orderId}-branded`);
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.startsWith("stripe_request_400")) throw error;
+    return stripeRequest<StripeSession>(config, "checkout/sessions", body, `gift-${orderId}`);
+  }
+}
+
 export function isSessionId(id: string) {
   return (liveMode() ? /^cs_live_\w+$/ : /^cs_test_\w+$/).test(id);
 }
