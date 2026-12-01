@@ -38,7 +38,7 @@ function friendlyDate(value) {
         return value;
     return new Date(Date.UTC(+match[1], +match[2] - 1, +match[3])).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 }
-const methodLabel = (method) => ({ check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", stripe: "Paid online", other: "Other" }[method] ?? method);
+const methodLabel = (method) => ({ check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", gift_card: "Gift card", stripe: "Paid online", other: "Other" }[method] ?? method);
 // payUrl, when given, adds a clickable "Pay online" line under the payment box of an invoice.
 function invoicePdf(invoice, settings, kind, payUrl) {
     const doc = new pdfkit_1.default({ size: "LETTER", margin: PAGE.margin, bufferPages: true,
@@ -153,7 +153,9 @@ function invoicePdf(invoice, settings, kind, payUrl) {
     for (const credit of invoice.credits)
         rows.push([credit.description, -credit.cents]);
     for (const payment of invoice.payments) {
-        rows.push([`${methodLabel(payment.method)}${payment.reference ? ` #${payment.reference}` : ""}, ${friendlyDate(payment.date)}`, -payment.cents]);
+        // A gift card's full code is as good as cash, so the PDF shows only its last characters.
+        const reference = payment.method === "gift_card" ? ` ending ${payment.reference.slice(-4)}` : payment.reference ? ` #${payment.reference}` : "";
+        rows.push([`${methodLabel(payment.method)}${reference}, ${friendlyDate(payment.date)}`, -payment.cents]);
         // A tip is shown for the record but doesn't change the balance.
         if (payment.tipCents)
             rows.push([`Tip with that payment (thank you!)`, payment.tipCents]);

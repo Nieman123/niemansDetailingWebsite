@@ -59,6 +59,12 @@ const errors = {
   time_unavailable: "This time needs to be reconfirmed. Please text Nieman before paying a deposit.",
   check_pending: "A check is pending clearance. Text Nieman for help with your balance.",
   invalid_tip: "That tip amount doesn't work. Pick another amount, up to the balance.",
+  gift_card_invalid: "That doesn't look like a gift card code. It looks like ND-XXXX-XXXX-XXXX.",
+  gift_card_not_found: "That gift card code wasn't found. Check it and try again.",
+  gift_card_void: "That gift card isn't active. Text Nieman for help.",
+  gift_card_empty: "That gift card has already been used up.",
+  gift_card_after_job: "A gift card can be applied once the job is finished. Mention it to Nieman at your appointment.",
+  nothing_due: "There's nothing left to pay.",
   status_changed: "The appointment status changed. Reopen your link for the latest details.",
   cancellation_terms_changed: "The cancellation terms changed. Reopen the appointment to review the latest terms.",
 };
@@ -125,6 +131,7 @@ function render() {
   else if (appointment.paymentPending) status.textContent += " A check is pending clearance.";
   byId("payment-heading").textContent = dueDeposit ? `Pay ${appointmentMoney(depositCents)} deposit` : `Pay ${appointmentMoney(balanceCents)} balance`;
   byId("tip-options").hidden = !dueBalance;
+  byId("gift-apply").hidden = !dueBalance;
   if (!dueBalance) { tips = null; tipsFor = null; byId("tip-total").hidden = true; }
   else if (tipsFor !== balanceCents) {
     tipsFor = balanceCents;
@@ -268,6 +275,18 @@ async function openAppointment() {
     const { url } = await command("checkout", { accepted: true, ...(tips?.tipCents ? { tipCents: tips.tipCents } : {}) });
     location.assign(url);
   }, pay);
+  const giftButton = byId("gift-button");
+  byId("gift-form").onsubmit = run(async () => {
+    const code = byId("gift-code").value.trim();
+    if (!code) { message.textContent = "Type the code from the gift card."; byId("gift-code").focus(); return; }
+    appointment = await command("apply-gift-card", { code });
+    const { cents, cardLeftCents } = appointment.giftCardApplied;
+    render();
+    byId("gift-code").value = "";
+    message.textContent = `Applied ${appointmentMoney(cents)} from the gift card.` +
+      (appointment.balanceCents ? ` ${appointmentMoney(appointment.balanceCents)} is still due.` : " Your balance is paid in full. Thank you!") +
+      (cardLeftCents ? ` ${appointmentMoney(cardLeftCents)} is left on the card.` : "");
+  }, giftButton);
   setupMove(command);
   const cancel = byId("cancel-appointment");
   cancel.onclick = run(async () => {

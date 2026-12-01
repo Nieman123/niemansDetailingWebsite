@@ -22,6 +22,10 @@ const errors = {
   invalid_tip: "That tip amount doesn't work. Pick another amount, up to the amount due.",
   checkout_active: "A payment is already in progress. Wait a minute, then reload this page.",
   checkout_finished: "That payment just finished. Reload the page to see the latest.",
+  gift_card_invalid: "That doesn't look like a gift card code. It looks like ND-XXXX-XXXX-XXXX.",
+  gift_card_not_found: "That gift card code wasn't found. Check it and try again.",
+  gift_card_void: "That gift card isn't active. Text Nieman for help.",
+  gift_card_empty: "That gift card has already been used up.",
 };
 const explain = error => errors[error?.code] || "Something went wrong. Reload the page to try again, or text Nieman.";
 
@@ -125,6 +129,7 @@ function render() {
       });
     } else { tips = null; label(0); }
   }
+  byId("gift-apply").hidden = !(invoice.status === "open" && totals.balanceCents > 0 && !invoice.checkoutOpen);
   if (invoice.status === "paid") status.textContent = returned === "complete" ? "Payment received. Thank you! A receipt is on its way to your email." : "This invoice is paid. Thank you!";
   else if (invoice.status === "void") status.textContent = "This invoice was cancelled. There's nothing to pay.";
   else if (returned === "complete") status.textContent = "Your payment is processing. This page will update in a moment.";
@@ -175,6 +180,25 @@ async function open() {
       message.textContent = explain(error);
       pay.disabled = false;
     }
+  };
+  byId("gift-form").onsubmit = async event => {
+    event.preventDefault();
+    const code = byId("gift-code").value.trim();
+    if (!code) { message.textContent = "Type the code from the gift card."; byId("gift-code").focus(); return; }
+    const button = byId("gift-button");
+    button.disabled = true;
+    message.textContent = "Applying gift card…";
+    try {
+      invoice = await request("apply-gift-card", { ...link, code });
+      const { cents, cardLeftCents } = invoice.giftCardApplied;
+      render();
+      byId("gift-code").value = "";
+      byId("gift-apply").open = false;
+      message.textContent = `Applied ${money(cents)} from the gift card.` +
+        (invoice.status === "paid" ? " This invoice is paid in full. Thank you!" : ` ${money(invoice.totals.balanceCents)} is still due.`) +
+        (cardLeftCents ? ` ${money(cardLeftCents)} is left on the card.` : "");
+    } catch (error) { message.textContent = explain(error); }
+    finally { button.disabled = false; }
   };
   byId("download-invoice").onclick = () => download(link, "invoice", byId("download-invoice"));
   byId("download-receipt").onclick = () => download(link, "receipt", byId("download-receipt"));

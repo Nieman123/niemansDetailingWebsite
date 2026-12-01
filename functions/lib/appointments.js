@@ -55,6 +55,7 @@ const appointment_booking_1 = require("./appointment-booking");
 const appointment_stripe_1 = require("./appointment-stripe");
 const appointment_clients_1 = require("./appointment-clients");
 const appointment_items_1 = require("./appointment-items");
+const gift_card_model_1 = require("./gift-card-model");
 const appointment_tax_1 = require("./appointment-tax");
 const DAY = 86400000;
 const DEPOSIT_CENTS = 5000;
@@ -66,7 +67,8 @@ const CHECKOUT_WINDOW = 35 * MINUTE;
 const CHECKOUT_HOLD = 10 * MINUTE;
 const POLICY_VERSION = "deposit-v1";
 const DEPOSIT_POLICY = "The $50 deposit applies toward service. Before approval, you can cancel for a full refund. After confirmation, cancel at least 96 hours before the appointment for a refund. Inside 96 hours or for a no-show, the deposit is nonrefundable. An approved reschedule carries your deposit forward without resetting a forfeiture that already applies. If we cancel, you may request a refund or agree to another time.";
-const MANUAL_METHODS = new Set(["cash", "check", "venmo", "cash_app", "other"]);
+// A gift card payment takes its amount off the card in the same transaction, and a reversal puts it back.
+const MANUAL_METHODS = new Set(["cash", "check", "venmo", "cash_app", "gift_card", "other"]);
 const calendarUpdate = (now) => ({ calendarDueAt: now, calendarRevision: (0, node_crypto_1.randomBytes)(8).toString("hex") });
 const reservationFor = (id, appointment) => ({
     id, start: appointment.start - (appointment.bufferMinutes ?? 0) * MINUTE,
@@ -96,6 +98,15 @@ class AppointmentError extends Error {
         super(code);
         this.status = status;
         this.code = code;
+    }
+}
+const giftCardProblem = (error) => error instanceof gift_card_model_1.GiftCardError ? new AppointmentError(error.status, error.code) : error;
+async function giftCardFor(db, tx, code) {
+    try {
+        return await (0, gift_card_model_1.readGiftCard)(db, tx, code);
+    }
+    catch (error) {
+        throw giftCardProblem(error);
     }
 }
 const digest = (value) => (0, node_crypto_1.createHash)("sha256").update(value).digest("hex");
@@ -205,6 +216,8 @@ function customerDetails(appointment) {
         items: (0, appointment_items_1.itemsOf)(appointment),
         refundState: appointment.refund?.state ?? null,
         paymentPending: hasPendingCheck(appointment),
+        giftCardCents: (appointment.payments ?? []).reduce((total, entry) => entry.method === "gift_card" || (entry.method === "reversal" &&
+            (appointment.payments ?? []).some(other => other.id === entry.reference && other.method === "gift_card")) ? total + entry.amount : total, 0),
         finalCents: appointment.finalCents ?? null, balanceCents: remainingBalance(appointment),
         ...taxDetails(appointment),
         invoiceLines: appointment.invoiceLines ?? [],
@@ -673,6 +686,7 @@ async function changeAppointment(db, uid, id, action, body) {
             let amount = body.amountCents;
             let reference = text(body.reference, 300);
             let entryMethod = method;
+            let giftCard = null;
             if (action === "clear-check" || action === "return-check") {
                 const original = payments.find(entry => entry.id === body.paymentId && entry.method === "check");
                 if (!original || original.clearance !== "pending")
@@ -695,6 +709,8 @@ async function changeAppointment(db, uid, id, action, body) {
                 amount = -original.amount;
                 reference = original.id;
                 entryMethod = "reversal";
+                if (original.method === "gift_card")
+                    giftCard = await giftCardFor(db, tx, original.reference);
             }
             else if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 ||
                 amount > (remainingBalance(appointment) ?? 0) || !MANUAL_METHODS.has(method)) {
@@ -703,12 +719,26 @@ async function changeAppointment(db, uid, id, action, body) {
             else if (hasPendingCheck(appointment)) {
                 throw new AppointmentError(409, "check_pending");
             }
+            else if (method === "gift_card") {
+                giftCard = await giftCardFor(db, tx, body.giftCode);
+                reference = giftCard.code;
+            }
             // Record how much of each payment is sales tax so collected tax can be reported from the ledger.
             const reversed = entryMethod === "reversal" ? payments.find(payment => payment.id === reference) : undefined;
             const taxCents = reversed ? -(reversed.taxCents ?? 0)
                 : (0, appointment_tax_1.taxPortion)(appointment.finalCents ?? 0, appointment.taxCents ?? 0, paidSoFar(appointment), amount);
             const entry = { id: operation, amount: amount, method: entryMethod, reference, by: uid, at: now,
                 ...(entryMethod === "check" ? { clearance: "pending" } : {}), ...(taxCents ? { taxCents } : {}), };
+            if (giftCard) {
+                try {
+                    (0, gift_card_model_1.changeGiftCard)(tx, giftCard.ref, giftCard.card, { id: `appointment-${operation}`, at: now, by: uid, cents: amount,
+                        kind: entryMethod === "reversal" ? "restore" : "appointment", ref: id,
+                        label: `${entryMethod === "reversal" ? "Reversed on" : "Paid toward"} ${appointment.service || "appointment"} for ${appointment.name}` });
+                }
+                catch (error) {
+                    throw giftCardProblem(error);
+                }
+            }
             tx.create(ref.collection("ledger").doc(operation), entry);
             const paid = { ...appointment, payments: [...payments, entry] };
             tx.update(ref, { payments: paid.payments });
@@ -864,6 +894,57 @@ async function customerShortLink(db, id, token) {
         return { code: (0, appointment_short_links_1.createShortLink)(db, tx, "appointment", id, token) };
     });
 }
+// A customer types a gift card code on their appointment page once the job is finished. The card covers as much of
+// the balance as it holds; anything left is paid the usual way.
+async function applyGiftCardFromLink(db, id, token, code) {
+    const ref = db.collection("appointments").doc(id);
+    const applied = await db.runTransaction(async (tx) => {
+        const appointment = (await tx.get(ref)).data();
+        assertLink(id, token, appointment);
+        const gift = await giftCardFor(db, tx, code);
+        if (appointment.status !== "completed")
+            throw new AppointmentError(409, "gift_card_after_job");
+        if (appointment.checkout)
+            throw new AppointmentError(409, "checkout_active");
+        if (appointment.paymentReview)
+            throw new AppointmentError(409, "payment_review_required");
+        if (hasPendingCheck(appointment))
+            throw new AppointmentError(409, "check_pending");
+        const balance = remainingBalance(appointment) ?? 0;
+        if (balance <= 0)
+            throw new AppointmentError(409, "nothing_due");
+        if (gift.card.status !== "active")
+            throw new AppointmentError(409, "gift_card_void");
+        if (gift.card.balanceCents <= 0)
+            throw new AppointmentError(409, "gift_card_empty");
+        const payments = appointment.payments ?? [];
+        if (payments.length >= 100)
+            throw new AppointmentError(409, "payment_limit");
+        const amount = Math.min(balance, gift.card.balanceCents);
+        const now = Date.now();
+        const operation = `gift-${(0, node_crypto_1.randomBytes)(12).toString("hex")}`;
+        const taxCents = (0, appointment_tax_1.taxPortion)(appointment.finalCents ?? 0, appointment.taxCents ?? 0, paidSoFar(appointment), amount);
+        const entry = { id: operation, amount, method: "gift_card", reference: gift.code, by: "customer", at: now, ...(taxCents ? { taxCents } : {}) };
+        try {
+            (0, gift_card_model_1.changeGiftCard)(tx, gift.ref, gift.card, { id: `appointment-${operation}`, at: now, by: "customer", cents: amount, kind: "appointment", ref: id,
+                label: `Paid toward ${appointment.service || "appointment"} for ${appointment.name} (applied by the customer)` });
+        }
+        catch (error) {
+            throw giftCardProblem(error);
+        }
+        tx.create(ref.collection("ledger").doc(operation), entry);
+        const paid = { ...appointment, payments: [...payments, entry] };
+        tx.update(ref, { payments: paid.payments });
+        queueOptedInMaintenance(db, tx, id, paid);
+        return { amount, left: gift.card.balanceCents - amount, balance: remainingBalance(paid) ?? 0, name: appointment.name };
+    });
+    if ((0, telegram_1.telegramConfigured)()) {
+        await (0, telegram_1.sendTelegramMessage)(`🎁 ${applied.name} applied a gift card to their appointment: ${appointmentMoneyText(applied.amount)}.` +
+            (applied.balance ? ` ${appointmentMoneyText(applied.balance)} still due.` : " Paid in full.")).catch(() => undefined);
+    }
+    return { ...(await detailsFromLink(db, id, token)), giftCardApplied: { cents: applied.amount, cardLeftCents: applied.left } };
+}
+const appointmentMoneyText = (cents) => "$" + (cents / 100).toFixed(2);
 async function detailsFromLink(db, id, token) {
     const appointment = await readAppointment(db, id);
     assertLink(id, token, appointment);
@@ -1887,6 +1968,9 @@ async function handleAppointments(db, auth, req, res, action) {
         else if (action === "checkout") {
             result = await openCheckout(db, identifier(body.id), body);
         }
+        else if (action === "apply-gift-card") {
+            result = await applyGiftCardFromLink(db, identifier(body.id), body.token, body.code);
+        }
         else if (action === "recheck-payment") {
             const id = identifier(body.id);
             const appointment = await readAppointment(db, id);
@@ -2109,8 +2193,10 @@ async function handleStripeWebhook(db, req, res) {
         await receipt.set({ sessionId, type: event.type, receivedAt: Date.now() }, { merge: true });
         if (checkoutEvent) {
             const session = await (0, appointment_stripe_1.stripeSession)(config, sessionId);
-            // Invoice payments from the /pay page share this webhook endpoint.
-            if (session.metadata?.invoiceId)
+            // Invoice payments from the /pay page and gift card purchases share this webhook endpoint.
+            if (session.metadata?.kind === "gift_card")
+                await (await Promise.resolve().then(() => __importStar(require("./gift-cards")))).applyGiftCardSession(db, session);
+            else if (session.metadata?.invoiceId)
                 await (await Promise.resolve().then(() => __importStar(require("./invoice-payments")))).applyInvoiceSession(db, session);
             else
                 await applyStripeSession(db, session);

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Gift cards | Nieman's Detailing</title>
+  <meta name="theme-color" content="#0a0912">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261130">
+  <link rel="stylesheet" href="/quote.css?v=20261130">
+  <link rel="stylesheet" href="/styles/appointments.css?v=20261130">
+<link rel="stylesheet" href="/styles/workspace.css?v=20261201">
+<link rel="stylesheet" href="/styles/admin-invoices.css?v=20261130">
+<link rel="stylesheet" href="/styles/admin-gift-cards.css?v=20261201">
+</head>
+<body class="quote-page appointment-app owner-app invoices-app gift-cards-app"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="gift-cards"></nav></header>
+  <main class="wrap">
+    <div class="work-title"><h1>Gift cards</h1><nav class="appointment-actions" aria-label="Workspace account">
+      <button type="button" class="quiet" id="sign-out" hidden>Sign out</button>
+    </nav></div>
+    <p id="auth-status" role="status">Checking admin access…</p>
+    <button class="btn primary" type="button" id="sign-in" hidden>Sign in with Google</button>
+
+    <div id="workspace" hidden>
+      <nav class="work-switch" aria-label="Gift card tools"><button type="button" data-view="list" aria-pressed="true">All cards</button><button type="button" data-view="issue" aria-pressed="false">New gift card</button></nav>
+
+      <section id="view-list" class="panel" aria-labelledby="list-heading">
+        <h2 id="list-heading">All gift cards</h2>
+        <div class="gift-stats" id="gift-stats"></div>
+        <div class="invoice-tools">
+          <label class="field"><span>Show</span><select id="card-filter">
+            <option value="active">Has a balance</option><option value="used">Used up</option><option value="void">Void</option><option value="all">All</option>
+          </select></label>
+          <label class="field"><span>Search</span><input id="card-search" type="search" maxlength="80" autocomplete="off" placeholder="Code, name or email"></label>
+        </div>
+        <p id="card-summary" class="invoice-summary" role="status"></p>
+        <div id="card-list"></div>
+        <p class="sub">The site page for buying cards is <a href="/gift-cards" target="_blank" rel="noopener">/gift-cards</a>. To use a card on a job, record a <b>Gift card</b> payment on the appointment or invoice and type the code. Customers can also type it on their payment page.</p>
+      </section>
+
+      <section id="view-detail" class="panel" aria-labelledby="detail-heading" hidden>
+        <button type="button" class="back-action link-button" id="back-to-list">Back to gift cards</button>
+        <h2 id="detail-heading" tabindex="-1">Gift card</h2>
+        <p id="detail-status" role="status"></p>
+        <div id="card-detail"></div>
+      </section>
+
+      <section id="view-issue" class="panel" aria-labelledby="issue-heading" hidden>
+        <h2 id="issue-heading">New gift card</h2>
+        <p class="sub">For a card sold in person, or one you're giving away. Cards bought on the website show up here on their own.</p>
+        <form id="issue-form" novalidate>
+          <fieldset>
+            <legend>Amount and payment</legend>
+            <div class="appointment-fields">
+              <label class="field"><span>Amount ($) <small>Whole dollars, $25 to $5,000</small></span><input name="amount" type="number" min="25" max="5000" step="1" inputmode="numeric" required value="100"></label>
+              <label class="field"><span>Paid by</span><select name="method">
+                <option value="cash">Cash</option><option value="check">Check</option><option value="card">Card</option><option value="venmo">Venmo</option>
+                <option value="cash_app">Cash App</option><option value="other">Other</option><option value="comp">Free (gift or promotion)</option>
+              </select></label>
+            </div>
+            <div class="gift-amount-quick" role="group" aria-label="Quick amounts"><button type="button" class="btn secondary small" data-amount="50">$50</button><button type="button" class="btn secondary small" data-amount="100">$100</button><button type="button" class="btn secondary small" data-amount="200">$200</button><button type="button" class="btn secondary small" data-amount="300">$300</button><button type="button" class="btn secondary small" data-amount="400">$400</button></div>
+            <label class="field"><span>Reference <small>Optional, like a check number</small></span><input name="reference" maxlength="80" autocomplete="off"></label>
+          </fieldset>
+          <fieldset>
+            <legend>From and to</legend>
+            <div class="appointment-fields">
+              <label class="field"><span>Bought by</span><input name="purchaserName" maxlength="80" autocomplete="off"></label>
+              <label class="field"><span>Buyer email <small>Optional</small></span><input name="purchaserEmail" type="email" maxlength="200" autocomplete="off"></label>
+            </div>
+            <div class="appointment-fields">
+              <label class="field"><span>For <small>Optional</small></span><input name="recipientName" maxlength="80" autocomplete="off"></label>
+              <label class="field"><span>Their email <small>Optional</small></span><input name="recipientEmail" type="email" maxlength="200" autocomplete="off"></label>
+            </div>
+            <label class="field"><span>Message on the card <small>Optional</small></span><textarea name="message" rows="2" maxlength="300"></textarea></label>
+          </fieldset>
+          <fieldset>
+            <legend>Delivery</legend>
+            <label class="appointment-checkbox"><input name="sendEmail" type="checkbox" checked> Email the card now</label>
+            <label class="appointment-checkbox"><input name="toRecipient" type="checkbox"> Send it straight to the recipient (the buyer gets a copy)</label>
+            <p class="sub">You can always download the printable PDF from the card.</p>
+            <label class="field"><span>Private note <small>Only you see this</small></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+          </fieldset>
+          <div class="appointment-actions">
+            <button class="btn primary" type="submit">Create gift card</button>
+            <button class="btn secondary" type="button" id="cancel-issue">Cancel</button>
+          </div>
+          <p id="issue-status" role="status"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/scripts/admin-gift-cards.mjs?v=20261201"></script>
+<script type="module" src="/scripts/workspace.mjs?v=20261201"></script>
+
+
+</body></html>

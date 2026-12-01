@@ -5,7 +5,7 @@ import { showTimeCheck } from "./owner-time-check.mjs";
 import { appointmentMoney, appointmentRequest, appointmentTime, easternStart, fillDurationSelect, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
 import { servicePicker } from "./service-picker.mjs";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261201";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -68,6 +68,11 @@ const messages = {
   invalid_follow_up_settings: "Add an https Google review link to turn on review requests.",
   invalid_line_items: "Check the invoice lines. Their amounts must add up to the final total.",
   check_pending: "Clear or return the pending check before recording another payment.",
+  gift_card_invalid: "Enter the gift card code, like ND-XXXX-XXXX-XXXX.",
+  gift_card_not_found: "No gift card has that code.",
+  gift_card_void: "That gift card is void.",
+  gift_card_short: "That’s more than the gift card has left. Check its balance on the Gift cards page.",
+  gift_card_empty: "That gift card has nothing left on it.",
   payment_review_required: "Reconcile the Stripe refund or dispute before recording another payment.",
   invalid_booking_settings: "Check the days, hours, ZIP codes, blocked dates, and service lines.",
   settings_updated: "These settings were updated elsewhere. Reload before saving.",

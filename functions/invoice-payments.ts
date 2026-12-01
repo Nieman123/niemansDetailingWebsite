@@ -17,6 +17,7 @@ import { clientEmail, findClientForJob, saveCustomerEmail } from "./appointment-
 import { createInvoiceSession, isSessionId, releaseStripeSession, stripeConfig, stripeSession, type StripeSession } from "./appointment-stripe";
 import { liveMode } from "./appointment-secrets";
 import { recordOpsEvent } from "./ops-health";
+import { GiftCardError, changeGiftCard, readGiftCard } from "./gift-card-model";
 import { sendTelegramMessage, telegramConfigured } from "./telegram";
 
 const ID = /^[\w-]{1,128}$/;
@@ -79,7 +80,7 @@ async function readLinked(db: Firestore, id: unknown, token: unknown) {
 }
 
 const methodLabel = (method: string) =>
-  ({ check: "Check", cash: "Cash", ach: "Bank transfer", card: "Card", stripe: "Paid online", other: "Payment" } as Record<string, string>)[method] ?? "Payment";
+  ({ check: "Check", cash: "Cash", ach: "Bank transfer", card: "Card", gift_card: "Gift card", stripe: "Paid online", other: "Payment" } as Record<string, string>)[method] ?? "Payment";
 
 function openCheckout(invoice: InvoiceRecord, now = Date.now()) {
   return !!invoice.checkout && invoice.checkout.expiresAt > now;
@@ -236,6 +237,41 @@ async function startCheckout(db: Firestore, idValue: unknown, token: unknown, ti
   return { url: session.url };
 }
 
+// The customer types a gift card code on the pay page. The card covers as much of the balance as it holds.
+async function applyGiftCard(db: Firestore, idValue: unknown, token: unknown, code: unknown) {
+  const { id } = await readLinked(db, idValue, token);
+  const ref = invoiceRef(db, id);
+  const applied = await db.runTransaction(async tx => {
+    const invoice = (await tx.get(ref)).data() as InvoiceRecord | undefined;
+    assertPayLink(token, invoice);
+    const gift = await readGiftCard(db, tx, code);
+    if (invoice.status !== "open") throw new InvoiceError(409, invoice.status === "paid" ? "already_paid" : "invoice_void");
+    if (openCheckout(invoice)) throw new InvoiceError(409, "checkout_active");
+    const balance = invoiceTotals(invoice).balanceCents;
+    if (balance <= 0) throw new InvoiceError(409, "nothing_due");
+    if (gift.card.status !== "active") throw new GiftCardError(409, "gift_card_void");
+    if (gift.card.balanceCents <= 0) throw new GiftCardError(409, "gift_card_empty");
+    if (invoice.payments.length >= 50) throw new InvoiceError(409, "payment_limit");
+    const now = Date.now();
+    const cents = Math.min(balance, gift.card.balanceCents);
+    const payment: InvoicePayment = { id: `gift-${randomBytes(12).toString("hex")}`, method: "gift_card", reference: gift.code,
+      date: easternDay(now), cents, recordedAt: now, by: "customer" };
+    changeGiftCard(tx, gift.ref, gift.card, { id: `invoice-${payment.id}`, at: now, by: "customer", cents, kind: "invoice", ref: id,
+      label: `Paid toward invoice ${invoice.number} for ${invoice.billTo.name} (applied by the customer)` });
+    const revised: InvoiceRecord = { ...invoice, payments: [...invoice.payments, payment], updatedAt: now };
+    revised.status = invoiceTotals(revised).balanceCents === 0 ? "paid" : "open";
+    revised.paidAt = revised.status === "paid" ? invoice.paidAt ?? now : null;
+    tx.set(ref, revised);
+    return { invoice: revised, cents, left: gift.card.balanceCents - cents };
+  });
+  const { invoice, cents } = applied;
+  if (telegramConfigured()) {
+    await sendTelegramMessage(`🎁 Gift card applied to invoice ${invoice.number} (${invoice.billTo.name}): ${money(cents)}.` +
+      (invoice.status === "paid" ? " Paid in full." : ` ${money(invoiceTotals(invoice).balanceCents)} still due.`)).catch(() => undefined);
+  }
+  return { ...(await customerView(invoice, await invoiceSettings(db))), giftCardApplied: { cents, cardLeftCents: applied.left } };
+}
+
 // Public pay-page API at /api/pay/<action>. Every action needs the invoice ID and a pay-link token.
 export async function handleInvoicePay(db: Firestore, req: Request, res: Response, action: string) {
   if (req.method !== "POST") { res.status(405).json({ ok: false, error: "method_not_allowed" }); return; }
@@ -268,10 +304,12 @@ export async function handleInvoicePay(db: Firestore, req: Request, res: Respons
       result = { filename: `Niemans-Detailing-${kind === "receipt" ? "Receipt" : "Invoice"}-${invoice.number}.pdf`, pdf: pdf.toString("base64") };
     } else if (action === "checkout") {
       result = await startCheckout(db, body.id, body.token, body.tipCents);
+    } else if (action === "apply-gift-card") {
+      result = await applyGiftCard(db, body.id, body.token, body.code);
     } else throw new InvoiceError(404, "not_found");
     res.json({ ok: true, result });
   } catch (error) {
-    if (error instanceof InvoiceError) {
+    if (error instanceof InvoiceError || error instanceof GiftCardError) {
       if (error.status >= 500) await recordOpsEvent(db, { source: "payments", code: error.code, detail: `During invoice pay "${action}".` });
       res.status(error.status).json({ ok: false, error: error.code });
     } else {
