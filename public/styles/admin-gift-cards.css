@@ -1,0 +1,22 @@
+/* Gift cards workspace. Builds on admin-invoices.css. */
+.gift-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 16px; }
+.gift-stat { padding: 14px 16px; border: 1px solid var(--nd-line); border-radius: 14px; background: var(--nd-bg); }
+.gift-stat span { display: block; color: var(--nd-text-2); font-size: .85rem; }
+.gift-stat strong { display: block; margin-top: 4px; font: 700 1.4rem/1.1 var(--nd-font-display); font-variant-numeric: tabular-nums; }
+.gift-stat--gold strong { color: var(--nd-gold); }
+.gift-code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .04em; }
+.invoice-pill[data-state=active] { background: var(--nd-success-tint); color: var(--nd-success); }
+.invoice-pill[data-state=used] { background: var(--nd-surface-2); color: var(--nd-text-2); }
+.gift-meter { height: 8px; margin: 6px 0 16px; border-radius: 999px; background: var(--nd-surface-2); overflow: hidden; }
+.gift-meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--nd-gold-deep), var(--nd-gold)); }
+.gift-history { list-style: none; margin: 0; padding: 0; }
+.gift-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--nd-line); }
+.gift-history li:last-child { border-bottom: 0; }
+.gift-history small { grid-column: 1; color: var(--nd-text-2); }
+.gift-history b { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; }
+.gift-history b.back { color: var(--nd-success); }
+.gift-history a { color: var(--nd-gold); }
+.gift-amount-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 14px; }
+.gift-inline { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.gift-inline .field { margin: 0; }
+@media (max-width: 640px) { .gift-inline { grid-template-columns: 1fr; } }

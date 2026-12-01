@@ -20,6 +20,8 @@ export const appointmentMaintenance = onSchedule({
     await reconcileAppointments(db);
     const { reconcileInvoiceCheckouts } = await import("./invoice-payments");
     await reconcileInvoiceCheckouts(db);
+    const { reconcileGiftCardOrders } = await import("./gift-cards");
+    await reconcileGiftCardOrders(db);
   } catch (error) {
     const { recordSchedulerRun } = await import("./ops-health");
     await recordSchedulerRun(db, startedAt, error);
@@ -370,6 +372,13 @@ export const api = onRequest({ region: "us-east1" }, async (req, res) => {
     if (origin && !allowOrigin) { res.status(403).json({ ok: false, error: "access_denied" }); return; }
     const { handleInvoicePay } = await import("./invoice-payments");
     await handleInvoicePay(db, req, res, path.slice("/api/pay/".length));
+    return;
+  }
+  // Gift cards: buying one and checking a balance are public; the owner's tools need an admin sign-in.
+  if (path.startsWith("/api/gift-cards/")) {
+    if (origin && !allowOrigin) { res.status(403).json({ ok: false, error: "access_denied" }); return; }
+    const { handleGiftCards } = await import("./gift-cards");
+    await handleGiftCards(db, admin.auth(), req, res, path.slice("/api/gift-cards/".length));
     return;
   }
   // Anonymous JavaScript error reports from the site's own pages, for the admin Health page.

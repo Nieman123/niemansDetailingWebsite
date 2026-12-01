@@ -156,6 +156,9 @@
 }
 @media (max-width: 430px) {
   .owner-app .work-nav a { font-size: 11px; letter-spacing: -.01em; }
+  /* Seven sections on staging: let long labels shrink instead of running into each other. */
+  .owner-app .work-nav { gap: 0; padding-inline: 2px; }
+  .owner-app .work-nav a { font-size: 10px; letter-spacing: -.02em; padding-inline: 1px; overflow: hidden; }
 }
 .owner-app .layout { min-height: calc(100vh - 160px); }
 .owner-app :is(.sidebar, .main) { max-height: calc(100dvh - 160px); }

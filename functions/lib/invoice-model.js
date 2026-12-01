@@ -24,7 +24,8 @@ const TERMS = {
 };
 const termsLabel = (terms) => TERMS[terms]?.label ?? "See due date";
 exports.termsLabel = termsLabel;
-exports.PAYMENT_METHODS = new Set(["check", "cash", "ach", "card", "other"]);
+// gift_card payments also take their amount off the gift card named in the reference.
+exports.PAYMENT_METHODS = new Set(["check", "cash", "ach", "card", "gift_card", "other"]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value) {
     if (typeof value !== "string" || !DATE.test(value))

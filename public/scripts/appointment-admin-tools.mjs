@@ -10,7 +10,7 @@ export const statusLabels = {
 };
 const elm = (tag, text, className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
 const cents = value => Math.round(Number(value) * 100);
-const methodNames = { cash: "Cash", check: "Check", venmo: "Venmo", cash_app: "Cash App", other: "Other", stripe: "Stripe", reversal: "Reversal", check_cleared: "Check cleared", check_returned: "Check returned" };
+const methodNames = { cash: "Cash", check: "Check", venmo: "Venmo", cash_app: "Cash App", gift_card: "Gift card", other: "Other", stripe: "Stripe", reversal: "Reversal", check_cleared: "Check cleared", check_returned: "Check returned" };
 const readDay = value => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "short" }).format(value);
 const pendingNotes = new Map();
 const noteSaves = new Map();
@@ -80,8 +80,8 @@ export function jobWorkspace(record, request, refresh, report) {
     if (record.maintenanceInviteQueued) area.append(elm("p", "Maintenance invitation prepared for this customer."));
     for (const entry of record.payments) {
       const line = elm("div", "", "appointment-actions");
-      line.append(elm("span", `${readDay(entry.at)} · ${methodNames[entry.method] || entry.method} · ${appointmentMoney(entry.amount)}${entry.taxCents ? ` (incl. ${appointmentMoney(entry.taxCents)} tax)` : ""}${entry.tipCents ? ` + ${appointmentMoney(entry.tipCents)} tip` : ""}${entry.clearance ? ` · ${entry.clearance}` : ""}`));
-      const recordedManually = ["cash", "check", "venmo", "cash_app", "other"].includes(entry.method);
+      line.append(elm("span", `${readDay(entry.at)} · ${methodNames[entry.method] || entry.method}${entry.method === "gift_card" ? ` ${entry.reference}` : ""} · ${appointmentMoney(entry.amount)}${entry.taxCents ? ` (incl. ${appointmentMoney(entry.taxCents)} tax)` : ""}${entry.tipCents ? ` + ${appointmentMoney(entry.tipCents)} tip` : ""}${entry.clearance ? ` · ${entry.clearance}` : ""}`));
+      const recordedManually = ["cash", "check", "venmo", "cash_app", "gift_card", "other"].includes(entry.method);
       const reversed = record.payments.some(other => other.method === "reversal" && other.reference === entry.id);
       if (entry.clearance === "pending") {
         for (const [label, cmd] of [["Mark cleared", "clear-check"], ["Mark returned", "return-check"]]) {
@@ -92,7 +92,7 @@ export function jobWorkspace(record, request, refresh, report) {
         }
       } else if (recordedManually && !reversed && entry.clearance !== "returned") {
         line.append(action("Reverse", async () => {
-          if (!confirm("Reverse this manual payment in the ledger?")) return;
+          if (!confirm(entry.method === "gift_card" ? "Reverse this gift card payment? The amount goes back on the card." : "Reverse this manual payment in the ledger?")) return;
           await request("reverse-payment", { id: record.id, paymentId: entry.id, requestId: crypto.randomUUID() });
           await refresh();
         }));
@@ -101,12 +101,23 @@ export function jobWorkspace(record, request, refresh, report) {
     }
     if (record.balanceCents > 0 && !record.payments.some(entry => entry.clearance === "pending")) {
       const method = inputField(form, "method", "Payment method", { tag: "select" });
-      method.replaceChildren(...["cash", "check", "venmo", "cash_app", "other"].map(value => new Option(methodNames[value], value)));
+      method.replaceChildren(...["cash", "check", "venmo", "cash_app", "gift_card", "other"].map(value => new Option(methodNames[value], value)));
       const amount = inputField(form, "amount", "Amount received ($)", { type: "number", min: .01, max: record.balanceCents / 100, step: .01, required: true }, (record.balanceCents / 100).toFixed(2));
       const reference = inputField(form, "reference", "Payment reference (optional)", { maxLength: 300 });
+      const referenceLabel = reference.previousElementSibling;
+      // A gift card payment needs the card's code; the amount comes off the card.
+      method.addEventListener("change", () => {
+        const gift = method.value === "gift_card";
+        referenceLabel.textContent = gift ? "Gift card code" : "Payment reference (optional)";
+        reference.placeholder = gift ? "ND-XXXX-XXXX-XXXX" : "";
+        reference.required = gift;
+        reference.autocapitalize = gift ? "characters" : "off";
+      });
       const requestId = crypto.randomUUID();
       form.append(action("Record payment", async () => {
-        await request("record-payment", { id: record.id, requestId, method: method.value, amountCents: cents(amount.value), reference: reference.value });
+        const gift = method.value === "gift_card";
+        await request("record-payment", { id: record.id, requestId, method: method.value, amountCents: cents(amount.value),
+          ...(gift ? { giftCode: reference.value.trim(), reference: "" } : { reference: reference.value }) });
         await refresh();
       }));
     } else if (record.maintenanceEligible && !record.maintenanceInviteQueued) {

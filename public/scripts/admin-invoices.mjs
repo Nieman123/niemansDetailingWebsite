@@ -29,7 +29,7 @@ const el = (tag, props = {}, ...children) => {
 };
 const TERMS = { due_on_receipt: 0, net_15: 15, net_30: 30, net_45: 45, net_60: 60 };
 const addDays = (date, days) => new Date(Date.parse(date + "T00:00:00Z") + days * 86400000).toISOString().slice(0, 10);
-const methodLabels = { check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", other: "Other" };
+const methodLabels = { check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", gift_card: "Gift card", other: "Other" };
 // Payments that came in through the pay page. Not offered in the manual payment form.
 const paidLabel = method => method === "stripe" ? "Paid online" : methodLabels[method] ?? method;
 const SETTING_TOGGLES = ["onlinePayments", "invoiceTips", "autoReminders"];
@@ -64,6 +64,11 @@ const messages = {
   invoice_not_found: "That invoice wasn’t found.",
   record_not_found: "That appointment or client wasn’t found.",
   online_payments_unavailable: "Online payments aren’t available for this invoice. Stripe needs to be set up, Pay online turned on in Settings, and at least $0.50 due.",
+  gift_card_invalid: "Enter the gift card code, like ND-XXXX-XXXX-XXXX.",
+  gift_card_not_found: "No gift card has that code.",
+  gift_card_void: "That gift card is void.",
+  gift_card_short: "That’s more than the gift card has left. Check its balance on the Gift cards page.",
+  gift_card_empty: "That gift card has nothing left on it.",
   checkout_active: "The customer has a card payment open right now. Wait about 35 minutes for it to finish or expire.",
 };
 const explain = error => messages[error?.code] || "Something went wrong. Try again in a minute.";
@@ -307,8 +312,9 @@ function paymentForm(invoice) {
   const referenceLabel = payment.querySelector("[data-reference] span");
   payment.elements.method.onchange = () => {
     const method = payment.elements.method.value;
-    referenceLabel.textContent = method === "check" ? "Check number" : "Reference (optional)";
+    referenceLabel.textContent = method === "check" ? "Check number" : method === "gift_card" ? "Gift card code" : "Reference (optional)";
     payment.elements.reference.inputMode = method === "check" ? "numeric" : "text";
+    payment.elements.reference.placeholder = method === "gift_card" ? "ND-XXXX-XXXX-XXXX" : "";
   };
   let alsoAppointment = null;
   if (invoice.source?.appointmentId) {
@@ -325,6 +331,7 @@ function paymentForm(invoice) {
     const reference = payment.elements.reference.value.trim();
     if (!(cents > 0)) { status.textContent = "Enter the amount received."; return; }
     if (method === "check" && !reference) { status.textContent = messages.check_number_required; payment.elements.reference.focus(); return; }
+    if (method === "gift_card" && !reference) { status.textContent = messages.gift_card_invalid; payment.elements.reference.focus(); return; }
     submit.disabled = true;
     status.textContent = "Saving…";
     try {

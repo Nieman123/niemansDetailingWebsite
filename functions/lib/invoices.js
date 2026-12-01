@@ -10,6 +10,7 @@ const invoice_pdf_1 = require("./invoice-pdf");
 const appointment_email_1 = require("./appointment-email");
 const ops_health_1 = require("./ops-health");
 const invoice_payments_1 = require("./invoice-payments");
+const gift_card_model_1 = require("./gift-card-model");
 const appointment_items_1 = require("./appointment-items");
 // A booking with several services starts its invoice with one line per service, when those add up to the amount owed.
 function bookedLines(appointment) {
@@ -32,6 +33,23 @@ function identifier(value) {
     if (typeof value !== "string" || !ID.test(value))
         throw new invoice_model_1.InvoiceError(400, "invalid_identifier");
     return value;
+}
+const giftCardProblem = (error) => error instanceof gift_card_model_1.GiftCardError ? new invoice_model_1.InvoiceError(error.status, error.code) : error;
+async function giftCardFor(db, tx, code) {
+    try {
+        return await (0, gift_card_model_1.readGiftCard)(db, tx, code);
+    }
+    catch (error) {
+        throw giftCardProblem(error);
+    }
+}
+function spendCard(tx, gift, use) {
+    try {
+        (0, gift_card_model_1.changeGiftCard)(tx, gift.ref, gift.card, use);
+    }
+    catch (error) {
+        throw giftCardProblem(error);
+    }
 }
 async function ownerUid(db, auth, req) {
     const token = /^Bearer (\S+)$/.exec(req.get("Authorization") ?? "")?.[1];
@@ -312,15 +330,27 @@ async function handleInvoices(db, auth, req, res, action) {
                     if (!invoice_model_1.PAYMENT_METHODS.has(method) || typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 || amount > balance ||
                         !(0, invoice_model_1.validDate)(body.date) || invoice.payments.length >= 50)
                         throw new invoice_model_1.InvoiceError(400, "invalid_payment");
-                    const reference = text(body.reference, 60);
+                    let reference = text(body.reference, 60);
                     if (method === "check" && !reference)
                         throw new invoice_model_1.InvoiceError(400, "check_number_required");
+                    const gift = method === "gift_card" ? await giftCardFor(db, tx, body.reference) : null;
+                    if (gift)
+                        reference = gift.code;
                     const payment = { id: requestId, method, reference, date: body.date, cents: amount, recordedAt: now, by: uid };
+                    if (gift)
+                        spendCard(tx, gift, { id: `invoice-${requestId}`, at: now, by: uid, cents: amount, kind: "invoice", ref: id,
+                            label: `Paid toward invoice ${invoice.number} for ${invoice.billTo.name}` });
                     revised = { ...invoice, payments: [...invoice.payments, payment] };
                 }
                 else if (action === "remove-payment") {
-                    if (!invoice.payments.some(payment => payment.id === body.paymentId))
+                    const removed = invoice.payments.find(payment => payment.id === body.paymentId);
+                    if (!removed)
                         throw new invoice_model_1.InvoiceError(409, "payment_unavailable");
+                    // Taking off a gift card payment puts its amount back on the card.
+                    const gift = removed.method === "gift_card" ? await giftCardFor(db, tx, removed.reference) : null;
+                    if (gift)
+                        spendCard(tx, gift, { id: `invoice-remove-${removed.id}`, at: now, by: uid, cents: -removed.cents, kind: "restore", ref: id,
+                            label: `Removed from invoice ${invoice.number}` });
                     revised = { ...invoice, payments: invoice.payments.filter(payment => payment.id !== body.paymentId) };
                 }
                 else if (action === "void") {

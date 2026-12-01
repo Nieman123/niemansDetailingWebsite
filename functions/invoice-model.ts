@@ -79,7 +79,8 @@ const TERMS: Record<InvoiceTerms, { label: string; days: number | null }> = {
   custom: { label: "See due date", days: null },
 };
 export const termsLabel = (terms: InvoiceTerms) => TERMS[terms]?.label ?? "See due date";
-export const PAYMENT_METHODS = new Set(["check", "cash", "ach", "card", "other"]);
+// gift_card payments also take their amount off the gift card named in the reference.
+export const PAYMENT_METHODS = new Set(["check", "cash", "ach", "card", "gift_card", "other"]);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function validDate(value: unknown): value is string {
