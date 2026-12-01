@@ -364,6 +364,100 @@
   .area__map { min-height: 300px; }
 }
 
+/* ---------- Gift cards ---------- */
+
+.gift-promo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(28px, 5vw, 56px);
+  align-items: center;
+  padding: clamp(24px, 4.5vw, 52px);
+  border: 1px solid var(--nd-gold-line);
+  border-radius: var(--nd-radius-lg);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(107, 63, 216, 0.28), transparent 60%),
+    radial-gradient(70% 90% at 0% 100%, var(--nd-gold-tint), transparent 65%),
+    var(--nd-surface);
+  box-shadow: var(--nd-shadow-sm);
+}
+.gift-promo__copy .lede { margin-top: 16px; }
+.gift-promo__points { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--nd-text-2); }
+.gift-promo__points li { position: relative; padding-left: 26px; }
+.gift-promo__points li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.5em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--nd-gold);
+  transform: rotate(45deg);
+}
+.gift-promo__copy .btn-row { margin-top: 26px; }
+.gift-promo__card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  aspect-ratio: 1.68;
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: clamp(18px, 3vw, 26px);
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  text-decoration: none;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(124, 82, 255, 0.55), transparent 55%),
+    radial-gradient(80% 70% at 0% 100%, rgba(10, 6, 30, 0.75), transparent 60%),
+    linear-gradient(150deg, #33207a, #2a1b5c 45%, #1a1140);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: rotate(-2deg);
+  transition: transform .4s var(--nd-ease);
+}
+.gift-promo__card::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1.2px solid var(--nd-gold-line);
+  border-radius: 13px;
+  pointer-events: none;
+}
+.gift-promo__card:hover { transform: rotate(0deg) translateY(-4px); }
+.gift-promo__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.gift-promo__top img { width: min(170px, 52%); height: auto; }
+.gift-promo__top span { color: var(--nd-gold); font: 700 11px/1 var(--nd-font-sans); letter-spacing: .22em; text-transform: uppercase; }
+.gift-promo__amount {
+  align-self: center;
+  font-family: var(--nd-font-display);
+  font-size: clamp(40px, 7vw, 66px);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.gift-promo__code {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: #16131f;
+  box-shadow: inset 4px 0 0 var(--nd-gold);
+}
+.gift-promo__code span { font: 700 10px/1 var(--nd-font-sans); letter-spacing: .14em; text-transform: uppercase; color: #8a6514; }
+.gift-promo__code b { font: 700 clamp(13px, 2vw, 15px)/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .06em; white-space: nowrap; }
+@media (max-width: 860px) {
+  .gift-promo { grid-template-columns: 1fr; }
+  .gift-promo__card { order: -1; max-width: 320px; }
+}
+@media (max-width: 480px) {
+  .gift-promo__copy .btn-row { display: grid; grid-template-columns: 1fr; }
+}
+
 /* ---------- Contact ---------- */
 
 .contact-grid {
