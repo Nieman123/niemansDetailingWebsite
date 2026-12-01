@@ -22,7 +22,7 @@
 .invoice-row__amount { display: grid; justify-items: end; gap: 6px; }
 .invoice-row__amount strong { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
 
-.invoice-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: var(--nd-purple-tint); color: var(--nd-purple-text); }
+.invoice-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--nd-purple-tint); color: var(--nd-purple-text); }
 .invoice-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .invoice-pill[data-state=paid] { background: var(--nd-success-tint); color: var(--nd-success); }
 .invoice-pill[data-state=overdue] { background: var(--nd-danger-tint); color: var(--nd-danger); }
@@ -30,12 +30,12 @@
 .invoice-pill[data-state=void] { background: var(--nd-surface-2); color: var(--nd-text-2); }
 
 .invoice-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
-.invoice-head__due { font: 800 1.8rem/1.1 var(--nd-font-display); font-variant-numeric: tabular-nums; }
+.invoice-head__due { font: 700 1.8rem/1.1 var(--nd-font-display); font-variant-numeric: tabular-nums; }
 #invoice-detail .record-facts dd { white-space: pre-line; }
 #invoice-detail .appointment-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 18px; }
 
 .invoice-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
-.invoice-table th { padding: 10px 12px; text-align: left; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--nd-purple); }
+.invoice-table th { padding: 10px 12px; text-align: left; font-size: 12px; color: #fff; background: var(--nd-purple); }
 .invoice-table th:first-child { border-radius: 10px 0 0 10px; }
 .invoice-table th:last-child { border-radius: 0 10px 10px 0; }
 .invoice-table th:not(:first-child), .invoice-table td:not(:first-child) { text-align: right; white-space: nowrap; }
@@ -57,7 +57,7 @@
 .invoice-line, .invoice-credit { display: grid; grid-template-columns: minmax(0, 1fr) 80px 120px 100px 44px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .invoice-credit { grid-template-columns: minmax(0, 1fr) 140px 44px; }
 .invoice-line .field, .invoice-credit .field { margin: 0; }
-.invoice-line--head { margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nd-text-2); }
+.invoice-line--head { margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--nd-text-2); }
 .invoice-line--head span:nth-child(n+2):nth-child(-n+4) { text-align: right; }
 .invoice-line__amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .invoice-line__remove { width: 44px; height: 44px; border: 1px solid var(--nd-line); border-radius: 10px; background: none; color: var(--nd-text-2); font-size: 22px; line-height: 1; cursor: pointer; }

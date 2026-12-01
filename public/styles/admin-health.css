@@ -11,7 +11,7 @@
 .health-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
 .health-tile { padding: 1rem; border-radius: 14px; background: var(--nd-surface); border: 1px solid var(--nd-line); display: grid; gap: .35rem; min-width: 0; }
 .health-tile span { color: var(--nd-muted); font-size: .85rem; }
-.health-tile strong { font: 800 1.9rem/1 "Archivo", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.health-tile strong { font: 700 1.9rem/1 "Archivo", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .health-tile[data-tone="error"] strong { color: var(--nd-danger); }
 .health-tile[data-tone="warning"] strong { color: var(--nd-warning); }
 .health-tile[data-tone="ok"] strong { color: var(--nd-success); }
