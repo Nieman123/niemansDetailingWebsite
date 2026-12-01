@@ -186,7 +186,22 @@ async function showOrder(order, attempt = 0) {
   };
   byId("buy").hidden = true;
   result.scrollIntoView({ block: "start" });
-  if (typeof window.gtag === "function") window.gtag("event", "purchase", { currency: "USD", value: card.originalCents / 100, items: [{ item_name: "Gift card" }] });
+  reportGiftCardPurchase(order.id, card.originalCents);
+}
+
+// Report a paid gift card to GA4 once. The thank-you view shows again on every reload of ?checkout=complete,
+// so remember which orders were already reported, and send a transaction_id so Google can de-duplicate too.
+function reportGiftCardPurchase(orderId, cents) {
+  if (typeof window.gtag !== "function") return;
+  const key = "giftCardConverted:" + orderId;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+  } catch {}
+  const value = cents / 100;
+  const transaction = "gc-" + orderId.slice(0, 12);
+  window.gtag("event", "purchase", { transaction_id: transaction, currency: "USD", value, items: [{ item_name: "Gift card", price: value, quantity: 1 }] });
+  window.gtag("event", "gift_card_purchase", { currency: "USD", value });
 }
 
 byId("result-another").addEventListener("click", () => {
