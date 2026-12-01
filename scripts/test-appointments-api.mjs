@@ -451,7 +451,8 @@ try {
   const available = await callWithCalendar('availability',{serviceId:'full',month});
   assert(available.result.slots.length);
   assert.equal(calendarReads,1);
-  const phoneBooking = {name:'Phone customer',phone:'828-555-0199',email:'phone.customer@example.test',customerNotes:' Gate code 1234. Park by the garage. ',start:available.result.slots[0],serviceId:'full',vehicleType:'suv_truck',accepted:true,token:'b'.repeat(64)};
+  // Book a slot with another one 30 minutes later, so the reschedule check below still works when the first slot is the last of the day.
+  const phoneBooking = {name:'Phone customer',phone:'828-555-0199',email:'phone.customer@example.test',customerNotes:' Gate code 1234. Park by the garage. ',start:available.result.slots.find(start => available.result.slots.includes(start + 30 * 60_000)),serviceId:'full',vehicleType:'suv_truck',accepted:true,token:'b'.repeat(64)};
   assert.equal((await callWithCalendar('book',{...phoneBooking,vehicleType:''})).error,'vehicle_required');
   assert.equal((await callWithCalendar('book',{...phoneBooking,phone:''})).error,'invalid_details');
   assert.equal((await callWithCalendar('book',{...phoneBooking,email:''})).error,'email_required');
