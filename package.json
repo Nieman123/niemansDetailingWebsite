@@ -1,10 +1,13 @@
 {
   "devDependencies": {
-    "@lhci/cli": "^0.15.1",
+    "@lhci/cli": "^0.16.1",
     "cheerio": "^1.1.0",
     "fast-glob": "^3.3.3",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^13.10.0",
+    "firebase-functions": "^7.4.0",
     "picocolors": "^1.1.1",
-    "sharp": "^0.34.3"
+    "sharp": "^0.35.6"
   },
   "scripts": {
     "build:images": "node tools/build-images.mjs",
@@ -20,11 +23,16 @@
     "lhci": "lhci autorun --collect.staticDistDir=public --upload.target=filesystem --upload.outputDir=.lighthouseci"
   },
   "overrides": {
-    "simple-swizzle": "0.2.2"
-  },
-  "dependencies": {
-    "firebase": "^12.9.0",
-    "firebase-admin": "^13.5.0",
-    "firebase-functions": "^6.4.0"
+    "simple-swizzle": "0.2.2",
+    "@grpc/grpc-js": "^1.14.7",
+    "gaxios": {
+      "uuid": "^11.1.1"
+    },
+    "google-gax": {
+      "uuid": "^11.1.1"
+    },
+    "teeny-request": {
+      "uuid": "^11.1.1"
+    }
   }
 }
