@@ -13,12 +13,23 @@
   },
   "dependencies": {
     "@types/pdfkit": "^0.17.7",
-    "firebase-admin": "^12.5.0",
-    "firebase-functions": "^5.0.1",
+    "firebase-admin": "^13.10.0",
+    "firebase-functions": "^7.4.0",
     "pdfkit": "^0.17.2",
     "typescript": "^5.5.4"
   },
   "devDependencies": {
     "rimraf": "^6.0.1"
+  },
+  "overrides": {
+    "gaxios": {
+      "uuid": "^11.1.1"
+    },
+    "google-gax": {
+      "uuid": "^11.1.1"
+    },
+    "teeny-request": {
+      "uuid": "^11.1.1"
+    }
   }
 }
