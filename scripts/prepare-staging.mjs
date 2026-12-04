@@ -1,7 +1,6 @@
 import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { load } from 'cheerio';
-import sharp from 'sharp';
 import { firebaseConfig as production } from '../public/scripts/firebase-config.mjs';
 
 // Builds the appointments bundle: the first-party booking page, /book redirects, site-copy publishing
@@ -125,10 +124,6 @@ const $publishing = load(readFileSync(publishing, 'utf8'));
 const serializedCopy = JSON.stringify(siteCopy).replace(/</g, '\\u003c');
 $publishing('body').append('<script id="site-copy-defaults" type="application/json">' + serializedCopy + '</script>');
 writeFileSync(publishing, $publishing.html());
-await sharp('assets/images/touch/chrome-touch-icon-192x192.png')
-  .resize(360, 360, { fit: 'contain', background: '#0b1330' })
-  .extend({ top: 76, bottom: 76, left: 76, right: 76, background: '#0b1330' })
-  .png().toFile(path.join(publicDir, 'admin', 'appointment-icon-512.png'));
 writeFileSync(path.join(publicDir, 'scripts', 'firebase-config.mjs'),
   `export const firebaseConfig = Object.freeze(${JSON.stringify(siteConfig, null, 2)});\nexport const appointmentsPreview = true;\n`);
 

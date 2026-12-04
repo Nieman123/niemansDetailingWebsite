@@ -450,6 +450,11 @@ const quickLink = (label, href, name, external) => {
   return link;
 };
 let openDetailView = null;
+// Closes the open record view (Job, Payments, …) when the phone's back gesture pops its history entry.
+let closeRecordView = null;
+addEventListener("popstate", () => {
+  if (openDetailView?.key && history.state?.ndRecordView !== openDetailView.key) closeRecordView?.();
+});
 
 // Turn one of the older <details> workspaces into a view: the summary becomes its title.
 function detailsAsView(details) {
@@ -475,30 +480,38 @@ function renderDetail(record) {
     tile.innerHTML = icon(iconName);
     tile.append(Object.assign(document.createElement("strong"), { textContent: label }));
     if (hint) tile.append(Object.assign(document.createElement("span"), { textContent: hint }));
-    tile.onclick = () => showRecordView(key);
+    tile.onclick = () => showRecordView(key, { animate: true });
     return tile;
   }
-  function showRecordView(key) {
+  function showRecordView(key, { animate = false } = {}) {
     const view = views.get(key);
     if (!view) return;
     openDetailView = { id: record.id, key };
+    closeRecordView = () => showHub({ animate: true });
+    if (animate) history.pushState({ ...history.state, ndRecordView: key }, "");
     const back = Object.assign(document.createElement("button"), { type: "button", className: "record-view__back", textContent: "Back to appointment" });
-    back.onclick = showHub;
+    back.onclick = () => {
+      if (history.state?.ndRecordView === key) history.back(); // popstate brings the hub back
+      else showHub({ animate: true });
+    };
     const heading = Object.assign(document.createElement("h3"), { textContent: view.label, tabIndex: -1 });
     const built = view.build();
     viewHost.replaceChildren(back, heading, ...(Array.isArray(built) ? built : [built]));
     hub.hidden = true;
     viewHost.hidden = false;
     document.body.dataset.recordView = key;
+    if (animate) window.NDShell?.slide(viewHost, "push");
     heading.focus({ preventScroll: true });
     byId("view-detail").scrollIntoView({ block: "start" });
   }
-  function showHub() {
+  function showHub({ animate = false } = {}) {
     openDetailView = { id: record.id, key: null };
+    closeRecordView = null;
     delete document.body.dataset.recordView;
     viewHost.hidden = true;
     viewHost.replaceChildren();
     hub.hidden = false;
+    if (animate) window.NDShell?.slide(hub, "pop");
     notesCard.sync();
     byId("view-detail").scrollIntoView({ block: "start" });
   }

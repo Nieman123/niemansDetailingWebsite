@@ -81,9 +81,6 @@
   .invoice-head__due { font-size: 1.5rem; }
   .invoice-table th, .invoice-table td { padding: 8px 6px; }
 }
-@media (max-width: 420px) {
-  .owner-app .work-nav a { font-size: .72rem; }
-}
 
 /* Online payments and reminders. */
 .invoice-online { margin: 18px 0 6px; padding: 0; border: 0; }

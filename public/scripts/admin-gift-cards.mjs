@@ -63,8 +63,14 @@ let cards = [];
 let summary = null;
 let issueRequest = null;
 
+// Deeper views slide in from the right, shallower ones from the left, like a native app.
+const viewDepth = { list: 0, detail: 1, issue: 1 };
 function show(view) {
+  const from = views.find(name => !byId(`view-${name}`).hidden);
   for (const name of views) byId(`view-${name}`).hidden = name !== view;
+  if (from && from !== view && viewDepth[from] !== viewDepth[view]) {
+    window.NDShell?.slide(byId(`view-${view}`), viewDepth[view] > viewDepth[from] ? "push" : "pop");
+  }
   for (const button of document.querySelectorAll(".work-switch [data-view]")) {
     button.setAttribute("aria-pressed", String(button.dataset.view === view || (view === "detail" && button.dataset.view === "list")));
   }
