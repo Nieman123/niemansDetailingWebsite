@@ -99,10 +99,11 @@ export function jobWorkspace(record, request, refresh, report) {
       }
       area.append(line);
     }
+    area.append(receiptBlock(record, request, refresh, report));
     if (record.balanceCents > 0 && !record.payments.some(entry => entry.clearance === "pending")) {
       const method = inputField(form, "method", "Payment method", { tag: "select" });
       method.replaceChildren(...["cash", "check", "venmo", "cash_app", "gift_card", "other"].map(value => new Option(methodNames[value], value)));
-      const amount = inputField(form, "amount", "Amount received ($)", { type: "number", min: .01, max: record.balanceCents / 100, step: .01, required: true }, (record.balanceCents / 100).toFixed(2));
+      const amount = inputField(form, "amount", "Amount received ($)", { type: "number", min: .01, step: .01, required: true, inputMode: "decimal" }, (record.balanceCents / 100).toFixed(2));
       const reference = inputField(form, "reference", "Payment reference (optional)", { maxLength: 300 });
       const referenceLabel = reference.previousElementSibling;
       // A gift card payment needs the card's code; the amount comes off the card.
@@ -114,9 +115,30 @@ export function jobWorkspace(record, request, refresh, report) {
         reference.autocapitalize = gift ? "characters" : "off";
       });
       const requestId = crypto.randomUUID();
+      // Anything handed over beyond the balance is recorded as a tip on the same payment.
+      const tipNote = elm("p", "", "payment-tip-note");
+      tipNote.hidden = true;
+      const showTip = () => {
+        const over = cents(amount.value) - record.balanceCents;
+        tipNote.hidden = !(over > 0);
+        tipNote.textContent = over > 0 ? (method.value === "gift_card"
+          ? `That’s more than the ${appointmentMoney(record.balanceCents)} balance. A gift card can only cover the balance.`
+          : `${appointmentMoney(record.balanceCents)} pays the balance. The extra ${appointmentMoney(over)} is recorded as a tip.`) : "";
+      };
+      amount.addEventListener("input", showTip);
+      method.addEventListener("change", showTip);
+      form.append(tipNote);
       form.append(action("Record payment", async () => {
         const gift = method.value === "gift_card";
-        await request("record-payment", { id: record.id, requestId, method: method.value, amountCents: cents(amount.value),
+        const received = cents(amount.value);
+        const tip = Math.max(0, received - record.balanceCents);
+        if (tip && gift) { message.textContent = `A gift card can cover up to the ${appointmentMoney(record.balanceCents)} balance.`; return; }
+        if (tip && !confirm(`Record ${appointmentMoney(received)} as ${appointmentMoney(record.balanceCents)} toward the balance plus a ${appointmentMoney(tip)} tip?`)) {
+          message.textContent = "";
+          return;
+        }
+        await request("record-payment", { id: record.id, requestId, method: method.value, amountCents: received - tip,
+          ...(tip ? { tipCents: tip } : {}),
           ...(gift ? { giftCode: reference.value.trim(), reference: "" } : { reference: reference.value }) });
         await refresh();
       }));
@@ -202,6 +224,37 @@ export function jobWorkspace(record, request, refresh, report) {
   }
   area.append(form, message, jobPhotosSection(record.id));
   return area;
+}
+
+// Email the customer a PDF receipt. Stripe already emails one for card payments, so this matters most for cash,
+// checks, Venmo and the like. Shown once anything has been paid on a finished job.
+function receiptBlock(record, request, refresh, report) {
+  const block = elm("div", "", "receipt-block");
+  const reversed = new Set(record.payments.filter(entry => entry.method === "reversal").map(entry => entry.reference));
+  const paid = record.paidDeposit > 0 || record.payments.some(entry => entry.amount > 0 && !reversed.has(entry.id) && !["pending", "returned"].includes(entry.clearance));
+  if (!paid) return block;
+  const sent = record.receiptEmails?.at(-1);
+  const status = elm("p", sent ? `Receipt emailed to ${sent.to} on ${readDay(sent.at)}.` : "", "receipt-status");
+  status.setAttribute("role", "status");
+  const button = Object.assign(elm("button", sent ? "Email receipt again" : "Email receipt", "btn secondary"), { type: "button" });
+  button.addEventListener("click", async () => {
+    let to = record.email;
+    if (!to) {
+      to = prompt("There’s no email on this appointment. Send the receipt to:")?.trim();
+      if (!to) return;
+    } else if (!confirm(`Email a receipt to ${to}?`)) return;
+    button.disabled = true;
+    status.textContent = "Sending receipt…";
+    try {
+      await request("email-receipt", { id: record.id, requestId: crypto.randomUUID(), ...(to !== record.email ? { to } : {}) });
+      await refresh();
+    } catch (error) {
+      status.textContent = report(error);
+      button.disabled = false;
+    }
+  });
+  block.append(button, status);
+  return block;
 }
 
 // The owner's private notes on any appointment, at the top of the appointment detail. They are the same

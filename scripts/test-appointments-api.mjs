@@ -194,12 +194,17 @@ assert.equal((await asOwner('record-payment', manual)).result.balanceCents, 21_0
 assert.equal((await asOwner('record-payment', manual)).result.balanceCents, 21_000);
 assert.equal((await asOwner('reverse-payment', { id: job.id, paymentId: manual.requestId, requestId: randomUUID() })).result.balanceCents, 31_000);
 assert.equal((await asOwner('payment-export')).result.csv.includes('cash'), true);
+// Receipts go out by email with a PDF, once something has been paid.
+assert.equal((await asOwner('email-receipt', { id: job.id, requestId: randomUUID(), to: 'not-an-email' })).error, 'invalid_email');
+assert.equal((await asOwner('email-receipt', { id: job.id, requestId: randomUUID() })).error, 'no_payments');
 const check = { id: job.id, amountCents: 31_000, method: 'check', requestId: randomUUID() };
 assert.equal((await asOwner('record-payment', check)).result.paymentPending, true);
 assert.equal((await invitations()).size, 0);
 const cleared = { id: job.id, paymentId: check.requestId, requestId: randomUUID() };
 assert.equal((await asOwner('clear-check', cleared)).result.balanceCents, 0);
 assert.equal((await asOwner('clear-check', cleared)).result.balanceCents, 0);
+// The emulator has no email config, so a receipt for the cleared check is refused cleanly.
+assert.equal((await asOwner('email-receipt', { id: job.id, requestId: randomUUID() })).error, 'email_not_configured');
 assert.equal((await invitations()).size, 1);
 const invitationText = (await invitations()).docs[0].get('text');
 const inviteCode = /\/m\/([A-Za-z0-9]{10})/.exec(invitationText)?.[1];
@@ -334,14 +339,28 @@ assert.equal((await asOwner('client-history', { clientId: 'missing-client' })).e
 console.log('PASS: Finished jobs save to the client record, new customers get one, and client history links and backfills appointments.');
 const servicePart = { id: taxed.id, amountCents: 30_000, method: 'cash', requestId: randomUUID() };
 assert.equal((await asOwner('record-payment', servicePart)).result.balanceCents, 2100);
-const taxPart = { id: taxed.id, amountCents: 2100, method: 'venmo', requestId: randomUUID() };
+// Cash over the balance records the extra as a tip that never counts toward the invoice; reversing takes both back.
+assert.equal((await asOwner('record-payment', { id: taxed.id, amountCents: 2101, method: 'cash', requestId: randomUUID() })).error, 'invalid_payment');
+assert.equal((await asOwner('record-payment', { id: taxed.id, amountCents: 2100, tipCents: 500, method: 'gift_card', giftCode: 'ND-AAAA-BBBB-CCCC', requestId: randomUUID() })).error, 'invalid_tip');
+assert.equal((await asOwner('record-payment', { id: taxed.id, amountCents: 2100, tipCents: -5, method: 'cash', requestId: randomUUID() })).error, 'invalid_tip');
+const tipped = { id: taxed.id, amountCents: 2100, tipCents: 5_000, method: 'cash', requestId: randomUUID() };
+const tippedResult = (await asOwner('record-payment', tipped)).result;
+assert.equal(tippedResult.balanceCents, 0);
+assert.equal(tippedResult.payments.find(entry => entry.id === tipped.requestId).tipCents, 5_000);
+const untipped = (await asOwner('reverse-payment', { id: taxed.id, paymentId: tipped.requestId, requestId: randomUUID() })).result;
+assert.equal(untipped.balanceCents, 2100);
+assert.equal(untipped.payments.at(-1).tipCents, -5_000);
+const taxPart = { id: taxed.id, amountCents: 2100, tipCents: 1_000, method: 'venmo', requestId: randomUUID() };
 const taxPaid = (await asOwner('record-payment', taxPart)).result;
 assert.equal(taxPaid.balanceCents, 0);
 assert.equal(taxPaid.payments.find(entry => entry.id === servicePart.requestId).taxCents, undefined);
 assert.equal(taxPaid.payments.find(entry => entry.id === taxPart.requestId).taxCents, 2100);
+assert.equal(taxPaid.payments.find(entry => entry.id === taxPart.requestId).tipCents, 1_000);
+console.log('PASS: Payments over the balance record the extra as a tip, and reversing one takes the tip back too.');
 const taxExport = (await asOwner('payment-export')).result.csv;
 assert.match(taxExport, /amount_cents,tax_cents/);
-assert.match(taxExport, /venmo.*,2100,2100/);
+assert.match(taxExport, /venmo.*,2100,2100,1000/);
+assert.match(taxExport, /cash.*,2100,2100,5000/);
 const taxOff = await asOwner('save-tax-settings', { enabled: false, rateBasisPoints: 700, taxId: '600-1234567', revision: taxSaved.revision });
 assert.equal(taxOff.result.enabled, false);
 

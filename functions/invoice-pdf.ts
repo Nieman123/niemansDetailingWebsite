@@ -28,12 +28,14 @@ export function friendlyDate(value: string) {
   if (!match) return value;
   return new Date(Date.UTC(+match[1], +match[2] - 1, +match[3])).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 }
-const methodLabel = (method: string) => ({ check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", gift_card: "Gift card", stripe: "Paid online", other: "Other" } as Record<string, string>)[method] ?? method;
+const methodLabel = (method: string) => ({ check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", gift_card: "Gift card", stripe: "Paid online", venmo: "Venmo", cash_app: "Cash App", other: "Other" } as Record<string, string>)[method] ?? method;
 
 export type PdfKind = "invoice" | "receipt";
 
 // payUrl, when given, adds a clickable "Pay online" line under the payment box of an invoice.
-export function invoicePdf(invoice: InvoiceRecord, settings: InvoiceSettings, kind: PdfKind, payUrl?: string): Promise<Buffer> {
+// receiptMeta replaces the receipt's date and invoice rows, for receipts that aren't tied to a saved invoice (appointments).
+export function invoicePdf(invoice: InvoiceRecord, settings: InvoiceSettings, kind: PdfKind, payUrl?: string,
+  receiptMeta?: Array<[string, string]>): Promise<Buffer> {
   const doc = new PDFDocument({ size: "LETTER", margin: PAGE.margin, bufferPages: true,
     info: { Title: `${kind === "receipt" ? "Receipt" : "Invoice"} ${invoice.number}`, Author: settings.businessName, Creator: settings.businessName } });
   const chunks: Buffer[] = [];
@@ -70,7 +72,7 @@ export function invoicePdf(invoice: InvoiceRecord, settings: InvoiceSettings, ki
   doc.font("Helvetica").fontSize(9.5).fillColor(C.text).text(fromLines.slice(1).join("\n"), { width: 240, lineGap: 1.5 });
   const fromBottom = doc.y;
 
-  const meta: Array<[string, string]> = receipt ? [
+  const meta: Array<[string, string]> = receipt && receiptMeta ? [...receiptMeta] : receipt ? [
     ["Receipt date", friendlyDate(totals.lastPaymentDate ?? invoice.issueDate)],
     ["For invoice", invoice.number],
     ["Invoice date", friendlyDate(invoice.issueDate)],

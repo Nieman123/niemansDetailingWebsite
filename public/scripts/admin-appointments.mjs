@@ -5,7 +5,7 @@ import { showTimeCheck } from "./owner-time-check.mjs";
 import { appointmentMoney, appointmentRequest, appointmentTime, easternStart, fillDurationSelect, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
 import { servicePicker } from "./service-picker.mjs";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261201";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261204";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -64,7 +64,15 @@ const messages = {
   status_changed: "This appointment changed. Refresh the list and try again.",
   invalid_start_time: "Pick a start time from the last 24 hours that isn't in the future.",
   scope_acceptance_required: "Record the agreed scope changes and confirm customer approval for the price increase.",
-  invalid_payment: "Enter a payment amount within the remaining balance and select its method.",
+  invalid_payment: "Enter a payment amount and select its method.",
+  invalid_tip: "A tip has to be a positive amount, and a gift card can only cover the balance.",
+  receipt_unavailable: "Receipts are available once the job is completed.",
+  no_payments: "Record a payment before sending a receipt.",
+  email_required: "Add the customer’s email to send a receipt.",
+  invalid_email: "That email address doesn’t look right.",
+  email_not_configured: "Email isn’t set up on this site yet, so the receipt couldn’t be sent.",
+  test_recipient_only: "This is the test site, so it only emails the allow-listed test inboxes. Production emails anyone.",
+  email_delivery_failed: "The receipt email couldn’t be sent. Try again in a minute.",
   invalid_follow_up_settings: "Add an https Google review link to turn on review requests.",
   invalid_line_items: "Check the invoice lines. Their amounts must add up to the final total.",
   check_pending: "Clear or return the pending check before recording another payment.",
