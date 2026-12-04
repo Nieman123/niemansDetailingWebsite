@@ -293,3 +293,8 @@
 .balance-link { display: grid; gap: 10px; margin-bottom: 18px; padding: 16px; border: 1px solid var(--nd-gold-line); border-radius: 16px; background: var(--nd-gold-tint); }
 .balance-link p { margin: 0; color: var(--nd-text-2); }
 .owner-app .balance-link .btn { min-height: 56px; font-size: 17px; }
+
+/* Email receipt button and its last-sent line, under the payment list. */
+.receipt-block { display: grid; justify-items: start; gap: 4px; margin-top: 12px; }
+.receipt-block p { margin: 0; color: var(--muted); }
+.payment-tip-note { margin: 0 0 12px; }

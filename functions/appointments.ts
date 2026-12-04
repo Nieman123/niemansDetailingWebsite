@@ -21,6 +21,7 @@ import {
 import { bookingIdFor, clientChanges, clientEmail, findClientForJob, saveCustomerEmail, saveJobToClient, type ClientJob } from "./appointment-clients";
 import { ItemError, catalogItems, itemInvoiceLines, itemSummary, itemsOf, parseOwnerItems, type AppointmentItem } from "./appointment-items";
 import { GiftCardError, changeGiftCard, readGiftCard } from "./gift-card-model";
+import { ReceiptError, emailAppointmentReceipt } from "./appointment-receipt";
 import { defaultTaxSettings, parseTaxSettings, taxLineLabel, taxOn, taxPortion, taxRateLabel, type TaxSettings } from "./appointment-tax";
 
 const DAY = 86_400_000;
@@ -129,6 +130,8 @@ type Appointment = {
   payLinkExpiresAt?: number;
   balanceRemindersSent?: number;
   balanceReminderAt?: number;
+  // Receipts the owner emailed for this job, newest last.
+  receiptEmails?: Array<{ to: string; at: number }>;
 };
 
 // A reservation spans the job plus its travel buffer on each side. Older reservations don't record that buffer.
@@ -302,6 +305,7 @@ function adminDetails(id: string, appointment: Appointment) {
     maintenanceInviteQueued: !!appointment.maintenanceInviteAfterPayment && !!appointment.maintenanceInvite,
     paymentReview: appointment.paymentReview ?? null,
     startedAt: appointment.startedAt ?? null, invoiceLines: appointment.invoiceLines ?? [],
+    receiptEmails: appointment.receiptEmails ?? [],
     customerNotes: appointment.customerNotes ?? "",
   };
 }
@@ -503,6 +507,24 @@ async function createAppointment(db: Firestore, uid: string, body: Record<string
     }
     return adminDetails(id, appointment);
   });
+}
+
+// Emails the customer a PDF receipt for a finished job, mostly for cash and other payments Stripe never saw.
+async function emailReceipt(db: Firestore, uid: string, id: string, body: Record<string, unknown>) {
+  const ref = db.collection("appointments").doc(id);
+  const appointment = (await ref.get()).data() as Appointment | undefined;
+  if (!appointment) throw new AppointmentError(404, "not_found");
+  if (appointment.status !== "completed") throw new AppointmentError(409, "receipt_unavailable");
+  const to = text(body.to, 200).toLowerCase() || appointment.email;
+  if (!to) throw new AppointmentError(400, "email_required");
+  const sent = await emailAppointmentReceipt(db, id, appointment, to, identifier(body.requestId)!).catch(async error => {
+    if (!(error instanceof ReceiptError)) throw error;
+    if (error.status >= 500) await recordOpsEvent(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.code}` });
+    throw new AppointmentError(error.status, error.code);
+  });
+  const receiptEmails = [...(appointment.receiptEmails ?? []), sent].slice(-20);
+  await ref.update({ receiptEmails, receiptEmailedBy: uid });
+  return adminDetails(id, { ...appointment, receiptEmails });
 }
 
 async function changeAppointment(db: Firestore, uid: string, id: string, action: string, body: Record<string, unknown>) {
@@ -719,6 +741,9 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
       let reference = text(body.reference, 300);
       let entryMethod = method;
       let giftCard: Awaited<ReturnType<typeof giftCardFor>> | null = null;
+      // Money handed over beyond the balance is a tip. It rides along with the payment, like a Stripe tip,
+      // and never counts toward the invoice.
+      let tip = body.tipCents === undefined ? 0 : body.tipCents as number;
       if (action === "clear-check" || action === "return-check") {
         const original = payments.find(entry => entry.id === body.paymentId && entry.method === "check");
         if (!original || original.clearance !== "pending") throw new AppointmentError(409, "payment_unavailable");
@@ -738,12 +763,15 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
           throw new AppointmentError(409, "payment_unavailable");
         }
         amount = -original.amount;
+        tip = -(original.tipCents ?? 0);
         reference = original.id;
         entryMethod = "reversal";
         if (original.method === "gift_card") giftCard = await giftCardFor(db, tx, original.reference);
       } else if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 ||
         amount > (remainingBalance(appointment) ?? 0) || !MANUAL_METHODS.has(method)) {
         throw new AppointmentError(400, "invalid_payment");
+      } else if (tip !== 0 && (!Number.isSafeInteger(tip) || tip < 0 || tip > 1_000_000 || method === "gift_card")) {
+        throw new AppointmentError(400, "invalid_tip");
       } else if (hasPendingCheck(appointment)) {
         throw new AppointmentError(409, "check_pending");
       } else if (method === "gift_card") {
@@ -755,7 +783,7 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
       const taxCents = reversed ? -(reversed.taxCents ?? 0)
         : taxPortion(appointment.finalCents ?? 0, appointment.taxCents ?? 0, paidSoFar(appointment), amount as number);
       const entry: PaymentEntry = { id: operation, amount: amount as number, method: entryMethod, reference, by: uid, at: now,
-        ...(entryMethod === "check" ? { clearance: "pending" as const } : {}), ...(taxCents ? { taxCents } : {}),
+        ...(entryMethod === "check" ? { clearance: "pending" as const } : {}), ...(taxCents ? { taxCents } : {}), ...(tip ? { tipCents: tip } : {}),
       };
       if (giftCard) {
         try {
@@ -2021,6 +2049,8 @@ export async function handleAppointments(db: Firestore, auth: Auth, req: Request
             by, reference].map(cell).join(",") + `,${Number.isSafeInteger(amount) ? amount : ""},${Number.isSafeInteger(taxCents) ? taxCents : 0},${Number.isSafeInteger(tipCents) ? tipCents : 0}`;
         });
         result = { csv: ["appointment,transaction,utc_time,kind,method,status,operator,reference,amount_cents,tax_cents,tip_cents", ...rows].join("\r\n") };
+      } else if (action === "email-receipt") {
+        result = await emailReceipt(db, uid, identifier(body.id)!, body);
       } else if (["update-contact", "cancel", "issue-link", "revoke-link", "approve", "no-show", "start-job", "set-start-time", "save-job", "save-notes", "finish-job", "record-payment", "reverse-payment", "clear-check", "return-check", "reschedule", "reject-reschedule", "offer-alternate", "maintenance-invite", "update-services"].includes(action)) {
         result = await changeAppointment(db, uid, identifier(body.id)!, action, body);
       } else throw new AppointmentError(404, "not_found");

@@ -56,6 +56,7 @@ const appointment_stripe_1 = require("./appointment-stripe");
 const appointment_clients_1 = require("./appointment-clients");
 const appointment_items_1 = require("./appointment-items");
 const gift_card_model_1 = require("./gift-card-model");
+const appointment_receipt_1 = require("./appointment-receipt");
 const appointment_tax_1 = require("./appointment-tax");
 const DAY = 86400000;
 const DEPOSIT_CENTS = 5000;
@@ -243,6 +244,7 @@ function adminDetails(id, appointment) {
         maintenanceInviteQueued: !!appointment.maintenanceInviteAfterPayment && !!appointment.maintenanceInvite,
         paymentReview: appointment.paymentReview ?? null,
         startedAt: appointment.startedAt ?? null, invoiceLines: appointment.invoiceLines ?? [],
+        receiptEmails: appointment.receiptEmails ?? [],
         customerNotes: appointment.customerNotes ?? "",
     };
 }
@@ -451,6 +453,28 @@ async function createAppointment(db, uid, body) {
         }
         return adminDetails(id, appointment);
     });
+}
+// Emails the customer a PDF receipt for a finished job, mostly for cash and other payments Stripe never saw.
+async function emailReceipt(db, uid, id, body) {
+    const ref = db.collection("appointments").doc(id);
+    const appointment = (await ref.get()).data();
+    if (!appointment)
+        throw new AppointmentError(404, "not_found");
+    if (appointment.status !== "completed")
+        throw new AppointmentError(409, "receipt_unavailable");
+    const to = text(body.to, 200).toLowerCase() || appointment.email;
+    if (!to)
+        throw new AppointmentError(400, "email_required");
+    const sent = await (0, appointment_receipt_1.emailAppointmentReceipt)(db, id, appointment, to, identifier(body.requestId)).catch(async (error) => {
+        if (!(error instanceof appointment_receipt_1.ReceiptError))
+            throw error;
+        if (error.status >= 500)
+            await (0, ops_health_1.recordOpsEvent)(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.code}` });
+        throw new AppointmentError(error.status, error.code);
+    });
+    const receiptEmails = [...(appointment.receiptEmails ?? []), sent].slice(-20);
+    await ref.update({ receiptEmails, receiptEmailedBy: uid });
+    return adminDetails(id, { ...appointment, receiptEmails });
 }
 async function changeAppointment(db, uid, id, action, body) {
     const ref = db.collection("appointments").doc(id);
@@ -687,6 +711,9 @@ async function changeAppointment(db, uid, id, action, body) {
             let reference = text(body.reference, 300);
             let entryMethod = method;
             let giftCard = null;
+            // Money handed over beyond the balance is a tip. It rides along with the payment, like a Stripe tip,
+            // and never counts toward the invoice.
+            let tip = body.tipCents === undefined ? 0 : body.tipCents;
             if (action === "clear-check" || action === "return-check") {
                 const original = payments.find(entry => entry.id === body.paymentId && entry.method === "check");
                 if (!original || original.clearance !== "pending")
@@ -707,6 +734,7 @@ async function changeAppointment(db, uid, id, action, body) {
                     throw new AppointmentError(409, "payment_unavailable");
                 }
                 amount = -original.amount;
+                tip = -(original.tipCents ?? 0);
                 reference = original.id;
                 entryMethod = "reversal";
                 if (original.method === "gift_card")
@@ -715,6 +743,9 @@ async function changeAppointment(db, uid, id, action, body) {
             else if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 ||
                 amount > (remainingBalance(appointment) ?? 0) || !MANUAL_METHODS.has(method)) {
                 throw new AppointmentError(400, "invalid_payment");
+            }
+            else if (tip !== 0 && (!Number.isSafeInteger(tip) || tip < 0 || tip > 1000000 || method === "gift_card")) {
+                throw new AppointmentError(400, "invalid_tip");
             }
             else if (hasPendingCheck(appointment)) {
                 throw new AppointmentError(409, "check_pending");
@@ -728,7 +759,7 @@ async function changeAppointment(db, uid, id, action, body) {
             const taxCents = reversed ? -(reversed.taxCents ?? 0)
                 : (0, appointment_tax_1.taxPortion)(appointment.finalCents ?? 0, appointment.taxCents ?? 0, paidSoFar(appointment), amount);
             const entry = { id: operation, amount: amount, method: entryMethod, reference, by: uid, at: now,
-                ...(entryMethod === "check" ? { clearance: "pending" } : {}), ...(taxCents ? { taxCents } : {}), };
+                ...(entryMethod === "check" ? { clearance: "pending" } : {}), ...(taxCents ? { taxCents } : {}), ...(tip ? { tipCents: tip } : {}), };
             if (giftCard) {
                 try {
                     (0, gift_card_model_1.changeGiftCard)(tx, giftCard.ref, giftCard.card, { id: `appointment-${operation}`, at: now, by: uid, cents: amount,
@@ -2132,6 +2163,9 @@ async function handleAppointments(db, auth, req, res, action) {
                         by, reference].map(cell).join(",") + `,${Number.isSafeInteger(amount) ? amount : ""},${Number.isSafeInteger(taxCents) ? taxCents : 0},${Number.isSafeInteger(tipCents) ? tipCents : 0}`;
                 });
                 result = { csv: ["appointment,transaction,utc_time,kind,method,status,operator,reference,amount_cents,tax_cents,tip_cents", ...rows].join("\r\n") };
+            }
+            else if (action === "email-receipt") {
+                result = await emailReceipt(db, uid, identifier(body.id), body);
             }
             else if (["update-contact", "cancel", "issue-link", "revoke-link", "approve", "no-show", "start-job", "set-start-time", "save-job", "save-notes", "finish-job", "record-payment", "reverse-payment", "clear-check", "return-check", "reschedule", "reject-reschedule", "offer-alternate", "maintenance-invite", "update-services"].includes(action)) {
                 result = await changeAppointment(db, uid, identifier(body.id), action, body);

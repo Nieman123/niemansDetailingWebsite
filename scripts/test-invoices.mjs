@@ -7,6 +7,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const { parseInvoiceDraft, parseInvoiceSettings, invoiceTotals, defaultInvoiceSettings, dueDateFor, reminderStep, InvoiceError } = require('../functions/lib/invoice-model.js');
 const { invoicePdf } = require('../functions/lib/invoice-pdf.js');
+const { appointmentReceipt, receiptPayments } = require('../functions/lib/appointment-receipt.js');
 
 const base = {
   billTo: { name: 'Blue Ridge Property Group', attention: 'Accounts Payable', address: '45 Haywood St, Suite 300\nAsheville, NC 28801', email: 'AP@example.com', phone: '' },
@@ -76,11 +77,32 @@ const parsedSettings = parseInvoiceSettings({ businessName: 'X' });
 assert.deepEqual([parsedSettings.onlinePayments, parsedSettings.invoiceTips, parsedSettings.autoReminders], [true, false, true]);
 assert.equal(parseInvoiceSettings({ businessName: 'X', autoReminders: false, invoiceTips: true }).autoReminders, false);
 
+// Appointment receipts: a reversed cash entry drops off, the corrected cash payment keeps its tip, and the job shows paid.
+const day = (date) => Date.parse(`${date}T17:00:00Z`);
+const cashJob = {
+  name: 'Lena Customer', email: 'lena@example.com', phone: '(828) 555-0100', address: '12 Main St, Weaverville, NC 28787',
+  service: 'Full Detail', vehicle: 'suv_truck', start: day('2026-12-02'), finalCents: 10000, taxCents: 0, paidDeposit: 0,
+  payments: [
+    { id: 'first', method: 'cash', amount: 10000, at: day('2026-12-02'), reference: '' },
+    { id: 'undo', method: 'reversal', amount: -10000, at: day('2026-12-04'), reference: 'first' },
+    { id: 'right', method: 'cash', amount: 10000, tipCents: 5000, at: day('2026-12-04'), reference: '' },
+    { id: 'chk', method: 'check', amount: 100, at: day('2026-12-04'), reference: '', clearance: 'pending' },
+  ],
+};
+assert.deepEqual(receiptPayments(cashJob).map(payment => [payment.id, payment.cents, payment.tipCents]), [['right', 10000, 5000]]);
+const cashReceipt = appointmentReceipt('abcdef1234567890', cashJob);
+assert.equal(cashReceipt.number, 'ABCDEF12');
+assert.equal(invoiceTotals(cashReceipt).balanceCents, 0);
+assert.throws(() => appointmentReceipt('abc', { ...cashJob, payments: [] }), /no_payments/);
+const appointmentPdf = await invoicePdf(cashReceipt, defaultInvoiceSettings, 'receipt', undefined, [['Receipt date', 'December 4, 2026'], ['Receipt no.', 'ABCDEF12']]);
+assert.equal(appointmentPdf.subarray(0, 5).toString(), '%PDF-');
+
 const out = process.argv[2];
 if (out) {
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, 'invoice.pdf'), invoice);
   writeFileSync(path.join(out, 'receipt.pdf'), receipt);
   writeFileSync(path.join(out, 'invoice-long.pdf'), long);
+  writeFileSync(path.join(out, 'appointment-receipt.pdf'), appointmentPdf);
 }
 console.log('Invoice checks passed.');

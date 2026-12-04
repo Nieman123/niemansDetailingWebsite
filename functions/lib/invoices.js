@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.getInvoiceSettings = getInvoiceSettings;
 exports.handleInvoices = handleInvoices;
 // Owner-only invoice and receipt API at /api/invoices/<action>. Invoices live in their own collection, so they
 // work for any client or one-off job, and work before online booking is switched on in production.

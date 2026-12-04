@@ -57,7 +57,7 @@ async function ownerUid(db: Firestore, auth: Auth, req: Request) {
   return identity.uid;
 }
 
-async function getInvoiceSettings(db: Firestore): Promise<InvoiceSettings> {
+export async function getInvoiceSettings(db: Firestore): Promise<InvoiceSettings> {
   return { ...defaultInvoiceSettings, ...((await settingsRef(db).get()).data() as Partial<InvoiceSettings> | undefined) };
 }
 

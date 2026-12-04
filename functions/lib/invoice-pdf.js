@@ -38,9 +38,10 @@ function friendlyDate(value) {
         return value;
     return new Date(Date.UTC(+match[1], +match[2] - 1, +match[3])).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 }
-const methodLabel = (method) => ({ check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", gift_card: "Gift card", stripe: "Paid online", other: "Other" }[method] ?? method);
+const methodLabel = (method) => ({ check: "Check", cash: "Cash", ach: "Bank transfer (ACH)", card: "Card", gift_card: "Gift card", stripe: "Paid online", venmo: "Venmo", cash_app: "Cash App", other: "Other" }[method] ?? method);
 // payUrl, when given, adds a clickable "Pay online" line under the payment box of an invoice.
-function invoicePdf(invoice, settings, kind, payUrl) {
+// receiptMeta replaces the receipt's date and invoice rows, for receipts that aren't tied to a saved invoice (appointments).
+function invoicePdf(invoice, settings, kind, payUrl, receiptMeta) {
     const doc = new pdfkit_1.default({ size: "LETTER", margin: PAGE.margin, bufferPages: true,
         info: { Title: `${kind === "receipt" ? "Receipt" : "Invoice"} ${invoice.number}`, Author: settings.businessName, Creator: settings.businessName } });
     const chunks = [];
@@ -75,7 +76,7 @@ function invoicePdf(invoice, settings, kind, payUrl) {
     doc.font("Helvetica-Bold").fontSize(11).fillColor(C.ink).text(fromLines[0] ?? "", PAGE.margin, y + 12, { width: 240 });
     doc.font("Helvetica").fontSize(9.5).fillColor(C.text).text(fromLines.slice(1).join("\n"), { width: 240, lineGap: 1.5 });
     const fromBottom = doc.y;
-    const meta = receipt ? [
+    const meta = receipt && receiptMeta ? [...receiptMeta] : receipt ? [
         ["Receipt date", friendlyDate(totals.lastPaymentDate ?? invoice.issueDate)],
         ["For invoice", invoice.number],
         ["Invoice date", friendlyDate(invoice.issueDate)],
