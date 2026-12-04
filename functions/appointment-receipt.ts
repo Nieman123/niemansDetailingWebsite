@@ -21,7 +21,7 @@ export type ReceiptAppointment = {
 };
 
 export class ReceiptError extends Error {
-  constructor(readonly status: number, readonly code: string) { super(code); }
+  constructor(readonly status: number, readonly code: string, readonly reason = "") { super(code); }
 }
 
 // Payments that count on a receipt: reversed payments and their reversals cancel out, checks still clearing or
@@ -85,6 +85,9 @@ export async function emailAppointmentReceipt(db: Firestore, id: string, appoint
       ],
     },
   });
-  if (!sent.ok) throw new ReceiptError(sent.error === "test_recipient_only" || sent.error === "email_not_configured" ? 409 : 502, sent.error.split(":")[0]);
+  if (!sent.ok) {
+    const [code, ...reason] = sent.error.split(":");
+    throw new ReceiptError(code === "test_recipient_only" || code === "email_not_configured" ? 409 : 502, code, reason.join(":").trim().slice(0, 300));
+  }
   return { to, at: Date.now() };
 }

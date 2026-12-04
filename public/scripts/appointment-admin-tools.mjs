@@ -249,7 +249,7 @@ function receiptBlock(record, request, refresh, report) {
       await request("email-receipt", { id: record.id, requestId: crypto.randomUUID(), ...(to !== record.email ? { to } : {}) });
       await refresh();
     } catch (error) {
-      status.textContent = report(error);
+      status.textContent = report(error) + (error.detail ? ` (${error.detail})` : "");
       button.disabled = false;
     }
   });

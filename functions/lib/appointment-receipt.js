@@ -12,10 +12,11 @@ const VEHICLES = { sedan: "Sedan / coupe", suv_truck: "SUV / truck", van_3row: "
 const easternDay = (time) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(time);
 const money = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 class ReceiptError extends Error {
-    constructor(status, code) {
+    constructor(status, code, reason = "") {
         super(code);
         this.status = status;
         this.code = code;
+        this.reason = reason;
     }
 }
 exports.ReceiptError = ReceiptError;
@@ -81,7 +82,9 @@ async function emailAppointmentReceipt(db, id, appointment, to, key) {
             ],
         },
     });
-    if (!sent.ok)
-        throw new ReceiptError(sent.error === "test_recipient_only" || sent.error === "email_not_configured" ? 409 : 502, sent.error.split(":")[0]);
+    if (!sent.ok) {
+        const [code, ...reason] = sent.error.split(":");
+        throw new ReceiptError(code === "test_recipient_only" || code === "email_not_configured" ? 409 : 502, code, reason.join(":").trim().slice(0, 300));
+    }
     return { to, at: Date.now() };
 }

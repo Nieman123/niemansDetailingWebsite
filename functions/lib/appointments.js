@@ -95,10 +95,12 @@ async function reservedJobs(db, slots, tx) {
 }
 const newJob = (reservation) => jobOf(reservation, reservation.bufferMinutes ?? 0);
 class AppointmentError extends Error {
-    constructor(status, code) {
+    // detail is a short reason shown to the owner, such as why the email service refused a receipt.
+    constructor(status, code, detail = "") {
         super(code);
         this.status = status;
         this.code = code;
+        this.detail = detail;
     }
 }
 const giftCardProblem = (error) => error instanceof gift_card_model_1.GiftCardError ? new AppointmentError(error.status, error.code) : error;
@@ -469,8 +471,8 @@ async function emailReceipt(db, uid, id, body) {
         if (!(error instanceof appointment_receipt_1.ReceiptError))
             throw error;
         if (error.status >= 500)
-            await (0, ops_health_1.recordOpsEvent)(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.code}` });
-        throw new AppointmentError(error.status, error.code);
+            await (0, ops_health_1.recordOpsEvent)(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.reason || error.code}` });
+        throw new AppointmentError(error.status, error.code, error.reason);
     });
     const receiptEmails = [...(appointment.receiptEmails ?? []), sent].slice(-20);
     await ref.update({ receiptEmails, receiptEmailedBy: uid });
@@ -2182,7 +2184,7 @@ async function handleAppointments(db, auth, req, res, action) {
                 const source = error.code.startsWith("calendar") ? "calendar" : "api";
                 await (0, ops_health_1.recordOpsEvent)(db, { source, code: error.code, detail: `During "${action}".` });
             }
-            res.status(error.status).json({ ok: false, error: error.code });
+            res.status(error.status).json({ ok: false, error: error.code, ...(error instanceof AppointmentError && error.detail ? { detail: error.detail } : {}) });
         }
         else {
             firebase_functions_1.logger.error("Appointment operation failed", { action, code: error?.code });

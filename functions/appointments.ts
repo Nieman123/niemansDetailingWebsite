@@ -166,7 +166,8 @@ async function reservedJobs(db: Firestore, slots: Reservation[], tx?: Transactio
 const newJob = (reservation: Reservation): Job => jobOf(reservation, reservation.bufferMinutes ?? 0);
 
 class AppointmentError extends Error {
-  constructor(readonly status: number, readonly code: string) { super(code); }
+  // detail is a short reason shown to the owner, such as why the email service refused a receipt.
+  constructor(readonly status: number, readonly code: string, readonly detail = "") { super(code); }
 }
 
 const giftCardProblem = (error: unknown) => error instanceof GiftCardError ? new AppointmentError(error.status, error.code) : error;
@@ -519,8 +520,8 @@ async function emailReceipt(db: Firestore, uid: string, id: string, body: Record
   if (!to) throw new AppointmentError(400, "email_required");
   const sent = await emailAppointmentReceipt(db, id, appointment, to, identifier(body.requestId)!).catch(async error => {
     if (!(error instanceof ReceiptError)) throw error;
-    if (error.status >= 500) await recordOpsEvent(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.code}` });
-    throw new AppointmentError(error.status, error.code);
+    if (error.status >= 500) await recordOpsEvent(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.reason || error.code}` });
+    throw new AppointmentError(error.status, error.code, error.reason);
   });
   const receiptEmails = [...(appointment.receiptEmails ?? []), sent].slice(-20);
   await ref.update({ receiptEmails, receiptEmailedBy: uid });
@@ -2063,7 +2064,7 @@ export async function handleAppointments(db: Firestore, auth: Auth, req: Request
         const source = error.code.startsWith("calendar") ? "calendar" : "api";
         await recordOpsEvent(db, { source, code: error.code, detail: `During "${action}".` });
       }
-      res.status(error.status).json({ ok: false, error: error.code });
+      res.status(error.status).json({ ok: false, error: error.code, ...(error instanceof AppointmentError && error.detail ? { detail: error.detail } : {}) });
     } else {
       logger.error("Appointment operation failed", { action, code: (error as { code?: unknown })?.code });
       await recordOpsEvent(db, { source: "api", code: "operation_failed", ref: action,
