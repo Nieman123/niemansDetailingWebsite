@@ -197,12 +197,14 @@ assert.equal((await asOwner('payment-export')).result.csv.includes('cash'), true
 // Receipts go out by email with a PDF, once something has been paid.
 assert.equal((await asOwner('email-receipt', { id: job.id, requestId: randomUUID(), to: 'not-an-email' })).error, 'invalid_email');
 assert.equal((await asOwner('email-receipt', { id: job.id, requestId: randomUUID() })).error, 'no_payments');
-const check = { id: job.id, amountCents: 31_000, method: 'check', requestId: randomUUID() };
+const check = { id: job.id, amountCents: 31_000, method: 'check', requestId: randomUUID(), sendReceipt: true };
 assert.equal((await asOwner('record-payment', check)).result.paymentPending, true);
 assert.equal((await invitations()).size, 0);
 const cleared = { id: job.id, paymentId: check.requestId, requestId: randomUUID() };
+assert.equal((await db.collection('appointmentEmails').doc(`receipt-${job.id}-${check.requestId}`).get()).exists, false, 'a check receipt waits for it to clear');
 assert.equal((await asOwner('clear-check', cleared)).result.balanceCents, 0);
 assert.equal((await asOwner('clear-check', cleared)).result.balanceCents, 0);
+assert.equal((await db.collection('appointmentEmails').doc(`receipt-${job.id}-${check.requestId}`).get()).exists, true, 'a cleared check sends its receipt');
 // The emulator has no email config, so a receipt for the cleared check is refused cleanly.
 assert.equal((await asOwner('email-receipt', { id: job.id, requestId: randomUUID() })).error, 'email_not_configured');
 assert.equal((await invitations()).size, 1);
@@ -344,18 +346,35 @@ assert.equal((await asOwner('record-payment', { id: taxed.id, amountCents: 2101,
 assert.equal((await asOwner('record-payment', { id: taxed.id, amountCents: 2100, tipCents: 500, method: 'gift_card', giftCode: 'ND-AAAA-BBBB-CCCC', requestId: randomUUID() })).error, 'invalid_tip');
 assert.equal((await asOwner('record-payment', { id: taxed.id, amountCents: 2100, tipCents: -5, method: 'cash', requestId: randomUUID() })).error, 'invalid_tip');
 const tipped = { id: taxed.id, amountCents: 2100, tipCents: 5_000, method: 'cash', requestId: randomUUID() };
-const tippedResult = (await asOwner('record-payment', tipped)).result;
+const tippedResult = (await asOwner('record-payment', { ...tipped, sendReceipt: true })).result;
+// Recording a payment emails a receipt with a private link to the PDF, which looks like the invoice PDF.
+const receiptEmail = (await db.collection('appointmentEmails').doc(`receipt-${taxed.id}-${tipped.requestId}`).get()).data();
+assert.equal(receiptEmail.subject, "Your receipt from Nieman's Detailing");
+assert.match(receiptEmail.text, /Thank you so much for the tip/);
+const pdfLink = /https?:\/\/[^\s"]+\/api\/appointments\/receipt\?id=[a-f0-9]{64}&t=[a-f0-9]{48}/.exec(receiptEmail.text)?.[0];
+assert(pdfLink, 'the receipt email links to the PDF');
+const localLink = pdfLink.replace(/^https?:\/\/[^/]+/, origin);
+const pdfResponse = await fetch(localLink);
+assert.equal(pdfResponse.status, 200);
+assert.equal(pdfResponse.headers.get('content-type'), 'application/pdf');
+assert.equal(Buffer.from(await pdfResponse.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+assert.equal((await fetch(localLink.replace(/t=[a-f0-9]{48}/, `t=${'0'.repeat(48)}`))).status, 404);
+assert.equal((await fetch(localLink, { method: 'POST' })).status, 405);
 assert.equal(tippedResult.balanceCents, 0);
 assert.equal(tippedResult.payments.find(entry => entry.id === tipped.requestId).tipCents, 5_000);
-const untipped = (await asOwner('reverse-payment', { id: taxed.id, paymentId: tipped.requestId, requestId: randomUUID() })).result;
+const reversal = { id: taxed.id, paymentId: tipped.requestId, requestId: randomUUID(), sendReceipt: true };
+const untipped = (await asOwner('reverse-payment', reversal)).result;
+assert.equal((await db.collection('appointmentEmails').doc(`receipt-${taxed.id}-${reversal.requestId}`).get()).exists, false, 'reversals send no receipt');
 assert.equal(untipped.balanceCents, 2100);
 assert.equal(untipped.payments.at(-1).tipCents, -5_000);
 const taxPart = { id: taxed.id, amountCents: 2100, tipCents: 1_000, method: 'venmo', requestId: randomUUID() };
+// Without sendReceipt (the invoices page records appointment payments this way) no receipt is queued.
 const taxPaid = (await asOwner('record-payment', taxPart)).result;
 assert.equal(taxPaid.balanceCents, 0);
 assert.equal(taxPaid.payments.find(entry => entry.id === servicePart.requestId).taxCents, undefined);
 assert.equal(taxPaid.payments.find(entry => entry.id === taxPart.requestId).taxCents, 2100);
 assert.equal(taxPaid.payments.find(entry => entry.id === taxPart.requestId).tipCents, 1_000);
+assert.equal((await db.collection('appointmentEmails').doc(`receipt-${taxed.id}-${taxPart.requestId}`).get()).exists, false);
 console.log('PASS: Payments over the balance record the extra as a tip, and reversing one takes the tip back too.');
 const taxExport = (await asOwner('payment-export')).result.csv;
 assert.match(taxExport, /amount_cents,tax_cents/);

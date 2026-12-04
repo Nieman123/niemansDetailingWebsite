@@ -385,6 +385,12 @@ exports.api = (0, https_1.onRequest)({ region: "us-east1" }, async (req, res) =>
             return;
         }
         const { handleAppointments, handleStripeWebhook } = await Promise.resolve().then(() => __importStar(require("./appointments")));
+        // The PDF link in receipt emails opens straight from the customer's mail app, so it is a GET.
+        if (path === "/api/appointments/receipt") {
+            const { handleReceiptDownload } = await Promise.resolve().then(() => __importStar(require("./appointments")));
+            await handleReceiptDownload(db, req, res);
+            return;
+        }
         if (path === "/api/appointments/stripe-webhook") {
             await handleStripeWebhook(db, req, res);
             return;

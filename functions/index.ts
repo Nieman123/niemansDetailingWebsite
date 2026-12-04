@@ -353,6 +353,12 @@ export const api = onRequest({ region: "us-east1" }, async (req, res) => {
     }
     if (origin && !allowOrigin) { res.status(403).json({ ok: false, error: "access_denied" }); return; }
     const { handleAppointments, handleStripeWebhook } = await import("./appointments");
+    // The PDF link in receipt emails opens straight from the customer's mail app, so it is a GET.
+    if (path === "/api/appointments/receipt") {
+      const { handleReceiptDownload } = await import("./appointments");
+      await handleReceiptDownload(db, req, res);
+      return;
+    }
     if (path === "/api/appointments/stripe-webhook") {
       await handleStripeWebhook(db, req, res);
       return;
