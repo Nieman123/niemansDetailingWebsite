@@ -270,10 +270,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles/brand.css?v=20261130">
-  <link rel="stylesheet" href="/styles/workspace.css?v=20261204">
+  <link rel="stylesheet" href="/styles/workspace.css?v=20261204b">
+  <meta name="theme-color" content="#0a0912">
+  <link rel="manifest" href="/admin/appointments.webmanifest">
+  <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
+  <script src="/scripts/admin-shell.js?v=20261204"></script>
 </head>
 
-<body class="owner-app"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="blog"></nav></header>
+<body class="owner-app"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="blog"></nav><script>NDShell.renderNav()</script></header>
 
   <!-- Status Toast -->
   <div id="admin-status">Initializing...</div>
@@ -393,7 +397,7 @@
   </div>
 
   <script type="module" src="/scripts/admin-blog.js"></script>
-<script type="module" src="/scripts/workspace.mjs?v=20261201"></script>
+<script type="module" src="/scripts/workspace.mjs?v=20261204b"></script>
 </body>
 
 </html>

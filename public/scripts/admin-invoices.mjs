@@ -97,8 +97,14 @@ let current = null;
 let editing = null; // { id, updatedAt, source } while editing
 let returnTo = "list";
 
+// Deeper views slide in from the right, shallower ones from the left, like a native app.
+const viewDepth = { list: 0, settings: 0, detail: 1, edit: 2 };
 function show(view) {
+  const from = views.find(name => !byId(`view-${name}`).hidden);
   for (const name of views) byId(`view-${name}`).hidden = name !== view;
+  if (from && from !== view && viewDepth[from] !== viewDepth[view]) {
+    window.NDShell?.slide(byId(`view-${view}`), viewDepth[view] > viewDepth[from] ? "push" : "pop");
+  }
   for (const button of document.querySelectorAll(".work-switch [data-view]")) {
     const active = button.dataset.view === view || (view === "detail" && button.dataset.view === "list") || (view === "edit" && editing?.id && button.dataset.view === "list");
     button.setAttribute("aria-pressed", String(active));

@@ -794,7 +794,7 @@ function setQueryParams({ clientId = null, fromLeadId = null }) {
     nextUrl.searchParams.delete("fromLead");
   }
 
-  history.replaceState(null, "", nextUrl.toString());
+  history.replaceState(history.state, "", nextUrl.toString());
 }
 
 function showClientDetails(client) {
