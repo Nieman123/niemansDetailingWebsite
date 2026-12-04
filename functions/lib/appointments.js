@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.handleReceiptDownload = handleReceiptDownload;
 exports.depositWaived = depositWaived;
 exports.applyStripeSession = applyStripeSession;
 exports.sendBalanceReminders = sendBalanceReminders;
@@ -95,10 +96,12 @@ async function reservedJobs(db, slots, tx) {
 }
 const newJob = (reservation) => jobOf(reservation, reservation.bufferMinutes ?? 0);
 class AppointmentError extends Error {
-    constructor(status, code) {
+    // detail is a short reason shown to the owner, such as why the email service refused a receipt.
+    constructor(status, code, detail = "") {
         super(code);
         this.status = status;
         this.code = code;
+        this.detail = detail;
     }
 }
 const giftCardProblem = (error) => error instanceof gift_card_model_1.GiftCardError ? new AppointmentError(error.status, error.code) : error;
@@ -454,6 +457,66 @@ async function createAppointment(db, uid, body) {
         return adminDetails(id, appointment);
     });
 }
+const RECEIPT_LINK_LIFETIME = 400 * DAY;
+// A private link that downloads the receipt PDF as it stands when opened. Only its hash is kept.
+function receiptLink(id, appointment, now = Date.now()) {
+    const token = (0, node_crypto_1.randomBytes)(24).toString("hex");
+    const receiptLinks = [...(appointment.receiptLinks ?? []).filter(link => link.at > now - RECEIPT_LINK_LIFETIME), { hash: digest(token), at: now }].slice(-20);
+    return { url: `${(0, appointment_email_template_1.emailSiteOrigin)()}/api/appointments/receipt?id=${id}&t=${token}`, receiptLinks };
+}
+// Queues the receipt email for a payment, inside the transaction that recorded it.
+function queueReceipt(db, tx, ref, id, appointment, key, latest) {
+    if (!appointment.email)
+        return;
+    const link = receiptLink(id, appointment);
+    let content;
+    try {
+        content = (0, appointment_receipt_1.receiptEmailContent)(id, appointment, link.url, latest);
+    }
+    catch (error) {
+        if (error instanceof appointment_receipt_1.ReceiptError)
+            return;
+        throw error;
+    }
+    tx.update(ref, { receiptLinks: link.receiptLinks });
+    appointment.receiptLinks = link.receiptLinks;
+    (0, appointment_email_1.queueAppointmentEmail)(db, tx, key, appointment.email, "Your receipt from Nieman's Detailing", content);
+}
+// Opens the receipt PDF from the link in a receipt email. No sign-in: the link carries its own token.
+async function handleReceiptDownload(db, req, res) {
+    const missing = () => { res.status(404).type("text/plain").send("This receipt link isn't valid anymore. Text or call (828) 273-3894 for a copy."); };
+    if (req.method !== "GET") {
+        res.status(405).type("text/plain").send("");
+        return;
+    }
+    const id = typeof req.query.id === "string" ? req.query.id : "";
+    const token = typeof req.query.t === "string" ? req.query.t : "";
+    if (!HASH.test(id) || !/^[a-f0-9]{48}$/.test(token)) {
+        missing();
+        return;
+    }
+    const appointment = (await db.collection("appointments").doc(id).get()).data();
+    const hash = digest(token);
+    if (!appointment || !(appointment.receiptLinks ?? []).some(link => link.hash === hash && link.at > Date.now() - RECEIPT_LINK_LIFETIME)) {
+        missing();
+        return;
+    }
+    try {
+        const { pdf, filename } = await (0, appointment_receipt_1.appointmentReceiptPdf)(db, id, appointment);
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+        res.setHeader("X-Robots-Tag", "noindex");
+        res.status(200).send(pdf);
+    }
+    catch (error) {
+        if (error instanceof appointment_receipt_1.ReceiptError) {
+            missing();
+            return;
+        }
+        firebase_functions_1.logger.error("Receipt download failed", { message: error instanceof Error ? error.message : String(error) });
+        res.status(500).type("text/plain").send("The receipt couldn't be made right now. Try again in a minute.");
+    }
+}
 // Emails the customer a PDF receipt for a finished job, mostly for cash and other payments Stripe never saw.
 async function emailReceipt(db, uid, id, body) {
     const ref = db.collection("appointments").doc(id);
@@ -465,15 +528,16 @@ async function emailReceipt(db, uid, id, body) {
     const to = text(body.to, 200).toLowerCase() || appointment.email;
     if (!to)
         throw new AppointmentError(400, "email_required");
-    const sent = await (0, appointment_receipt_1.emailAppointmentReceipt)(db, id, appointment, to, identifier(body.requestId)).catch(async (error) => {
+    const link = receiptLink(id, appointment);
+    const sent = await (0, appointment_receipt_1.emailAppointmentReceipt)(db, id, appointment, to, identifier(body.requestId), link.url).catch(async (error) => {
         if (!(error instanceof appointment_receipt_1.ReceiptError))
             throw error;
         if (error.status >= 500)
-            await (0, ops_health_1.recordOpsEvent)(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.code}` });
-        throw new AppointmentError(error.status, error.code);
+            await (0, ops_health_1.recordOpsEvent)(db, { source: "email", code: "email_failed", ref: id, detail: `Receipt for ${appointment.name}: ${error.reason || error.code}` });
+        throw new AppointmentError(error.status, error.code, error.reason);
     });
     const receiptEmails = [...(appointment.receiptEmails ?? []), sent].slice(-20);
-    await ref.update({ receiptEmails, receiptEmailedBy: uid });
+    await ref.update({ receiptEmails, receiptEmailedBy: uid, receiptLinks: link.receiptLinks });
     return adminDetails(id, { ...appointment, receiptEmails });
 }
 async function changeAppointment(db, uid, id, action, body) {
@@ -714,6 +778,7 @@ async function changeAppointment(db, uid, id, action, body) {
             // Money handed over beyond the balance is a tip. It rides along with the payment, like a Stripe tip,
             // and never counts toward the invoice.
             let tip = body.tipCents === undefined ? 0 : body.tipCents;
+            const sendReceipt = body.sendReceipt === true;
             if (action === "clear-check" || action === "return-check") {
                 const original = payments.find(entry => entry.id === body.paymentId && entry.method === "check");
                 if (!original || original.clearance !== "pending")
@@ -725,6 +790,9 @@ async function changeAppointment(db, uid, id, action, body) {
                 const paid = { ...appointment, payments: [...revised, entry] };
                 tx.update(ref, { payments: paid.payments });
                 queueOptedInMaintenance(db, tx, id, paid);
+                if (clearance === "cleared" && original.receiptOnClear) {
+                    queueReceipt(db, tx, ref, id, paid, `receipt-${id}-${original.id}`, { cents: original.amount, tipCents: original.tipCents, method: "check" });
+                }
                 return adminDetails(id, paid);
             }
             if (action === "reverse-payment") {
@@ -759,7 +827,8 @@ async function changeAppointment(db, uid, id, action, body) {
             const taxCents = reversed ? -(reversed.taxCents ?? 0)
                 : (0, appointment_tax_1.taxPortion)(appointment.finalCents ?? 0, appointment.taxCents ?? 0, paidSoFar(appointment), amount);
             const entry = { id: operation, amount: amount, method: entryMethod, reference, by: uid, at: now,
-                ...(entryMethod === "check" ? { clearance: "pending" } : {}), ...(taxCents ? { taxCents } : {}), ...(tip ? { tipCents: tip } : {}), };
+                ...(entryMethod === "check" ? { clearance: "pending" } : {}), ...(taxCents ? { taxCents } : {}), ...(tip ? { tipCents: tip } : {}),
+                ...(entryMethod === "check" && sendReceipt ? { receiptOnClear: true } : {}), };
             if (giftCard) {
                 try {
                     (0, gift_card_model_1.changeGiftCard)(tx, giftCard.ref, giftCard.card, { id: `appointment-${operation}`, at: now, by: uid, cents: amount,
@@ -774,6 +843,10 @@ async function changeAppointment(db, uid, id, action, body) {
             const paid = { ...appointment, payments: [...payments, entry] };
             tx.update(ref, { payments: paid.payments });
             queueOptedInMaintenance(db, tx, id, paid);
+            // The customer gets a receipt for each payment the owner records, unless it is a check still clearing.
+            if (sendReceipt && entryMethod !== "reversal" && entryMethod !== "check") {
+                queueReceipt(db, tx, ref, id, paid, `receipt-${id}-${operation}`, { cents: entry.amount, tipCents: entry.tipCents, method: entryMethod });
+            }
             return adminDetails(id, paid);
         }
         if (action === "maintenance-invite") {
@@ -1521,13 +1594,15 @@ async function applyStripeSession(db, session) {
             const paid = { ...appointment, payments: [...(appointment.payments ?? []), entry] };
             tx.update(ref, { checkout: null, reconcileAt: null, payments: paid.payments });
             queueOptedInMaintenance(db, tx, id, paid);
+            const link = receiptLink(id, paid, now);
+            tx.update(ref, { receiptLinks: link.receiptLinks });
             (0, appointment_email_1.queueAppointmentEmail)(db, tx, `receipt-${session.id}`, appointment.email, "Detailing payment received", {
                 eyebrow: "Receipt", heading: "Payment received. Thank you!",
-                paragraphs: [`I received your payment of ${emailMoney(checkout.amount + (checkout.tipCents ?? 0))}. ${checkout.tipCents ? "Thank you so much for the tip! " : ""}It was a pleasure taking care of your ${appointment.vehicle || "vehicle"}.`],
+                paragraphs: [`I received your payment of ${emailMoney(checkout.amount + (checkout.tipCents ?? 0))}. ${checkout.tipCents ? "Thank you so much for the tip! " : ""}It was a pleasure taking care of your ${appointment.vehicle || "vehicle"}. You can download a PDF receipt for your records.`],
                 details: [...invoiceFacts(appointment), ["Paid", emailMoney(checkout.amount)],
                     ...(checkout.tipCents ? [["Tip", emailMoney(checkout.tipCents)], ["Total charged", emailMoney(checkout.amount + checkout.tipCents)]] : []),
                     ...emailFacts(appointment)],
-                action: { label: "Book your next detail", url: `${(0, appointment_email_template_1.emailSiteOrigin)()}/quote` },
+                action: { label: "Download PDF receipt", url: link.url },
             });
         }
         else {
@@ -2182,7 +2257,7 @@ async function handleAppointments(db, auth, req, res, action) {
                 const source = error.code.startsWith("calendar") ? "calendar" : "api";
                 await (0, ops_health_1.recordOpsEvent)(db, { source, code: error.code, detail: `During "${action}".` });
             }
-            res.status(error.status).json({ ok: false, error: error.code });
+            res.status(error.status).json({ ok: false, error: error.code, ...(error instanceof AppointmentError && error.detail ? { detail: error.detail } : {}) });
         }
         else {
             firebase_functions_1.logger.error("Appointment operation failed", { action, code: error?.code });

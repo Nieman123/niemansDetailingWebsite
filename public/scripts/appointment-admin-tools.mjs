@@ -128,6 +128,11 @@ export function jobWorkspace(record, request, refresh, report) {
       amount.addEventListener("input", showTip);
       method.addEventListener("change", showTip);
       form.append(tipNote);
+      // On by default: the customer gets an emailed receipt with a PDF link. A check's receipt waits until it clears.
+      const emailReceipt = record.email
+        ? inputField(form, "sendReceipt", `Email a receipt to ${record.email}`, { type: "checkbox" })
+        : null;
+      if (emailReceipt) emailReceipt.checked = true;
       form.append(action("Record payment", async () => {
         const gift = method.value === "gift_card";
         const received = cents(amount.value);
@@ -138,7 +143,7 @@ export function jobWorkspace(record, request, refresh, report) {
           return;
         }
         await request("record-payment", { id: record.id, requestId, method: method.value, amountCents: received - tip,
-          ...(tip ? { tipCents: tip } : {}),
+          ...(tip ? { tipCents: tip } : {}), sendReceipt: emailReceipt?.checked === true,
           ...(gift ? { giftCode: reference.value.trim(), reference: "" } : { reference: reference.value }) });
         await refresh();
       }));
@@ -249,7 +254,7 @@ function receiptBlock(record, request, refresh, report) {
       await request("email-receipt", { id: record.id, requestId: crypto.randomUUID(), ...(to !== record.email ? { to } : {}) });
       await refresh();
     } catch (error) {
-      status.textContent = report(error);
+      status.textContent = report(error) + (error.detail ? ` (${error.detail})` : "");
       button.disabled = false;
     }
   });

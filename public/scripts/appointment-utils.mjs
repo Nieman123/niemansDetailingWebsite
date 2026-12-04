@@ -62,6 +62,7 @@ export async function appointmentRequest(action, body = {}, bearer) {
   if (!response.ok || !data?.ok) {
     const error = new Error(data?.error || "appointment_operation_failed");
     error.code = data?.error;
+    if (data?.detail) error.detail = data.detail;
     throw error;
   }
   return data.result;
