@@ -29,22 +29,21 @@ function art(size, { logoWidth, radius = 0 }) {
     </radialGradient>
   </defs>
   <rect width="${size}" height="${size}" rx="${radius}" fill="url(#glow)"/>
-  <rect x="${size * 0.3}" y="${size * 0.79}" width="${size * 0.4}" height="${size * 0.014}" rx="${size * 0.007}" fill="#e4bb5c"/>
   <svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${viewBox}">${path}</svg>
 </svg>`;
 }
 
 const jobs = [
-  // Maskable: safe zone is a circle of radius 40%, so the mark stays within ~56% of the width.
-  ["maskable-512.png", 512, { logoWidth: 0.54 }],
-  ["maskable-192.png", 192, { logoWidth: 0.54 }],
-  ["icon-512.png", 512, { logoWidth: 0.62, radius: 512 * 0.22 }],
-  ["icon-192.png", 192, { logoWidth: 0.62, radius: 192 * 0.22 }],
-  ["apple-touch-icon-180.png", 180, { logoWidth: 0.6 }],
+  // Maskable: safe zone is a circle of radius 40%, so the mark stays within ~58% of the width.
+  ["maskable-512.png", 512, { logoWidth: 0.58 }],
+  ["maskable-192.png", 192, { logoWidth: 0.58 }],
+  ["icon-512.png", 512, { logoWidth: 0.64, radius: 512 * 0.22 }],
+  ["icon-192.png", 192, { logoWidth: 0.64, radius: 192 * 0.22 }],
+  ["apple-touch-icon-180.png", 180, { logoWidth: 0.62 }],
 ];
 for (const [name, size, options] of jobs) {
   await sharp(Buffer.from(art(size, options))).png({ compressionLevel: 9 }).toFile(`${out}/${name}`);
   console.log(`${out}/${name}`);
 }
 // Stripe Checkout branding and older links use this path.
-await sharp(Buffer.from(art(512, { logoWidth: 0.54 }))).png({ compressionLevel: 9 }).toFile("public/admin/appointment-icon-512.png");
+await sharp(Buffer.from(art(512, { logoWidth: 0.58 }))).png({ compressionLevel: 9 }).toFile("public/admin/appointment-icon-512.png");
