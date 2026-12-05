@@ -281,6 +281,9 @@
 .owner-record section, .owner-record details { border-top: 0; }
 
 .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin-bottom: 20px; }
+/* Even rows: five or six buttons go three across, four go two by two. */
+.quick-actions:has(> :nth-child(5)) { grid-template-columns: repeat(3, 1fr); }
+.quick-actions:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, 1fr); }
 .owner-app a.quick-action {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px;
   border: 1px solid var(--nd-line-strong); border-radius: 12px; background: var(--nd-bg); color: var(--nd-text); font-weight: 600; font-size: 14px; text-decoration: none; overflow-wrap: normal; transition: border-color .15s ease, background-color .15s ease;

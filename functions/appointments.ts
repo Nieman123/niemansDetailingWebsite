@@ -1801,12 +1801,14 @@ export async function reconcileAppointments(db: Firestore) {
 }
 
 const LIST_PAGE = 50;
-const LIST_VIEWS = new Set(["open", "all", "today", "pending_approval", "awaiting_deposit", "confirmed", "in_progress", "due", "refunds", "cancelled"]);
+const LIST_VIEWS = new Set(["open", "all", "today", "pending_approval", "awaiting_deposit", "confirmed", "in_progress", "completed", "due", "refunds", "cancelled"]);
 const refundOpenState = (appointment: Appointment) => !!appointment.refund && appointment.refund.state !== "succeeded";
 const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) => b.createdAt - a.createdAt;
 // The default queue: every booking that isn't finished, canceled or a no-show, soonest start first.
 const OPEN_STATUSES = ["draft", "awaiting_deposit", "pending_approval", "confirmed", "in_progress"];
 const soonestFirst = (a: { start: number }, b: { start: number }) => (a.start || Infinity) - (b.start || Infinity);
+// Finished jobs read best as a work history: the most recent job first.
+const latestStartFirst = (a: { start: number }, b: { start: number }) => (b.start || 0) - (a.start || 0);
 
 // The admin queue. Each filter runs its own query so older records stay reachable, and search scans
 // the most recent 1,000 bookings by name, phone, email, address, vehicle or notes.
@@ -1847,6 +1849,7 @@ async function listAppointments(db: Firestore, body: Record<string, unknown>) {
   }
   const details = records.map(({ id, appointment }) => adminDetails(id, appointment));
   if (view === "today" || (view === "open" && !search)) details.sort(soonestFirst);
+  else if (view === "completed" && !search) details.sort(latestStartFirst);
   else details.sort(newestFirst);
   const refunds = rows(await collection.where("refund.state", "in", ["queued", "pending", "failed"]).limit(100).get())
     .filter(({ appointment }) => refundOpenState(appointment));

@@ -4,6 +4,7 @@ import { easternInput, slotPicker } from "./slot-picker.mjs";
 import { showTimeCheck } from "./owner-time-check.mjs";
 import { appointmentMoney, appointmentRequest, appointmentTime, easternStart, fillDurationSelect, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
 import { servicePicker } from "./service-picker.mjs";
+import { jobPhotoBoard } from "./appointment-photos.mjs";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
 import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261204c";
 
@@ -440,6 +441,7 @@ const icons = {
   dots: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   invoice: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h5"/>',
   cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
 const quickLink = (label, href, name, external) => {
@@ -680,6 +682,14 @@ function renderDetail(record) {
       return list;
     }, { tone: "danger", hint: "Cancel, refund, no-show" }));
   }
+  // Job photos get their own tile so they aren't buried inside Balance and payments after closeout.
+  if (["confirmed", "in_progress", "completed"].includes(record.status)) {
+    tiles.append(addView("photos", "Job photos", "camera", () => {
+      const board = jobPhotoBoard(record.id);
+      board.querySelector(":scope > h4")?.remove(); // the view already has a "Job photos" heading
+      return board;
+    }, { hint: "Before and after shots" }));
+  }
   hub.append(tiles);
 
   if (openDetailView?.id === record.id && views.has(openDetailView.key)) showRecordView(openDetailView.key);
@@ -714,7 +724,7 @@ async function refreshList() {
     olderCursor = next;
     loadOlder.hidden = !next;
     status.textContent = records.length ? (query && records.length === 100 ? "Showing the first 100 matches. Add more of the name or number to narrow it." : "")
-      : query ? "No appointments match that search." : view === "open" ? "No open appointments. Choose \"All\" to see completed ones." : view === "all" ? "Your first appointment will appear here." : "No appointments match this filter.";
+      : query ? "No appointments match that search." : view === "open" ? "No open appointments. Choose \"Completed\" to see finished jobs." : view === "all" ? "Your first appointment will appear here." : "No appointments match this filter.";
   } catch (error) {
     if (session === scope && recordId === id) {
       status.textContent = id && error.code === "record_not_found" ? "This appointment could not be found." : explain(error);
