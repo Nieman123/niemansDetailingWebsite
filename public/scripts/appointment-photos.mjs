@@ -1,6 +1,32 @@
 import { storage } from "./firebase-client.js";
 import { deleteObject, getBlob, list, ref, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 
+// Make sure a downloaded photo is typed as an image, whatever metadata came back with it.
+function imageBlob(blob) {
+  return blob.type.startsWith("image/") ? blob : new Blob([blob], { type: "image/jpeg" });
+}
+
+// Full-screen photo viewer inside the app. Tap anywhere, press Escape or use the back gesture to close.
+let viewer;
+function showPhoto(url, alt) {
+  if (!viewer) {
+    viewer = Object.assign(document.createElement("dialog"), { className: "photo-viewer" });
+    viewer.setAttribute("aria-label", "Job photo");
+    const close = Object.assign(document.createElement("button"), { type: "button", className: "photo-viewer__close", textContent: "×" });
+    close.setAttribute("aria-label", "Close photo");
+    viewer.append(close, document.createElement("img"));
+    viewer.onclick = () => viewer.close();
+    viewer.addEventListener("close", () => {
+      if (history.state?.ndPhotoViewer) history.back();
+    });
+    addEventListener("popstate", () => { if (viewer.open && !history.state?.ndPhotoViewer) viewer.close(); });
+    document.body.append(viewer);
+  }
+  Object.assign(viewer.querySelector("img"), { src: url, alt });
+  history.pushState({ ...history.state, ndPhotoViewer: true }, "");
+  viewer.showModal();
+}
+
 export function jobPhotosSection(appointmentId) {
   const area = document.createElement("details");
   const folder = ref(storage, `job-photos/${appointmentId}`);
@@ -30,7 +56,7 @@ export function jobPhotosSection(appointmentId) {
         try {
           const blob = await getBlob(photo, 8 * 1024 * 1024);
           if (previewUrl) URL.revokeObjectURL(previewUrl);
-          previewUrl = URL.createObjectURL(blob);
+          previewUrl = URL.createObjectURL(imageBlob(blob));
           preview.src = previewUrl;
           preview.hidden = false;
         } catch { status.textContent = "Couldn't load this photo. Check the Storage configuration."; }
@@ -110,12 +136,13 @@ export function jobPhotoBoard(appointmentId) {
         retry.disabled = true;
         retry.textContent = "Loading…";
         getBlob(photo, 8 * 1024 * 1024).then(blob => {
-          const url = URL.createObjectURL(blob);
+          // Storage can hand back a blob with no image type; opening that on a phone showed raw bytes as text.
+          const url = URL.createObjectURL(imageBlob(blob));
           urls.push(url);
           img.onload = () => { img.hidden = false; retry.remove(); };
           img.onerror = () => { retry.disabled = false; retry.textContent = "Can't show photo"; };
           img.src = url;
-          img.onclick = () => window.open(url, "_blank", "noopener");
+          img.onclick = () => showPhoto(url, `${stage} photo`);
         }).catch(error => {
           console.warn("Job photo download failed", error);
           retry.disabled = false;
