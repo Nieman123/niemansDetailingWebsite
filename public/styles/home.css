@@ -260,48 +260,112 @@
 
 /* ---------- Reviews ---------- */
 
-.reviews-score { display: inline-flex; align-items: center; gap: 8px; color: var(--nd-text-2); font-weight: 500; }
+.section-head .reviews-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid var(--nd-gold-line);
+  border-radius: 999px;
+  background: var(--nd-gold-tint);
+  color: var(--nd-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.reviews-score .stars { color: var(--nd-gold); letter-spacing: 2px; }
 .testimonial-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
+/* Two or four published reviews read better as a 2-up grid than with an orphan card. */
+.testimonial-list[data-count="2"], .testimonial-list[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .testimonial-list > .site-copy-override { grid-column: 1 / -1; }
 .testimonial-list blockquote {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 20px;
   margin: 0;
-  padding: 28px 24px 24px;
+  padding: 26px 26px 22px;
+  overflow: hidden;
   border: 1px solid var(--nd-line);
   border-radius: var(--nd-radius-lg);
-  background: var(--nd-bg);
-  font-size: 16px;
-  line-height: 1.65;
-  color: var(--nd-text);
+  background:
+    radial-gradient(120% 80% at 100% 0%, var(--nd-purple-tint), transparent 60%),
+    linear-gradient(180deg, var(--nd-surface), var(--nd-bg-raised));
+  box-shadow: var(--nd-shadow-sm);
+  transition: border-color .25s var(--nd-ease), transform .25s var(--nd-ease);
 }
+.testimonial-list blockquote:hover { border-color: var(--nd-gold-line); transform: translateY(-2px); }
 .testimonial-list blockquote::before {
   content: "\201C";
   position: absolute;
-  top: -6px;
-  right: 18px;
+  top: 4px;
+  right: 20px;
   font-family: Georgia, serif;
-  font-size: 96px;
+  font-size: 88px;
   line-height: 1;
   color: var(--nd-gold);
-  opacity: .35;
+  opacity: .28;
+  pointer-events: none;
 }
-.testimonial-list footer {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.testimonial-list blockquote p {
+  margin: 0 0 20px;
+  color: var(--nd-text);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.testimonial-list footer { display: contents; }
+.testimonial-list .stars {
+  order: -1;
+  margin-bottom: 14px;
+  color: var(--nd-gold);
+  font-size: 17px;
+  letter-spacing: 3px;
+}
+.testimonial-list cite {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 12px;
+  align-items: center;
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 18px;
   border-top: 1px solid var(--nd-line);
+  font-style: normal;
 }
-.testimonial-list cite { font-style: normal; font-weight: 600; color: var(--nd-text-2); font-size: 15px; }
-@media (max-width: 900px) { .testimonial-list { grid-template-columns: 1fr; } }
+.testimonial-list cite::before {
+  content: attr(data-initial);
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--nd-purple-hover), var(--nd-purple-press));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  color: #fff;
+  font-family: var(--nd-font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+.testimonial-name { color: var(--nd-text); font-weight: 700; font-size: 15px; line-height: 1.3; }
+.testimonial-sep { display: none; }
+.testimonial-place { color: var(--nd-muted); font-size: 13.5px; line-height: 1.3; }
+.testimonial-place:only-child, .testimonial-name:last-child { grid-row: 1 / span 2; }
+@media (max-width: 1000px) {
+  .testimonial-list, .testimonial-list[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .testimonial-list, .testimonial-list[data-count] { grid-template-columns: 1fr; gap: 14px; }
+  .testimonial-list blockquote { padding: 22px 20px 20px; }
+  .testimonial-list blockquote p { font-size: 15.5px; }
+  .reviews-score { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .testimonial-list blockquote { transition: none; }
+  .testimonial-list blockquote:hover { transform: none; }
+}
 
 /* ---------- About ---------- */
 
