@@ -1,9 +1,13 @@
-import { appointmentsEnabled, auth } from "./firebase-client.js";
+import { appointmentsEnabled, auth, firebaseConfig } from "./firebase-client.js";
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { loadVacation } from "./admin-vacation.mjs";
 import { appointmentRequest } from "./appointment-utils.mjs";
 
 const id = name => document.getElementById(name);
+// Production runs on the niemansdetailing project; staging deploys swap in their own Firebase config.
+const isStaging = firebaseConfig.projectId !== "niemansdetailing";
+const siteLabel = isStaging ? "staging site" : "public site";
+id("cms-publish").textContent = isStaging ? "Publish to staging" : "Publish to site";
 const form = id("cms-form");
 const status = id("cms-status");
 const picker = id("cms-revision");
@@ -44,7 +48,7 @@ async function read() {
 }
 form.onsubmit = run(async event => {
   const publish = event.submitter?.value === "publish";
-  if (publish && !confirm("Publish this content to the public site?")) return;
+  if (publish && !confirm(`Publish this content to the ${siteLabel}?`)) return;
   const result = await request(publish ? "cms-publish" : "cms-save", { revision, content: content() });
   loadDraft(result.draft);
   if (publish) await read();
