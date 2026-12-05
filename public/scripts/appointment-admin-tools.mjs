@@ -1,5 +1,5 @@
 import { appointmentMoney, appointmentTime, easternStart, fillDurationSelect, taxOn, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
-import { jobPhotoBoard, jobPhotosSection } from "./appointment-photos.mjs";
+import { jobPhotoBoard, jobPhotosSection } from "./appointment-photos.mjs?v=20261205b";
 import { standardServices } from "./service-picker.mjs";
 import { easternInput, slotCalendar, slotPicker } from "./slot-picker.mjs";
 import { showTimeCheck, showTimeCheckMessage } from "./owner-time-check.mjs";
