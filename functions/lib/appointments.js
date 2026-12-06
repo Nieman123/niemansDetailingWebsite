@@ -57,6 +57,7 @@ const appointment_stripe_1 = require("./appointment-stripe");
 const appointment_clients_1 = require("./appointment-clients");
 const appointment_items_1 = require("./appointment-items");
 const gift_card_model_1 = require("./gift-card-model");
+const appointment_options_1 = require("./appointment-options");
 const appointment_receipt_1 = require("./appointment-receipt");
 const appointment_tax_1 = require("./appointment-tax");
 const DAY = 86400000;
@@ -218,6 +219,7 @@ function customerDetails(appointment) {
     const paidDeposit = appointment.refund?.state === "succeeded" ? 0 : appointment.paidDeposit ?? 0;
     return { service, vehicle, address, preparation, start, end, estimateCents, depositCents, status, paidDeposit, hasEmail: !!appointment.email,
         items: (0, appointment_items_1.itemsOf)(appointment),
+        ...(0, appointment_options_1.optionsView)(appointment),
         refundState: appointment.refund?.state ?? null,
         paymentPending: hasPendingCheck(appointment),
         giftCardCents: (appointment.payments ?? []).reduce((total, entry) => entry.method === "gift_card" || (entry.method === "reversal" &&
@@ -727,7 +729,11 @@ async function changeAppointment(db, uid, id, action, body) {
                     throw new AppointmentError(400, "scope_acceptance_required");
                 }
                 // Without itemized lines, bill each booked service on its own line when they add up to the total.
-                const itemLines = appointment.items && appointment.items.length > 1 ? (0, appointment_items_1.itemInvoiceLines)(appointment.items) : null;
+                // A Premium Sealant upgrade the customer picked gets its own line too.
+                const extras = (0, appointment_options_1.optionInvoiceLines)(appointment);
+                const extraCents = extras.reduce((total, line) => total + line.cents, 0);
+                const itemLines = appointment.items && appointment.items.length > 1 ? [...(0, appointment_items_1.itemInvoiceLines)(appointment.items), ...extras]
+                    : extras.length && appointment.estimateCents !== null ? [{ description: appointment.service, cents: appointment.estimateCents - extraCents }, ...extras] : null;
                 const supplied = body.invoiceLines ?? (itemLines && itemLines.reduce((total, line) => total + line.cents, 0) === final
                     ? itemLines : [{ description: appointment.service, cents: final }]);
                 if (!Array.isArray(supplied) || !supplied.length || supplied.length > 30 ||
@@ -1053,6 +1059,44 @@ async function detailsFromLink(db, id, token) {
     const appointment = await readAppointment(db, id);
     assertLink(id, token, appointment);
     return customerDetails(appointment);
+}
+// "Customize your detail" from the customer's link. Paid upgrades move the estimate by the difference
+// from the last picks, so an estimate Nieman set by hand keeps his number plus or minus the upgrades.
+async function saveDetailOptions(db, id, body) {
+    const ref = db.collection("appointments").doc(id);
+    const saved = await db.runTransaction(async (tx) => {
+        const appointment = (await tx.get(ref)).data();
+        assertLink(id, body.token, appointment);
+        const now = Date.now();
+        if (!(0, appointment_options_1.optionsView)(appointment, now).optionsEditable)
+            throw new AppointmentError(409, "options_locked");
+        let picked;
+        try {
+            picked = (0, appointment_options_1.parseOptions)(body.options, (0, appointment_options_1.availableGroups)(appointment));
+        }
+        catch (error) {
+            throw error instanceof appointment_options_1.OptionsError ? new AppointmentError(400, error.code) : error;
+        }
+        const previous = appointment.detailOptions;
+        if (previous && ["tireShine", "protection", "odor"].every(group => previous[group] === picked[group]))
+            return { appointment, changed: false };
+        const delta = (0, appointment_options_1.optionsCents)(picked) - (0, appointment_options_1.optionsCents)(previous);
+        const detailOptions = { ...picked, savedAt: now, savedBy: "customer_link" };
+        const update = {
+            detailOptions,
+            ...(delta && appointment.estimateCents !== null ? { estimateCents: Math.max(0, appointment.estimateCents + delta) } : {}),
+            ...(["draft", "cancelled"].includes(appointment.status) ? {} : calendarUpdate(now)),
+        };
+        tx.create(ref.collection("history").doc(), { kind: "options", from: (0, appointment_options_1.optionsSummary)(previous), to: (0, appointment_options_1.optionsSummary)(detailOptions), at: now, by: "customer_link" });
+        tx.update(ref, update);
+        return { appointment: { ...appointment, ...update }, changed: true, delta };
+    });
+    if (saved.changed && (0, telegram_1.telegramConfigured)()) {
+        const delta = saved.delta ?? 0;
+        await (0, telegram_1.sendTelegramMessage)(`✨ ${saved.appointment.name} customized their detail: ${(0, appointment_options_1.optionsSummary)(saved.appointment.detailOptions)}.` +
+            (delta > 0 ? ` Estimate up ${appointmentMoneyText(delta)}.` : delta < 0 ? ` Estimate down ${appointmentMoneyText(-delta)}.` : "")).catch(() => undefined);
+    }
+    return customerDetails(saved.appointment);
 }
 async function readAppointment(db, id) {
     return (await db.collection("appointments").doc(id).get()).data();
@@ -2114,6 +2158,9 @@ async function handleAppointments(db, auth, req, res, action) {
         }
         else if (action === "accept-alternate") {
             result = await acceptAlternate(db, identifier(body.id), body);
+        }
+        else if (action === "save-options") {
+            result = await saveDetailOptions(db, identifier(body.id), body);
         }
         else if (action === "reschedule-availability") {
             const id = identifier(body.id);

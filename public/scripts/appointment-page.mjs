@@ -65,6 +65,8 @@ const errors = {
   gift_card_empty: "That gift card has already been used up.",
   gift_card_after_job: "A gift card can be applied once the job is finished. Mention it to Nieman at your appointment.",
   nothing_due: "There's nothing left to pay.",
+  options_locked: "Your detail has started, so the options are set. Text Nieman if you need a change.",
+  invalid_options: "Make a choice in each section.",
   status_changed: "The appointment status changed. Reopen your link for the latest details.",
   cancellation_terms_changed: "The cancellation terms changed. Reopen the appointment to review the latest terms.",
 };
@@ -118,6 +120,7 @@ function render() {
   const refunds = { queued: "Refund requested", pending: "Refund pending", succeeded: "Refund issued", failed: "Refund requires review" };
   byId("appointment-deposit").textContent = refunds[refundState] ||
     (paidDeposit ? `${appointmentMoney(paidDeposit)} received` : depositCents ? `${appointmentMoney(depositCents)} required` : "No deposit required");
+  renderCustomize();
   byId("appointment-preparation").textContent = appointment.preparation;
   byId("preparation").hidden = appointment.status === "cancelled" || !appointment.preparation;
   byId("appointment-details").hidden = false;
@@ -153,6 +156,139 @@ function render() {
   const offer = appointment.alternateOffer;
   byId("alternate-offer").hidden = appointment.status !== "pending_approval" || !offer;
   if (offer) byId("alternate-time").textContent = `Nieman offered ${appointmentTime({ start: offer.start, end: offer.start + appointment.end - appointment.start })}.`;
+}
+
+// "Customize your detail": tire shine and paint protection, chosen from a sheet of option cards.
+const optionIcons = {
+  gloss: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#0d0b16" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><path d="M8.5 11.5a9 9 0 0 1 6-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="21.5" cy="8.8" r="1.3" fill="#fff"/></svg>',
+  matte: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#24212e" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><g fill="currentColor" opacity=".35"><circle cx="10" cy="12" r=".9"/><circle cx="13" cy="8.5" r=".9"/><circle cx="22" cy="11" r=".9"/><circle cx="9.5" cy="20" r=".9"/><circle cx="22.5" cy="21" r=".9"/><circle cx="17" cy="25" r=".9"/></g></svg>',
+  ceramic: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l10 4v8c0 6.5-4.3 11.6-10 14-5.7-2.4-10-7.5-10-14V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 16.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  sealant: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l10 4v8c0 6.5-4.3 11.6-10 14-5.7-2.4-10-7.5-10-14V7z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9.5l1.9 4 4.3.5-3.2 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.2-3 4.3-.5z" fill="currentColor"/></svg>',
+  none: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 21c-2.8 0-5-2-5-4.6 0-2.3 1.8-4.2 4.1-4.5C8.8 8.5 11.7 6 15.2 6c3.3 0 6.1 2.2 6.9 5.3h.4c3 0 5.5 2.2 5.5 4.9S25.5 21 22.5 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  refresh: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.5 5.5a9.5 9.5 0 1 0 4 13.6 8 8 0 0 1-4-13.6z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 6.5l.7 1.8 1.8.7-1.8.7L9 11.5l-.7-1.8-1.8-.7 1.8-.7zM5.5 15l.5 1.2 1.2.5-1.2.5-.5 1.3-.5-1.3-1.2-.5 1.2-.5z" fill="currentColor"/></svg>',
+};
+const optionPrice = cents => cents ? `+${appointmentMoney(cents).replace(/\.00$/, "")}` : "Included";
+const groupsOf = () => appointment.optionGroups ?? [];
+const choiceFor = (group, id) => groupsOf().find(item => item.id === group)?.choices.find(choice => choice.id === id);
+
+function renderCustomize() {
+  const card = byId("customize");
+  const saved = appointment.detailOptions;
+  const groups = groupsOf();
+  card.hidden = !appointment.optionsAvailable || (!saved && !appointment.optionsEditable) || appointment.status === "cancelled";
+  if (card.hidden) return;
+  card.classList.toggle("is-set", !!saved);
+  const offers = groups.map(group => group.id);
+  const pitch = [
+    offers.includes("tireShine") ? "your tire finish" : "",
+    offers.includes("protection") ? "paint protection" : "",
+    offers.includes("odor") ? "an overnight odor treatment" : "",
+  ].filter(Boolean);
+  const list = pitch.length > 1 ? pitch.slice(0, -1).join(", ") + (pitch.length > 2 ? "," : "") + " and " + pitch.at(-1) : pitch[0];
+  byId("customize-lede").textContent = saved
+    ? appointment.optionsEditable ? "Your finishing touches are saved. You can change them until your appointment." : "Your finishing touches for this detail."
+    : `Choose ${list}. ${offers.includes("protection") ? "Ceramic Spray is included, or upgrade to Premium Sealant for 6+ months." : "Takes a few seconds."}`;
+  const picks = byId("customize-picks");
+  picks.hidden = !saved;
+  if (saved) {
+    picks.replaceChildren(...groups.filter(group => saved[group.id]).map(group => {
+      const choice = choiceFor(group.id, saved[group.id]);
+      const cents = saved.cents?.[group.id] ?? 0;
+      const item = document.createElement("li");
+      if (cents) item.className = "is-upgrade";
+      const icon = Object.assign(document.createElement("span"), { className: "customize-picks__icon", innerHTML: optionIcons[saved[group.id]] ?? "" });
+      const text = document.createElement("span");
+      text.append(Object.assign(document.createElement("small"), { textContent: group.label }),
+        Object.assign(document.createElement("strong"), { textContent: choice?.name ?? saved[group.id] }));
+      item.append(icon, text);
+      if (cents) item.append(Object.assign(document.createElement("em"), { textContent: optionPrice(cents) }));
+      return item;
+    }));
+  }
+  const open = byId("open-customize");
+  open.hidden = !appointment.optionsEditable;
+  open.textContent = saved ? "Change my choices" : "Customize your detail";
+}
+
+function setupCustomize(command) {
+  const sheet = byId("customize-sheet");
+  const form = byId("customize-form");
+  const save = byId("save-customize");
+  const error = byId("customize-error");
+  const open = byId("open-customize");
+  const holder = byId("customize-groups");
+  const picked = group => form.querySelector(`input[name="${group}"]:checked`)?.value;
+  function total() {
+    const base = appointment.estimateCents;
+    const label = byId("customize-total");
+    if (base == null) { label.textContent = ""; return; }
+    const extra = groupsOf().reduce((sum, group) => sum + (choiceFor(group.id, picked(group.id))?.cents ?? 0), 0);
+    const next = base - (appointment.detailOptions?.totalCents ?? 0) + extra;
+    label.replaceChildren(Object.assign(document.createElement("span"), { textContent: appointment.estimateTaxCents ? "Estimated subtotal" : "Estimated total" }),
+      Object.assign(document.createElement("strong"), { textContent: appointmentMoney(next) }));
+    if (next !== base) label.append(Object.assign(document.createElement("small"), { textContent: `${next > base ? "+" : "−"}${appointmentMoney(Math.abs(next - base))} from your current estimate` }));
+  }
+  function build() {
+    const saved = appointment.detailOptions;
+    holder.replaceChildren(...groupsOf().map(group => {
+      const fieldset = Object.assign(document.createElement("fieldset"), { className: "option-group" });
+      fieldset.append(Object.assign(document.createElement("legend"), { textContent: group.label }));
+      const cards = Object.assign(document.createElement("div"), { className: "option-cards" });
+      // Until the customer chooses, start on the included option.
+      const current = saved?.[group.id] ?? group.defaultChoice;
+      cards.append(...group.choices.map(choice => {
+        const label = Object.assign(document.createElement("label"), { className: "option-card" });
+        if (choice.cents) label.classList.add("option-card--premium");
+        const input = Object.assign(document.createElement("input"), { type: "radio", name: group.id, value: choice.id, checked: current === choice.id, className: "option-card__input" });
+        input.onchange = () => { error.textContent = ""; total(); };
+        const icon = Object.assign(document.createElement("span"), { className: "option-card__icon", innerHTML: optionIcons[choice.id] ?? "" });
+        const body = Object.assign(document.createElement("span"), { className: "option-card__body" });
+        body.append(Object.assign(document.createElement("strong"), { textContent: choice.name }), Object.assign(document.createElement("span"), { textContent: choice.note }));
+        label.append(input, icon, body);
+        if (group.id !== "tireShine") label.append(Object.assign(document.createElement("span"), { className: "option-card__price", textContent: choice.cents ? optionPrice(choice.cents) : group.id === "odor" ? "" : "Included" }));
+        if (choice.id === "sealant") label.append(Object.assign(document.createElement("span"), { className: "option-card__badge", textContent: "Longest lasting" }));
+        if (choice.id === "refresh") label.append(Object.assign(document.createElement("span"), { className: "option-card__badge", textContent: "Customer favorite" }));
+        return label;
+      }));
+      fieldset.append(cards);
+      if (group.detail) fieldset.append(Object.assign(document.createElement("p"), { className: "option-group__detail", textContent: group.detail }));
+      return fieldset;
+    }));
+    error.textContent = "";
+    total();
+  }
+  open.onclick = () => { build(); sheet.showModal(); };
+  byId("close-customize").onclick = () => sheet.close();
+  sheet.addEventListener("click", event => { if (event.target === sheet) sheet.close(); });
+  sheet.addEventListener("close", () => { if (!open.hidden) open.focus(); });
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (busy) return;
+    const options = Object.fromEntries(groupsOf().map(group => [group.id, picked(group.id)]));
+    if (Object.values(options).some(value => !value)) { error.textContent = errors.invalid_options; return; }
+    busy = true;
+    save.disabled = true;
+    save.textContent = "Saving…";
+    try {
+      const before = appointment.detailOptions?.totalCents ?? 0;
+      appointment = await command("save-options", { options });
+      render();
+      sheet.close();
+      const card = byId("customize");
+      card.classList.remove("just-saved");
+      void card.offsetWidth;
+      card.classList.add("just-saved");
+      const change = (appointment.detailOptions?.totalCents ?? 0) - before;
+      byId("customize-note").textContent = "Saved." + (change > 0 ? ` ${appointmentMoney(change)} was added to your estimate.` : change < 0 ? ` ${appointmentMoney(-change)} was taken off your estimate.` : "");
+    } catch (failure) {
+      error.textContent = errors[failure.code] || "Your choices couldn't be saved. Try again or text Nieman.";
+      if (failure.code === "options_locked" || failure.code === "status_changed") { appointment = await command("details").catch(() => appointment); render(); }
+    } finally {
+      busy = false;
+      save.disabled = false;
+      save.textContent = "Save my choices";
+    }
+  };
 }
 
 // Deposit terms for a requested time, under the 96-hour policy. A move never restores a refund window that has passed.
@@ -266,6 +402,7 @@ async function openAppointment() {
   reportBookingConversion(id, appointment);
   if (returned === "complete" && appointment.status === "awaiting_deposit") message.textContent = "Payment is being verified. Keep your appointment link to check again.";
   setupCalendarSheet(id);
+  setupCustomize(command);
   const pay = byId("pay-appointment");
   pay.onclick = run(async () => {
     if (!byId("accept-payment").checked) { message.textContent = "Accept the terms to continue."; return; }

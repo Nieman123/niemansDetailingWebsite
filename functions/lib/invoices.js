@@ -13,11 +13,19 @@ const ops_health_1 = require("./ops-health");
 const invoice_payments_1 = require("./invoice-payments");
 const gift_card_model_1 = require("./gift-card-model");
 const appointment_items_1 = require("./appointment-items");
-// A booking with several services starts its invoice with one line per service, when those add up to the amount owed.
+const appointment_options_1 = require("./appointment-options");
+// A booking with several services, or a Premium Sealant upgrade, starts its invoice with one line per service
+// and upgrade, when those add up to the amount owed.
 function bookedLines(appointment) {
-    if (!Array.isArray(appointment.items) || appointment.items.length < 2)
+    const extras = (0, appointment_options_1.optionInvoiceLines)(appointment);
+    const several = Array.isArray(appointment.items) && appointment.items.length > 1;
+    if (!several && !extras.length)
         return null;
-    const lines = (0, appointment_items_1.itemInvoiceLines)(appointment.items);
+    const extraCents = extras.reduce((total, line) => total + line.cents, 0);
+    const lines = several ? [...(0, appointment_items_1.itemInvoiceLines)(appointment.items), ...extras]
+        : typeof appointment.estimateCents === "number" ? [{ description: appointment.service || "Detailing service", cents: appointment.estimateCents - extraCents }, ...extras] : null;
+    if (!lines)
+        return null;
     const owed = appointment.finalCents ?? appointment.estimateCents;
     if (typeof owed === "number" && lines.reduce((total, line) => total + line.cents, 0) !== owed)
         return null;

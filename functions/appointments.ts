@@ -21,6 +21,7 @@ import {
 import { bookingIdFor, clientChanges, clientEmail, findClientForJob, saveCustomerEmail, saveJobToClient, type ClientJob } from "./appointment-clients";
 import { ItemError, catalogItems, itemInvoiceLines, itemSummary, itemsOf, parseOwnerItems, type AppointmentItem } from "./appointment-items";
 import { GiftCardError, changeGiftCard, readGiftCard } from "./gift-card-model";
+import { OptionsError, availableGroups, optionInvoiceLines, optionsCents, optionsSummary, optionsView, parseOptions, type DetailOptions } from "./appointment-options";
 import { ReceiptError, appointmentReceiptPdf, emailAppointmentReceipt, receiptEmailContent } from "./appointment-receipt";
 import { defaultTaxSettings, parseTaxSettings, taxLineLabel, taxOn, taxPortion, taxRateLabel, type TaxSettings } from "./appointment-tax";
 
@@ -64,6 +65,8 @@ type Appointment = {
   vehicle: string;
   // The services on this booking, each for one vehicle. Older appointments have none: see itemsOf.
   items?: AppointmentItem[];
+  // "Customize your detail": the customer's tire shine and paint protection picks. Unset until they choose.
+  detailOptions?: DetailOptions;
   preparation: string;
   start: number;
   end: number;
@@ -280,6 +283,7 @@ function customerDetails(appointment: Appointment) {
   const paidDeposit = appointment.refund?.state === "succeeded" ? 0 : appointment.paidDeposit ?? 0;
   return { service, vehicle, address, preparation, start, end, estimateCents, depositCents, status, paidDeposit, hasEmail: !!appointment.email,
     items: itemsOf(appointment),
+    ...optionsView(appointment),
     refundState: appointment.refund?.state ?? null,
     paymentPending: hasPendingCheck(appointment),
     giftCardCents: (appointment.payments ?? []).reduce((total, entry) => entry.method === "gift_card" || (entry.method === "reversal" &&
@@ -750,7 +754,11 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
           throw new AppointmentError(400, "scope_acceptance_required");
         }
         // Without itemized lines, bill each booked service on its own line when they add up to the total.
-        const itemLines = appointment.items && appointment.items.length > 1 ? itemInvoiceLines(appointment.items) : null;
+        // A Premium Sealant upgrade the customer picked gets its own line too.
+        const extras = optionInvoiceLines(appointment);
+        const extraCents = extras.reduce((total, line) => total + line.cents, 0);
+        const itemLines = appointment.items && appointment.items.length > 1 ? [...itemInvoiceLines(appointment.items), ...extras]
+          : extras.length && appointment.estimateCents !== null ? [{ description: appointment.service, cents: appointment.estimateCents - extraCents }, ...extras] : null;
         const supplied = body.invoiceLines ?? (itemLines && itemLines.reduce((total, line) => total + line.cents, 0) === final
           ? itemLines : [{ description: appointment.service, cents: final }]);
         if (!Array.isArray(supplied) || !supplied.length || supplied.length > 30 ||
@@ -1047,6 +1055,39 @@ async function detailsFromLink(db: Firestore, id: string, token: unknown) {
   const appointment = await readAppointment(db, id);
   assertLink(id, token, appointment);
   return customerDetails(appointment);
+}
+
+// "Customize your detail" from the customer's link. Paid upgrades move the estimate by the difference
+// from the last picks, so an estimate Nieman set by hand keeps his number plus or minus the upgrades.
+async function saveDetailOptions(db: Firestore, id: string, body: Record<string, unknown>) {
+  const ref = db.collection("appointments").doc(id);
+  const saved = await db.runTransaction(async tx => {
+    const appointment = (await tx.get(ref)).data() as Appointment | undefined;
+    assertLink(id, body.token, appointment);
+    const now = Date.now();
+    if (!optionsView(appointment, now).optionsEditable) throw new AppointmentError(409, "options_locked");
+    let picked: ReturnType<typeof parseOptions>;
+    try { picked = parseOptions(body.options, availableGroups(appointment)); }
+    catch (error) { throw error instanceof OptionsError ? new AppointmentError(400, error.code) : error; }
+    const previous = appointment.detailOptions;
+    if (previous && (["tireShine", "protection", "odor"] as const).every(group => previous[group] === picked[group])) return { appointment, changed: false };
+    const delta = optionsCents(picked) - optionsCents(previous);
+    const detailOptions: DetailOptions = { ...picked, savedAt: now, savedBy: "customer_link" };
+    const update = {
+      detailOptions,
+      ...(delta && appointment.estimateCents !== null ? { estimateCents: Math.max(0, appointment.estimateCents + delta) } : {}),
+      ...(["draft", "cancelled"].includes(appointment.status) ? {} : calendarUpdate(now)),
+    };
+    tx.create(ref.collection("history").doc(), { kind: "options", from: optionsSummary(previous), to: optionsSummary(detailOptions), at: now, by: "customer_link" });
+    tx.update(ref, update);
+    return { appointment: { ...appointment, ...update }, changed: true, delta };
+  });
+  if (saved.changed && telegramConfigured()) {
+    const delta = saved.delta ?? 0;
+    await sendTelegramMessage(`✨ ${saved.appointment.name} customized their detail: ${optionsSummary(saved.appointment.detailOptions)}.` +
+      (delta > 0 ? ` Estimate up ${appointmentMoneyText(delta)}.` : delta < 0 ? ` Estimate down ${appointmentMoneyText(-delta)}.` : "")).catch(() => undefined);
+  }
+  return customerDetails(saved.appointment);
 }
 
 async function readAppointment(db: Firestore, id: string) {
@@ -2013,6 +2054,8 @@ export async function handleAppointments(db: Firestore, auth: Auth, req: Request
       });
     } else if (action === "accept-alternate") {
       result = await acceptAlternate(db, identifier(body.id)!, body);
+    } else if (action === "save-options") {
+      result = await saveDetailOptions(db, identifier(body.id)!, body);
     } else if (action === "reschedule-availability") {
       const id = identifier(body.id)!;
       const appointment = await readAppointment(db, id);

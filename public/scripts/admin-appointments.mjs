@@ -2,11 +2,11 @@ import { appointmentsEnabled, auth } from "./firebase-client.js";
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { easternInput, slotPicker } from "./slot-picker.mjs";
 import { showTimeCheck } from "./owner-time-check.mjs";
-import { appointmentMoney, appointmentRequest, appointmentTime, easternStart, fillDurationSelect, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
+import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsText, easternStart, fillDurationSelect, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261206";
 import { servicePicker } from "./service-picker.mjs";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261205b";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261206";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -551,6 +551,7 @@ function renderDetail(record) {
   fact("Customer notes", record.customerNotes);
   if (record.items?.length > 1) fact("Services", itemLines(record.items).join("\n"));
   fact("Vehicle", record.vehicle);
+  fact("Customized", detailOptionsText(record));
   fact("Phone", record.phone);
   fact("Email", record.email);
   if (record.taxCents) {

@@ -414,3 +414,12 @@
 .receipt-block { display: grid; justify-items: start; gap: 4px; margin-top: 12px; }
 .receipt-block p { margin: 0; color: var(--muted); }
 .payment-tip-note { margin: 0 0 12px; }
+
+/* Customer's "Customize your detail" picks on the job screen. */
+.job-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--nd-line); }
+.job-option { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 0; padding: 8px 12px; border: 1px solid var(--nd-line-strong); border-radius: 14px; background: rgba(10,9,18,.45); font-size: 15px; }
+.job-option span { color: var(--nd-muted); font-size: 13px; }
+.job-option em { font-style: normal; font-weight: 700; color: var(--nd-gold); }
+.job-option--upgrade { border-color: var(--nd-gold-line); background: var(--nd-gold-tint); }
+.job-options__empty { margin: 0; color: var(--nd-warning); font-size: 14px; font-weight: 600; }
+.job-option > * { white-space: nowrap; }

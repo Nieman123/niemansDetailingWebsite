@@ -6,6 +6,7 @@ exports.busyWindows = busyWindows;
 exports.mirrorAppointment = mirrorAppointment;
 const appointment_secrets_1 = require("./appointment-secrets");
 const appointment_booking_1 = require("./appointment-booking");
+const appointment_options_1 = require("./appointment-options");
 const statusNames = {
     awaiting_deposit: "Awaiting deposit", pending_approval: "Pending approval", confirmed: "Confirmed",
     in_progress: "In progress", completed: "Completed", no_show: "No-show",
@@ -29,6 +30,7 @@ function eventDetails(id, appointment, origin = process.env.HOSTING_ORIGIN ?? ""
         lines.push("Directions: https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(address));
     add("Vehicle", appointment.vehicle);
     add("Service", appointment.service);
+    add("Customized", (0, appointment_options_1.optionsSummary)(appointment.detailOptions));
     add("Customer notes", appointment.customerNotes);
     const base = appointment.finalCents ?? appointment.estimateCents;
     // Sales tax: the frozen amount once invoiced, otherwise an estimate at the rate captured at booking.

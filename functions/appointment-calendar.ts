@@ -1,5 +1,6 @@
 import { integrationConfig } from "./appointment-secrets";
 import { eastDateTime } from "./appointment-booking";
+import { optionsSummary, type DetailOptions } from "./appointment-options";
 
 type CalendarConfig = {
   clientId: string; clientSecret: string; refreshToken: string;
@@ -15,6 +16,7 @@ type AppointmentEvent = {
   estimateCents?: number | null; finalCents?: number; depositCents?: number; paidDeposit?: number;
   workNotes?: string; scopeChanges?: string; preapproved?: boolean;
   taxCents?: number; taxRateBasisPoints?: number;
+  detailOptions?: DetailOptions;
 };
 const statusNames: Record<string, string> = {
   awaiting_deposit: "Awaiting deposit", pending_approval: "Pending approval", confirmed: "Confirmed",
@@ -38,6 +40,7 @@ export function eventDetails(id: string, appointment: AppointmentEvent, origin =
   if (address) lines.push("Directions: https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(address));
   add("Vehicle", appointment.vehicle);
   add("Service", appointment.service);
+  add("Customized", optionsSummary(appointment.detailOptions));
   add("Customer notes", appointment.customerNotes);
   const base = appointment.finalCents ?? appointment.estimateCents;
   // Sales tax: the frozen amount once invoiced, otherwise an estimate at the rate captured at booking.
