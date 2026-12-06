@@ -16,7 +16,7 @@ const errors = {
   link_unavailable: "This link has expired or isn't valid. Text Nieman for a fresh one.",
   stripe_unavailable: "Online payments aren't available right now. Text Nieman and he'll help you pay another way.",
   online_payments_off: "Online payments are turned off for this invoice. Text Nieman to pay another way.",
-  already_paid: "This invoice is already paid. Thank you!",
+  already_paid: "This invoice is already paid. Thank you.",
   invoice_void: "This invoice was cancelled, so there's nothing to pay.",
   nothing_due: "There's nothing left to pay on this invoice.",
   invalid_tip: "That tip amount doesn't work. Pick another amount, up to the amount due.",
@@ -130,7 +130,7 @@ function render() {
     } else { tips = null; label(0); }
   }
   byId("gift-apply").hidden = !(invoice.status === "open" && totals.balanceCents > 0 && !invoice.checkoutOpen);
-  if (invoice.status === "paid") status.textContent = returned === "complete" ? "Payment received. Thank you! A receipt is on its way to your email." : "This invoice is paid. Thank you!";
+  if (invoice.status === "paid") status.textContent = returned === "complete" ? "Payment received. Thank you! A receipt is on its way to your email." : "This invoice is paid. Thank you.";
   else if (invoice.status === "void") status.textContent = "This invoice was cancelled. There's nothing to pay.";
   else if (returned === "complete") status.textContent = "Your payment is processing. This page will update in a moment.";
   else if (invoice.status === "open" && !invoice.payOnline) status.textContent = `Questions about this invoice? Text or call ${invoice.business.phone || "Nieman"}.`;

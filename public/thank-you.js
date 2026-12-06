@@ -77,7 +77,7 @@
       lead = await api('read');
       saved = [...lead.addons];
       selected = [...saved];
-      $('#thanks-kicker').textContent = 'Request received ✓';
+      $('#thanks-kicker').textContent = 'Request received';
       $('#thanks-title').textContent = 'You’re all set.';
       $('#thanks-message').textContent = 'I’ll personally text you to confirm pricing and find a time that works. Nieman';
       if (document.body.dataset.bookingHandoff === 'true' && lead.quoted_total === null) $('#secondary-booking-link').hidden = true;

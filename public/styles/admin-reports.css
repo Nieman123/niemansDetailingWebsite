@@ -12,7 +12,7 @@
   flex: none; min-height: 40px; padding: 0 16px; border: 1.5px solid var(--nd-line-strong); border-radius: 999px;
   background: transparent; color: var(--nd-text-2); font: 600 14px/1 var(--nd-font-sans); cursor: pointer;
 }
-.report-chip:hover { border-color: var(--nd-gold-line); color: var(--nd-text); }
+.report-chip:hover { border-color: var(--nd-line-hover); color: var(--nd-text); }
 .report-chip[aria-pressed="true"] { border-color: var(--nd-purple); background: var(--nd-purple); color: #fff; }
 .report-tiles .health-tile strong { color: var(--nd-text); font-size: 1.7rem; overflow-wrap: anywhere; }
 .report-tiles .health-tile small { color: var(--nd-muted); font-size: .8rem; }
@@ -23,7 +23,7 @@
 .revenue-bar[data-current="true"] > i { background: var(--nd-purple-text); }
 .revenue-bar:hover > i, .revenue-bar:focus-visible > i { background: var(--nd-purple-hover); }
 .revenue-bar[data-current="true"]:hover > i { background: #cbb8ff; }
-.revenue-bar:focus-visible { outline: 2px solid var(--nd-gold); outline-offset: 2px; border-radius: 4px; }
+.revenue-bar:focus-visible { outline: 2px solid var(--nd-focus, #f5f2fb); outline-offset: 2px; border-radius: 4px; }
 .revenue-bar > b { position: absolute; left: 50%; transform: translateX(-50%); font: 600 .72rem/1 var(--nd-font-sans); color: var(--nd-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .revenue-labels { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-top: .4rem; }
 .revenue-labels span { text-align: center; color: var(--nd-muted); font-size: .75rem; }

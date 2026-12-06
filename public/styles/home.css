@@ -16,9 +16,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(60% 70% at 85% 30%, rgba(107, 63, 216, 0.32), transparent 70%),
-    radial-gradient(45% 45% at 12% 62%, rgba(228, 187, 92, 0.08), transparent 70%);
+  background: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 }
@@ -78,7 +76,7 @@
   gap: 20px 32px;
   align-items: center;
   padding: clamp(20px, 3vw, 28px);
-  border-color: var(--nd-gold-line);
+  border-color: var(--nd-line-strong);
   box-shadow: var(--nd-shadow);
 }
 .price-strip__intro p { margin-top: 6px; font-size: 15px; }
@@ -96,9 +94,9 @@
   border-radius: var(--nd-radius);
   background: rgba(255, 255, 255, 0.025);
   text-decoration: none;
-  transition: border-color .18s var(--nd-ease), background-color .18s var(--nd-ease), transform .18s var(--nd-ease);
+  transition: border-color .18s var(--nd-ease), background-color .18s var(--nd-ease);
 }
-.vehicle-price:hover { border-color: var(--nd-gold); background: var(--nd-gold-tint); transform: translateY(-2px); }
+.vehicle-price:hover { border-color: var(--nd-line-hover); background: rgba(255, 255, 255, 0.05); }
 .vehicle-price__label { color: var(--nd-text); font-weight: 600; font-size: 15px; }
 .vehicle-price .price { font-size: 28px; }
 .vehicle-price .price::after {
@@ -129,10 +127,10 @@
   border: 1px solid var(--nd-line);
   border-radius: var(--nd-radius-lg);
   background: linear-gradient(180deg, var(--nd-surface), var(--nd-bg-raised));
-  transition: border-color .2s var(--nd-ease), transform .2s var(--nd-ease);
+  transition: border-color .2s var(--nd-ease);
 }
-.service-feature:hover { border-color: var(--nd-gold-line); transform: translateY(-3px); }
-.service-feature--top { border-color: var(--nd-gold-line); box-shadow: 0 0 0 1px rgba(228, 187, 92, 0.15), var(--nd-shadow-sm); }
+.service-feature:hover { border-color: var(--nd-line-hover); }
+.service-feature--top { border-color: var(--nd-line-strong); }
 .service-feature img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .service-feature__body {
   display: flex;
@@ -242,7 +240,7 @@
 }
 .gallery__item--wide { grid-column: span 2; grid-row: span 2; }
 .gallery__item img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--nd-ease); }
-.gallery__item:hover img { transform: scale(1.04); }
+
 .gallery__item figcaption {
   position: absolute;
   left: 10px;
@@ -266,9 +264,9 @@
   gap: 10px;
   margin: 0;
   padding: 8px 16px 8px 12px;
-  border: 1px solid var(--nd-gold-line);
+  border: 1px solid var(--nd-line-strong);
   border-radius: 999px;
-  background: var(--nd-gold-tint);
+  background: transparent;
   color: var(--nd-text);
   font-size: 14px;
   font-weight: 600;
@@ -291,13 +289,10 @@
   overflow: hidden;
   border: 1px solid var(--nd-line);
   border-radius: var(--nd-radius-lg);
-  background:
-    radial-gradient(120% 80% at 100% 0%, var(--nd-purple-tint), transparent 60%),
-    linear-gradient(180deg, var(--nd-surface), var(--nd-bg-raised));
-  box-shadow: var(--nd-shadow-sm);
-  transition: border-color .25s var(--nd-ease), transform .25s var(--nd-ease);
+  background: linear-gradient(180deg, var(--nd-surface), var(--nd-bg-raised));
+  transition: border-color .2s var(--nd-ease);
 }
-.testimonial-list blockquote:hover { border-color: var(--nd-gold-line); transform: translateY(-2px); }
+.testimonial-list blockquote:hover { border-color: var(--nd-line-hover); }
 .testimonial-list blockquote::before {
   content: "\201C";
   position: absolute;
@@ -417,9 +412,7 @@
   overflow: hidden;
   border: 1px solid var(--nd-line-strong);
   border-radius: var(--nd-radius-lg);
-  background:
-    radial-gradient(circle at 50% 45%, rgba(107, 63, 216, 0.3), transparent 60%),
-    var(--nd-bg);
+  background: var(--nd-bg-raised);
 }
 .area__map-fallback {
   position: absolute;
@@ -448,13 +441,9 @@
   gap: clamp(28px, 5vw, 56px);
   align-items: center;
   padding: clamp(24px, 4.5vw, 52px);
-  border: 1px solid var(--nd-gold-line);
+  border: 1px solid var(--nd-line-strong);
   border-radius: var(--nd-radius-lg);
-  background:
-    radial-gradient(90% 120% at 100% 0%, rgba(107, 63, 216, 0.28), transparent 60%),
-    radial-gradient(70% 90% at 0% 100%, var(--nd-gold-tint), transparent 65%),
-    var(--nd-surface);
-  box-shadow: var(--nd-shadow-sm);
+  background: var(--nd-surface);
 }
 .gift-promo__copy .lede { margin-top: 16px; }
 .gift-promo__points { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--nd-text-2); }
@@ -497,11 +486,11 @@
   content: "";
   position: absolute;
   inset: 9px;
-  border: 1.2px solid var(--nd-gold-line);
+  border: 1.2px solid rgba(228, 187, 92, 0.45);
   border-radius: 13px;
   pointer-events: none;
 }
-.gift-promo__card:hover { transform: rotate(0deg) translateY(-4px); }
+
 .gift-promo__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .gift-promo__top img { width: min(170px, 52%); height: auto; }
 .gift-promo__top span { color: var(--nd-gold); font: 700 11px/1 var(--nd-font-sans); letter-spacing: .22em; text-transform: uppercase; }
@@ -553,7 +542,7 @@
   text-decoration: none;
   transition: border-color .18s var(--nd-ease), transform .18s var(--nd-ease);
 }
-.nd a.contact-tile:hover { border-color: var(--nd-gold-line); transform: translateY(-2px); color: var(--nd-text); }
+.nd a.contact-tile:hover { border-color: var(--nd-line-hover); color: var(--nd-text); }
 .contact-tile svg { width: 26px; height: 26px; margin-bottom: 10px; color: var(--nd-gold); }
 .contact-tile__label { font-family: var(--nd-font-display); font-size: 18px; font-weight: 700; }
 .contact-tile__value { color: var(--nd-text-2); font-size: 15px; overflow-wrap: anywhere; }
@@ -566,7 +555,7 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border: 1px solid var(--nd-gold-line);
+  border: 1px solid var(--nd-line-strong);
   border-radius: var(--nd-radius-lg);
   background: var(--nd-surface);
   box-shadow: var(--nd-shadow);
@@ -589,7 +578,7 @@
   padding: 7px 14px;
   border-radius: 999px;
   background: rgba(10, 9, 18, 0.8);
-  border: 1px solid var(--nd-gold-line);
+  border: 1px solid var(--nd-line-strong);
   color: var(--nd-text);
   font-size: 14px;
   font-weight: 600;

@@ -28,7 +28,7 @@
 .booking-extras__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .booking-extras__chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--nd-line-strong); border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .booking-extras__chip:has(input:checked) { border-color: var(--nd-gold); background: var(--nd-gold-tint); }
-.booking-extras__chip:has(input:focus-visible) { outline: 2px solid var(--nd-gold); outline-offset: 2px; }
+.booking-extras__chip:has(input:focus-visible) { outline: 2px solid var(--nd-focus, #f5f2fb); outline-offset: 2px; }
 .booking-extras__chip small { color: var(--nd-gold); font-size: 13px; font-weight: 700; }
 .booking-extras__vehicle .vehicle-choice span { min-height: 40px; font-size: 14px; }
 .booking-extras__vehicle input[type=text] { width: 100%; min-height: 44px; padding-block: 10px; }

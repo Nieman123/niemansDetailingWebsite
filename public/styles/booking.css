@@ -4,10 +4,8 @@
   color-scheme: dark;
   --bg: var(--nd-bg); --card: var(--nd-surface); --surface: var(--nd-bg-raised); --surface-raised: var(--nd-surface-2);
   --text: var(--nd-text); --muted: var(--nd-text-2); --line: var(--nd-line-strong);
-  --brand: var(--nd-gold); --brand-2: var(--nd-gold-hover); --focus: var(--nd-gold);
-  background:
-    radial-gradient(60% 40% at 100% 0%, rgba(107, 63, 216, 0.22), transparent 70%),
-    var(--nd-bg);
+  --brand: var(--nd-gold); --brand-2: var(--nd-gold-hover); --focus: var(--nd-focus);
+  background: var(--nd-bg);
   color: var(--nd-text);
   font: 400 17px/1.6 var(--nd-font-sans);
   -webkit-font-smoothing: antialiased;
@@ -29,7 +27,6 @@
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--nd-line);
-  box-shadow: inset 0 -1px 0 rgba(228, 187, 92, 0.18);
 }
 .customer-bar img { display: block; width: min(190px, 44vw); height: auto; }
 .customer-bar nav { display: flex; align-items: center; gap: 6px; }
@@ -141,7 +138,7 @@
   border-radius: 12px;
   background: transparent;
 }
-.month-nav button:hover:not(:disabled) { border-color: var(--nd-gold-line); color: var(--nd-gold); }
+.month-nav button:hover:not(:disabled) { border-color: var(--nd-line-hover); color: var(--nd-gold); }
 .month-nav button:disabled { opacity: .3; cursor: default; }
 .chevron { display: inline-block; width: 10px; height: 10px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .chevron.previous { transform: rotate(-135deg); }
@@ -163,7 +160,7 @@
 }
 .month-grid button:not(:disabled)::after, .calendar-key::before { content: ""; width: 5px; height: 5px; background: var(--nd-gold); border-radius: 50%; }
 .month-grid button:not(:disabled)::after { position: absolute; bottom: 7px; left: calc(50% - 2.5px); }
-.month-grid button:hover:not(:disabled) { border-color: var(--nd-gold-line); background: var(--nd-surface-3); }
+.month-grid button:hover:not(:disabled) { border-color: var(--nd-line-hover); background: var(--nd-surface-3); }
 .month-grid button:disabled { background: transparent; border-color: transparent; color: #6f6984; font-weight: 400; cursor: default; }
 .month-grid button[aria-current=date] { box-shadow: inset 0 0 0 1px var(--nd-purple-text); }
 .month-grid button[aria-pressed=true], .month-grid button[aria-pressed=true]:hover {
@@ -185,7 +182,7 @@
   font-weight: 700;
   transition: border-color .15s ease, background-color .15s ease;
 }
-.time-grid button:hover { border-color: var(--nd-gold-line); }
+.time-grid button:hover { border-color: var(--nd-line-hover); }
 .time-grid button[aria-pressed=true] { background: var(--nd-purple); border-color: var(--nd-purple); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 8px rgba(0, 0, 0, 0.32); }
 
 /* ---------- Summary ---------- */
@@ -195,7 +192,7 @@
   top: 84px;
   align-self: start;
   overflow: hidden;
-  border: 1px solid var(--nd-gold-line);
+  border: 1px solid var(--nd-line-strong);
   border-radius: 20px;
   background: var(--nd-bg-raised);
   box-shadow: var(--nd-shadow);
@@ -224,7 +221,7 @@
 }
 .booking-page .btn.primary:hover, .appointment-customer .btn.primary:hover { background: var(--nd-purple-hover); }
 .appointment-customer .btn.secondary, .booking-page .btn.secondary { background: transparent; color: var(--nd-text); border: 1.5px solid var(--nd-line-strong); }
-.appointment-customer .btn.secondary:hover, .booking-page .btn.secondary:hover { border-color: var(--nd-gold-line); }
+.appointment-customer .btn.secondary:hover, .booking-page .btn.secondary:hover { border-color: var(--nd-line-hover); }
 .appointment-app .back-action { margin-bottom: 14px; padding-inline: 0; color: var(--nd-gold); font-weight: 600; text-decoration: none; }
 .appointment-app .back-action::before { content: "\2190  "; }
 .optional-details, .appointment-customer details, .appointment-customer #appointment-details > section { margin: 16px 0; padding-block: 8px; border-top: 1px solid var(--nd-line); }
@@ -236,16 +233,16 @@
 #reserve-state { color: var(--nd-gold); font-weight: 600; }
 
 .appointment-customer .wrap { max-width: 760px; padding: clamp(28px, 5vw, 44px) 20px 64px; }
-.appointment-customer .appointment-notice { border: 1px solid var(--nd-gold-line); background: var(--nd-gold-tint); color: var(--nd-text); border-radius: 14px; }
+.appointment-customer .appointment-notice { border: 1px solid var(--nd-line-strong); background: var(--nd-surface); color: var(--nd-text); border-radius: 14px; }
 .appointment-customer .appointment-summary { row-gap: 12px; }
 .appointment-customer #payment-policy { font-size: 15px; line-height: 1.6; color: var(--nd-text-2); }
 .appointment-app [role=status]:empty { display: none; }
 .appointment-app a { text-underline-offset: .2em; }
-.appointment-app :focus-visible, .owner-app :focus-visible { outline: 3px solid var(--focus, var(--nd-gold)); outline-offset: 3px; }
+.appointment-app :focus-visible, .owner-app :focus-visible { outline: 2px solid var(--focus, var(--nd-focus)); outline-offset: 2px; }
 
 .mobile-facts { display: none; }
 
-.quote-contact { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--nd-gold-line); border-radius: 12px; background: var(--nd-gold-tint); }
+.quote-contact { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--nd-line-strong); border-radius: 12px; background: var(--nd-gold-tint); }
 .quote-contact p { margin: 0; }
 .quote-contact .quiet, #use-quote-contact { padding-inline: 0; color: var(--nd-gold); text-decoration: underline; }
 
@@ -295,22 +292,22 @@
 .status-pill[data-status=cancelled], .status-pill[data-status=no_show] { background: var(--nd-danger-tint); color: var(--nd-danger); }
 
 .appointment-customer #appointment-service { font-size: clamp(30px, 5vw, 42px); margin-bottom: 6px; }
-.appointment-when { margin: 0 0 22px; color: var(--nd-gold); font-family: var(--nd-font-display); font-size: 20px; font-weight: 700; line-height: 1.35; }
+.appointment-when { margin: 0 0 24px; color: var(--nd-gold); font-family: var(--nd-font-display); font-size: 20px; font-weight: 700; line-height: 1.35; }
 .appointment-customer #appointment-status { margin: 0 0 18px; padding: 14px 16px; }
 .appointment-customer .appointment-summary {
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
   margin: 0 0 8px;
-  padding: 6px 18px;
+  padding: 4px 16px;
   border: 1px solid var(--nd-line);
   border-radius: 14px;
   background: var(--nd-bg);
-  gap: 0 16px;
+  gap: 0;
 }
 .appointment-customer .appointment-summary dt,
 .appointment-customer .appointment-summary dd { padding: 12px 0; border-bottom: 1px solid var(--nd-line); }
-.appointment-customer .appointment-summary dd { text-align: right; font-weight: 600; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+.appointment-customer .appointment-summary dd { padding-left: 16px; text-align: right; font-weight: 600; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
 .appointment-customer .appointment-summary dt:nth-last-of-type(1), .appointment-customer .appointment-summary dd:last-of-type { border-bottom: 0; }
-.appointment-customer #appointment-details > section, .appointment-customer #preparation { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--nd-line); }
+.appointment-customer #appointment-details > section, .appointment-customer #preparation { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--nd-line); }
 .appointment-customer #appointment-details h3 { margin-bottom: 10px; }
 .appointment-customer #request-move { display: grid; gap: 10px; margin: 12px 0; }
 .appointment-customer #cancel-appointment { color: var(--nd-danger); border-color: rgba(255, 138, 128, .4); }
@@ -334,13 +331,12 @@
   transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
 }
 .vehicle-choice span { align-items: center; justify-content: center; min-height: 52px; padding: 8px 10px; text-align: center; font-weight: 600; font-size: 15px; line-height: 1.25; text-wrap: balance; }
-.vehicle-choice:hover span, .service-choice:hover { border-color: var(--nd-gold-line); }
+.vehicle-choice:hover span, .service-choice:hover { border-color: var(--nd-line-hover); }
 .vehicle-choice input:checked + span, .service-choice:has(input:checked) {
-  border-color: var(--nd-gold);
-  background: var(--nd-gold-tint);
-  box-shadow: 0 0 0 3px rgba(228, 187, 92, .14);
+  border-color: var(--nd-purple);
+  background: var(--nd-purple-tint);
 }
-.vehicle-choice input:focus-visible + span, .service-choice:has(input:focus-visible) { outline: 3px solid var(--nd-gold); outline-offset: 3px; }
+.vehicle-choice input:focus-visible + span, .service-choice:has(input:focus-visible) { outline: 2px solid var(--nd-focus, #f5f2fb); outline-offset: 3px; }
 .vehicle-choice { position: relative; }
 
 /* A required step the customer skipped (set from public-booking.mjs). */
@@ -396,7 +392,7 @@
 .service-choice--lead .service-choice__meta { grid-area: meta; color: var(--nd-muted); font-size: 14px; }
 .service-choice--lead .service-choice__price { grid-area: price; color: var(--nd-gold); font-family: var(--nd-font-display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .service-picker__drawer { border: 1px solid var(--nd-line, rgba(255,255,255,.1)); border-radius: 16px; background: rgba(255, 255, 255, .02); }
-.service-picker__drawer[open] { border-color: var(--nd-gold-line, rgba(228,187,92,.45)); }
+.service-picker__drawer[open] { border-color: var(--nd-line-hover); }
 .service-picker__drawer > .service-picker__label, .appointment-app .service-picker__drawer > .service-picker__label { display: block; margin: 0; padding: 0 18px; cursor: pointer; list-style: none; }
 .service-picker__label::-webkit-details-marker { display: none; }
 .service-picker__summary {
@@ -408,7 +404,7 @@
   transform: translateY(-3px) rotate(45deg); transition: transform .2s ease;
 }
 .service-picker__drawer[open] .service-picker__summary::after { transform: translateY(2px) rotate(-135deg); }
-.service-picker__label:focus-visible { outline: 2px solid var(--nd-gold); outline-offset: 2px; border-radius: 16px; }
+.service-picker__label:focus-visible { outline: 2px solid var(--nd-focus, #f5f2fb); outline-offset: 2px; border-radius: 16px; }
 .service-picker__more { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; }
 .service-choice--chip { align-items: center; gap: 10px; min-height: 46px; padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; }
 .service-choice--chip .service-choice__price { color: var(--nd-gold); font-size: 14px; font-weight: 700; }
