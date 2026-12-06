@@ -127,7 +127,7 @@ h2 { font-size: 18px; margin: 0 0 12px; }
   justify-content: center;
   height: 100%;
 }
-.trust-story-copy h1 {
+.trust-story-copy h2 {
   margin: 0 0 10px;
   font-size: clamp(2rem, 3.2vw, 2.8rem);
   line-height: 1.08;
@@ -632,6 +632,8 @@ button { touch-action: manipulation; }
   overflow: hidden;
   background: #0f1115;
   box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  touch-action: pan-y;
+  cursor: ew-resize;
 }
 .ba-wrap, .ba-frame {
   max-width: 760px;
@@ -649,7 +651,7 @@ button { touch-action: manipulation; }
   filter: saturate(1.05) contrast(1.02);
 }
 .ba-before { opacity: 1; }
-.ba-after { opacity: 1; transition: clip-path .18s ease; }
+.ba-after { opacity: 1; }
 
 /* Handle & divider */
 .ba-handle { position: absolute; inset: 0; pointer-events: none; }
@@ -1928,3 +1930,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--nd-purple, #6b
 #step-2 .btn.secondary:hover { background: var(--nd-surface-3, #282346); }
 .call-fab { background: var(--nd-purple, #6b3fd8); color: #fff; }
 a.btn { text-decoration: none; }
+
+/* Quote page: deposit terms under the pricing band, quiet checks, ceramic link. */
+.pricing-terms { margin: 0; color: var(--nd-text-2, #c9c3da); font-size: 14px; line-height: 1.5; }
+.what-i-do-checklist li { color: var(--nd-text-2, #c9c3da); line-height: 1.5; }
+.what-i-do-checklist strong { color: var(--nd-text, #f5f2fb); font-weight: 600; }
+.what-i-do-check { background: none; border: 0; color: var(--nd-success, #5fd3a2); font-size: 14px; margin-top: 2px; }
+.what-i-do-more { margin: 12px 0 0; font-size: 15px; }
+.what-i-do-more a { color: var(--nd-text-2, #c9c3da); text-underline-offset: 3px; }

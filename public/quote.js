@@ -860,10 +860,10 @@
     const x = clientX - rect.left;
     return (x / rect.width) * 100;
   }
-  frame.addEventListener('pointerdown', e => { dragging = true; setSplit(pctFromEvent(e)); });
-  window.addEventListener('pointermove', e => { if (dragging) setSplit(pctFromEvent(e)); });
-  window.addEventListener('pointerup', () => { dragging = false; });
-
-  frame.addEventListener('touchstart', e => { setSplit(pctFromEvent(e)); }, { passive: true });
-  frame.addEventListener('touchmove', e => { setSplit(pctFromEvent(e)); }, { passive: true });
+  // Pointer events cover mouse, pen and touch; the image and the divider move in the same frame.
+  frame.addEventListener('pointerdown', e => { dragging = true; frame.setPointerCapture?.(e.pointerId); setSplit(pctFromEvent(e)); });
+  frame.addEventListener('pointermove', e => { if (dragging) setSplit(pctFromEvent(e)); });
+  const stop = () => { dragging = false; };
+  frame.addEventListener('pointerup', stop);
+  frame.addEventListener('pointercancel', stop);
 })();

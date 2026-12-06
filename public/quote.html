@@ -65,7 +65,7 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles/brand.css?v=20261206u">
-  <link rel="stylesheet" href="quote.css?v=20261130">
+  <link rel="stylesheet" href="quote.css?v=20261206w">
     <link rel="preload" href="styles/vacation-notice.css?v=20261130" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="styles/vacation-notice.css?v=20261130"></noscript>
     <script defer src="/scripts/error-report.js"></script>
@@ -77,7 +77,7 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
           <picture><source type="image/avif" srcset="/images/ND-logo-white-transparentbg-horizontal-150.avif 150w, /images/ND-logo-white-transparentbg-horizontal-300.avif 300w, /images/ND-logo-white-transparentbg-horizontal-512.avif 512w" sizes="(max-width: 720px) 180px, 260px"><source type="image/webp" srcset="/images/ND-logo-white-transparentbg-horizontal-150.webp 150w, /images/ND-logo-white-transparentbg-horizontal-300.webp 300w, /images/ND-logo-white-transparentbg-horizontal-512.webp 512w" sizes="(max-width: 720px) 180px, 260px"><img class="brand-logo" alt="Nieman’s Detailing" width="600" height="132" src="/images/ND-logo-white-transparentbg-horizontal-300.jpg" srcset="/images/ND-logo-white-transparentbg-horizontal-150.jpg 150w, /images/ND-logo-white-transparentbg-horizontal-300.jpg 300w, /images/ND-logo-white-transparentbg-horizontal-512.jpg 512w" sizes="(max-width: 720px) 180px, 260px" fetchpriority="high" decoding="async"></picture>
         </a>
         <h1>Quick Quote</h1>
-        <p class="sub">Asheville mobile detailing. No prepayment.</p>
+        <p class="sub">Asheville mobile detailing. Free quote by text.</p>
       </header>
       <div class="vacation-notice-root" data-vacation-notice-root></div>
 
@@ -100,6 +100,7 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
               <p role="listitem" class="hero-pill-mobile-hide"><span class="hero-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span>Mobile service in WNC</p>
               <p role="listitem" class="hero-pill-mobile-hide"><span class="hero-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>Takes ~60 seconds</p>
             </div>
+            <p class="pricing-terms">Quotes are free. Booking takes a $50 deposit that goes toward your total, refundable up to 4 days before your appointment.</p>
           </section>
         </aside>
 
@@ -120,7 +121,7 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
           </nav>
           <ul class="trust" aria-label="Reasons to book">
             <li>Mobile service to you</li>
-            <li>No prepayment</li>
+            <li>Free quote</li>
             <li>Text to schedule</li>
             <li>5★ local service</li>
           </ul>
@@ -189,7 +190,7 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
             <div class="step5-layout">
               <div class="step5-content">
                 <p id="quote-line" class="quote-line" aria-live="polite">I’ll confirm pricing by text.</p>
-                <p class="note contact-intro">I’ll personally text you to confirm pricing and availability. No payment or booking required.</p>
+                <p class="note contact-intro">I’ll personally text you to confirm pricing and availability. The quote is free. When you book, a $50 deposit holds your time and goes toward your total. It’s refundable if you cancel at least 4 days ahead.</p>
                 <form id="contact-form" novalidate>
                 <div class="grid">
                   <label class="field">
@@ -226,12 +227,12 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
       <section class="panel trust-story" id="why-mobile" aria-labelledby="why-mobile-label">
         <div class="trust-story-layout">
           <div class="trust-story-copy">
-            <h1 id="why-mobile-label">Why mobile detailing works</h1>
+            <h2 id="why-mobile-label">A full detail in your driveway</h2>
             <p class="trust-stars trust-story-stars" aria-label="5 out of 5 stars">★★★★★</p>
-            <p>Mobile detailing saves you from drop-offs, waiting rooms, and wasted time. I come directly to your driveway or office, with pro-grade tools, and a process built to safely treat your paint, wheels, trim, and interior surfaces.</p>
-            <p>You get real detailing results without interrupting your day. Instead of settling for a rushed tunnel wash or juggling rides, you can stay at home or keep working while I restore gloss, remove built-up grime, and leave your vehicle looking sharp from every angle.</p>
+            <p>I come to your home or office and detail your car by hand while you get on with your day. No drop-off, no waiting room, no ride to arrange. All you need is a hose and an outlet I can reach.</p>
+            <p>Carpets, seats, paint, wheels and trim each get the same careful process, and you see the price before you book. Drag the photo to see one floorboard before and after.</p>
             <div class="what-i-do-actions trust-story-actions">
-              <a class="btn secondary" href="#quote-box">Continue Your Free Quote</a>
+              <a class="btn secondary" href="#quote-box">Get my price</a>
             </div>
           </div>
 
@@ -258,123 +259,55 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
         </div>
       </section>
 
-      <section class="panel trust-gallery" id="results-gallery" aria-labelledby="results-gallery-label">
-        <h2 id="results-gallery-label">Recent mobile detail results</h2>
-        <div class="trust-gallery-grid">
-          <picture><source type="image/avif" srcset="/images/carpics/srv_pics/cleaninterior-150.avif 150w, /images/carpics/srv_pics/cleaninterior-300.avif 300w, /images/carpics/srv_pics/cleaninterior-512.avif 512w, /images/carpics/srv_pics/cleaninterior-640.avif 640w, /images/carpics/srv_pics/cleaninterior-800.avif 800w, /images/carpics/srv_pics/cleaninterior-1024.avif 1024w, /images/carpics/srv_pics/cleaninterior-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/srv_pics/cleaninterior-150.webp 150w, /images/carpics/srv_pics/cleaninterior-300.webp 300w, /images/carpics/srv_pics/cleaninterior-512.webp 512w, /images/carpics/srv_pics/cleaninterior-640.webp 640w, /images/carpics/srv_pics/cleaninterior-800.webp 800w, /images/carpics/srv_pics/cleaninterior-1024.webp 1024w, /images/carpics/srv_pics/cleaninterior-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img alt="Clean interior after a full mobile detail" loading="lazy" decoding="async" src="/images/carpics/srv_pics/cleaninterior-800.jpg" srcset="/images/carpics/srv_pics/cleaninterior-150.jpg 150w, /images/carpics/srv_pics/cleaninterior-300.jpg 300w, /images/carpics/srv_pics/cleaninterior-512.jpg 512w, /images/carpics/srv_pics/cleaninterior-640.jpg 640w, /images/carpics/srv_pics/cleaninterior-800.jpg 800w, /images/carpics/srv_pics/cleaninterior-1024.jpg 1024w, /images/carpics/srv_pics/cleaninterior-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
-          <picture><source type="image/avif" srcset="/images/carpics/srv_pics/red-truck-150.avif 150w, /images/carpics/srv_pics/red-truck-300.avif 300w, /images/carpics/srv_pics/red-truck-512.avif 512w, /images/carpics/srv_pics/red-truck-640.avif 640w, /images/carpics/srv_pics/red-truck-800.avif 800w, /images/carpics/srv_pics/red-truck-1024.avif 1024w, /images/carpics/srv_pics/red-truck-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/srv_pics/red-truck-150.webp 150w, /images/carpics/srv_pics/red-truck-300.webp 300w, /images/carpics/srv_pics/red-truck-512.webp 512w, /images/carpics/srv_pics/red-truck-640.webp 640w, /images/carpics/srv_pics/red-truck-800.webp 800w, /images/carpics/srv_pics/red-truck-1024.webp 1024w, /images/carpics/srv_pics/red-truck-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img alt="Red truck exterior after detailing service" loading="lazy" decoding="async" src="/images/carpics/srv_pics/red-truck-800.jpg" srcset="/images/carpics/srv_pics/red-truck-150.jpg 150w, /images/carpics/srv_pics/red-truck-300.jpg 300w, /images/carpics/srv_pics/red-truck-512.jpg 512w, /images/carpics/srv_pics/red-truck-640.jpg 640w, /images/carpics/srv_pics/red-truck-800.jpg 800w, /images/carpics/srv_pics/red-truck-1024.jpg 1024w, /images/carpics/srv_pics/red-truck-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
-          <picture><source type="image/avif" srcset="/images/carpics/srv_pics/headlight-150.avif 150w, /images/carpics/srv_pics/headlight-300.avif 300w, /images/carpics/srv_pics/headlight-512.avif 512w, /images/carpics/srv_pics/headlight-640.avif 640w, /images/carpics/srv_pics/headlight-800.avif 800w, /images/carpics/srv_pics/headlight-1024.avif 1024w, /images/carpics/srv_pics/headlight-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/srv_pics/headlight-150.webp 150w, /images/carpics/srv_pics/headlight-300.webp 300w, /images/carpics/srv_pics/headlight-512.webp 512w, /images/carpics/srv_pics/headlight-640.webp 640w, /images/carpics/srv_pics/headlight-800.webp 800w, /images/carpics/srv_pics/headlight-1024.webp 1024w, /images/carpics/srv_pics/headlight-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img alt="Headlight restoration results" loading="lazy" decoding="async" src="/images/carpics/srv_pics/headlight-800.jpg" srcset="/images/carpics/srv_pics/headlight-150.jpg 150w, /images/carpics/srv_pics/headlight-300.jpg 300w, /images/carpics/srv_pics/headlight-512.jpg 512w, /images/carpics/srv_pics/headlight-640.jpg 640w, /images/carpics/srv_pics/headlight-800.jpg 800w, /images/carpics/srv_pics/headlight-1024.jpg 1024w, /images/carpics/srv_pics/headlight-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
-        </div>
-        <p class="note">Ready to see your price? <a class="jump-to-quote-inline" href="#quote-box">Click To Continue Your Free Quote Above.</a></p>
-      </section>
-
       <section class="panel trust-testimonials" id="local-reviews" aria-labelledby="local-reviews-label">
         <h2 id="local-reviews-label">What local customers say</h2>
-        <div class="trust-testimonial-grid" aria-label="Customer testimonials">
+        <div class="trust-testimonial-grid" aria-label="Customer reviews from Google">
           <article class="trust-testimonial-card">
             <p class="trust-stars" aria-label="5 out of 5 stars">★★★★★</p>
-            <p>"Nieman runs a serious business when it comes to car care. His meticulous eye for detail made my appointment easy and the results top notch."</p>
+            <p>"Nieman runs a serious business when it comes to car/motorcycle care. His meticulous eye for detail makes his work top notch. He offers multiple services for different types of interiors, has experience in headlight restoration, and made my appointment even easier by coming to me. Thank you, Nieman!!"</p>
             <p class="trust-author">Mindy, Asheville</p>
           </article>
           <article class="trust-testimonial-card">
             <p class="trust-stars" aria-label="5 out of 5 stars">★★★★★</p>
-            <p>"At an affordable price, he brings the punctuality and elbow grease needed to make your car shine. Mine looked as good as new."</p>
+            <p>"Nieman is the best! At an affordable price, he provides all the punctuality, courtesy, equipment, and elbow grease you need to make your car shine. Mine looks as good as new, if not better than new, after three hard months of ferrying plants and pots in a move from Atlanta. I give him my highest recommendation."</p>
             <p class="trust-author">Beverly, Weaverville</p>
           </article>
           <article class="trust-testimonial-card">
             <p class="trust-stars" aria-label="5 out of 5 stars">★★★★★</p>
-            <p>"Very responsive, easy to schedule, and did a great job inside and out. He's on my calendar for regular detailing now."</p>
+            <p>"My Subaru was yelling for a lot of TLC. Neither the dogs nor I had done anything except messed it up. Nieman was very responsive to my contact, easy to schedule and did a great job — inside and out. He's on my calendar for regular detailing! Definitely recommended!"</p>
             <p class="trust-author">Emily, North Asheville</p>
           </article>
         </div>
-        <p class="note">Like what you see? <a class="jump-to-quote-inline" href="#quote-box">Continue your free quote above.</a></p>
+      </section>
+
+      <section class="panel trust-gallery" id="results-gallery" aria-labelledby="results-gallery-label">
+        <h2 id="results-gallery-label">Recent mobile detail results</h2>
+        <div class="trust-gallery-grid">
+          <picture><source type="image/avif" srcset="/images/carpics/srv_pics/cleaninterior-150.avif 150w, /images/carpics/srv_pics/cleaninterior-300.avif 300w, /images/carpics/srv_pics/cleaninterior-512.avif 512w, /images/carpics/srv_pics/cleaninterior-640.avif 640w, /images/carpics/srv_pics/cleaninterior-800.avif 800w, /images/carpics/srv_pics/cleaninterior-1024.avif 1024w, /images/carpics/srv_pics/cleaninterior-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/srv_pics/cleaninterior-150.webp 150w, /images/carpics/srv_pics/cleaninterior-300.webp 300w, /images/carpics/srv_pics/cleaninterior-512.webp 512w, /images/carpics/srv_pics/cleaninterior-640.webp 640w, /images/carpics/srv_pics/cleaninterior-800.webp 800w, /images/carpics/srv_pics/cleaninterior-1024.webp 1024w, /images/carpics/srv_pics/cleaninterior-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img alt="Clean interior after a full mobile detail" loading="lazy" decoding="async" src="/images/carpics/srv_pics/cleaninterior-800.jpg" srcset="/images/carpics/srv_pics/cleaninterior-150.jpg 150w, /images/carpics/srv_pics/cleaninterior-300.jpg 300w, /images/carpics/srv_pics/cleaninterior-512.jpg 512w, /images/carpics/srv_pics/cleaninterior-640.jpg 640w, /images/carpics/srv_pics/cleaninterior-800.jpg 800w, /images/carpics/srv_pics/cleaninterior-1024.jpg 1024w, /images/carpics/srv_pics/cleaninterior-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
+          <picture><source type="image/avif" srcset="/images/carpics/srv_pics/red-wrx-150.avif 150w, /images/carpics/srv_pics/red-wrx-300.avif 300w, /images/carpics/srv_pics/red-wrx-512.avif 512w, /images/carpics/srv_pics/red-wrx-640.avif 640w, /images/carpics/srv_pics/red-wrx-800.avif 800w, /images/carpics/srv_pics/red-wrx-1024.avif 1024w, /images/carpics/srv_pics/red-wrx-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/srv_pics/red-wrx-150.webp 150w, /images/carpics/srv_pics/red-wrx-300.webp 300w, /images/carpics/srv_pics/red-wrx-512.webp 512w, /images/carpics/srv_pics/red-wrx-640.webp 640w, /images/carpics/srv_pics/red-wrx-800.webp 800w, /images/carpics/srv_pics/red-wrx-1024.webp 1024w, /images/carpics/srv_pics/red-wrx-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img alt="Red Subaru WRX with freshly detailed paint, parked in the mountains" loading="lazy" decoding="async" src="/images/carpics/srv_pics/red-wrx-800.jpg" srcset="/images/carpics/srv_pics/red-wrx-150.jpg 150w, /images/carpics/srv_pics/red-wrx-300.jpg 300w, /images/carpics/srv_pics/red-wrx-512.jpg 512w, /images/carpics/srv_pics/red-wrx-640.jpg 640w, /images/carpics/srv_pics/red-wrx-800.jpg 800w, /images/carpics/srv_pics/red-wrx-1024.jpg 1024w, /images/carpics/srv_pics/red-wrx-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
+          <picture><source type="image/avif" srcset="/images/carpics/srv_pics/headlight-150.avif 150w, /images/carpics/srv_pics/headlight-300.avif 300w, /images/carpics/srv_pics/headlight-512.avif 512w, /images/carpics/srv_pics/headlight-640.avif 640w, /images/carpics/srv_pics/headlight-800.avif 800w, /images/carpics/srv_pics/headlight-1024.avif 1024w, /images/carpics/srv_pics/headlight-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/srv_pics/headlight-150.webp 150w, /images/carpics/srv_pics/headlight-300.webp 300w, /images/carpics/srv_pics/headlight-512.webp 512w, /images/carpics/srv_pics/headlight-640.webp 640w, /images/carpics/srv_pics/headlight-800.webp 800w, /images/carpics/srv_pics/headlight-1024.webp 1024w, /images/carpics/srv_pics/headlight-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img alt="Headlight restoration results" loading="lazy" decoding="async" src="/images/carpics/srv_pics/headlight-800.jpg" srcset="/images/carpics/srv_pics/headlight-150.jpg 150w, /images/carpics/srv_pics/headlight-300.jpg 300w, /images/carpics/srv_pics/headlight-512.jpg 512w, /images/carpics/srv_pics/headlight-640.jpg 640w, /images/carpics/srv_pics/headlight-800.jpg 800w, /images/carpics/srv_pics/headlight-1024.jpg 1024w, /images/carpics/srv_pics/headlight-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
+        </div>
       </section>
 
       <section class="panel what-i-do" id="what-i-do" aria-labelledby="what-i-do-label">
         <div class="what-i-do-layout">
           <picture><source type="image/avif" srcset="/images/carpics/srv_pics/rx7-foam-150.avif 150w, /images/carpics/srv_pics/rx7-foam-300.avif 300w, /images/carpics/srv_pics/rx7-foam-512.avif 512w, /images/carpics/srv_pics/rx7-foam-640.avif 640w, /images/carpics/srv_pics/rx7-foam-800.avif 800w, /images/carpics/srv_pics/rx7-foam-1024.avif 1024w, /images/carpics/srv_pics/rx7-foam-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/srv_pics/rx7-foam-150.webp 150w, /images/carpics/srv_pics/rx7-foam-300.webp 300w, /images/carpics/srv_pics/rx7-foam-512.webp 512w, /images/carpics/srv_pics/rx7-foam-640.webp 640w, /images/carpics/srv_pics/rx7-foam-800.webp 800w, /images/carpics/srv_pics/rx7-foam-1024.webp 1024w, /images/carpics/srv_pics/rx7-foam-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img class="what-i-do-image" alt="Foam-covered sports car during a mobile detailing wash" loading="lazy" decoding="async" src="/images/carpics/srv_pics/rx7-foam-800.jpg" srcset="/images/carpics/srv_pics/rx7-foam-150.jpg 150w, /images/carpics/srv_pics/rx7-foam-300.jpg 300w, /images/carpics/srv_pics/rx7-foam-512.jpg 512w, /images/carpics/srv_pics/rx7-foam-640.jpg 640w, /images/carpics/srv_pics/rx7-foam-800.jpg 800w, /images/carpics/srv_pics/rx7-foam-1024.jpg 1024w, /images/carpics/srv_pics/rx7-foam-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
           <div class="what-i-do-content">
-            <h2 id="what-i-do-label">Interior, Exterior, Full Details - I Do It All</h2>
-            <p>I provide excellent detailing services to Asheville and surrounding areas, with mobile convenience, and results that make your vehicle feel brand new again.</p>
-            <ul class="what-i-do-checklist" aria-label="Detailing services checklist">
-              <li><span class="what-i-do-check" aria-hidden="true">✓</span>comprehensive mobile detailing</li>
-              <li><span class="what-i-do-check" aria-hidden="true">✓</span>expert paint correction</li>
-              <li><span class="what-i-do-check" aria-hidden="true">✓</span>serving asheville and surrounding areas</li>
-              <li><span class="what-i-do-check" aria-hidden="true">✓</span>Committed to quality, satisfaction, and sparkling results</li>
+            <h2 id="what-i-do-label">What I can do for your car</h2>
+            <p>Pick a package in the quote above, or ask about the specialty work. I confirm every price by text before anything is booked.</p>
+            <ul class="what-i-do-checklist" aria-label="Services">
+              <li><span class="what-i-do-check" aria-hidden="true">✓</span><span><strong>The Works:</strong> interior and exterior, wheels, tires and engine bay, finished with a ceramic spray sealant</span></li>
+              <li><span class="what-i-do-check" aria-hidden="true">✓</span><span><strong>Quick Once Over:</strong> wheels, glass, vacuum and wipe-down</span></li>
+              <li><span class="what-i-do-check" aria-hidden="true">✓</span><span><strong>Paint correction and ceramic coating:</strong> swirls polished out, then protected</span></li>
+              <li><span class="what-i-do-check" aria-hidden="true">✓</span><span><strong>Specialty work:</strong> headlight restoration, odor removal and hard water spots</span></li>
             </ul>
             <div class="what-i-do-actions">
-              <a class="btn secondary" href="#quote-box">Continue Your Free Quote</a>
+              <a class="btn secondary" href="#quote-box">Get my price</a>
               <a class="btn cta" href="tel:+18282733894" onclick="gtag('event','conversion',{'send_to':'AW-17602789326/QubCCJ7smf0bEM7_1MlB'});"><span class="btn-inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></span>Call (828) 273-3894</a>
             </div>
+            <p class="what-i-do-more"><a href="/ceramic-quote">See ceramic coating pricing</a></p>
           </div>
         </div>
-      </section>
-
-      <section class="panel trust-bottom" id="trust-bottom" aria-labelledby="trust-bottom-label">
-        <div class="trust-bottom-layout">
-          <div class="trust-bottom-content">
-            <h2 id="trust-bottom-label">Car Detailing That Shines Across Asheville And WNC</h2>
-            <p class="trust-bottom-kicker"><span class="trust-bottom-pin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span>Based in Asheville, NC &amp; Serving WNC</p>
-            <p>I provide top-tier mobile auto detailing across Asheville and surrounding areas. From maintenance details to deeper restorations, I focus on clean finishes, careful technique, and results that keep your vehicle looking sharp long after the appointment.</p>
-            <ul class="trust-bottom-list" aria-label="Detailing services offered">
-              <li><span class="trust-bottom-check" aria-hidden="true">✓</span>Car detailing</li>
-              <li><span class="trust-bottom-check" aria-hidden="true">✓</span>Mobile detailing</li>
-              <li><span class="trust-bottom-check" aria-hidden="true">✓</span>Ceramic coating</li>
-              <li><span class="trust-bottom-check" aria-hidden="true">✓</span>Paint correction</li>
-            </ul>
-            <div class="what-i-do-actions trust-bottom-actions">
-              <a class="btn secondary" href="#quote-box">Request A Free Estimate</a>
-              <a class="btn secondary" href="/ceramic-quote">Explore Ceramic Coating</a>
-            </div>
-          </div>
-          <picture><source type="image/avif" srcset="/images/carpics/bmw-150.avif 150w, /images/carpics/bmw-300.avif 300w, /images/carpics/bmw-512.avif 512w, /images/carpics/bmw-640.avif 640w, /images/carpics/bmw-800.avif 800w, /images/carpics/bmw-1024.avif 1024w, /images/carpics/bmw-1375.avif 1375w" sizes="(max-width: 900px) 100vw, 900px"><source type="image/webp" srcset="/images/carpics/bmw-150.webp 150w, /images/carpics/bmw-300.webp 300w, /images/carpics/bmw-512.webp 512w, /images/carpics/bmw-640.webp 640w, /images/carpics/bmw-800.webp 800w, /images/carpics/bmw-1024.webp 1024w, /images/carpics/bmw-1375.webp 1375w" sizes="(max-width: 900px) 100vw, 900px"><img class="trust-bottom-image" alt="BMW after detailing service with a glossy exterior finish" loading="lazy" decoding="async" src="/images/carpics/bmw-800.jpg" srcset="/images/carpics/bmw-150.jpg 150w, /images/carpics/bmw-300.jpg 300w, /images/carpics/bmw-512.jpg 512w, /images/carpics/bmw-640.jpg 640w, /images/carpics/bmw-800.jpg 800w, /images/carpics/bmw-1024.jpg 1024w, /images/carpics/bmw-1375.jpg 1375w" sizes="(max-width: 900px) 100vw, 900px"></picture>
-        </div>
-      </section>
-
-      <section class="panel trust-pillars" id="trust-pillars" aria-labelledby="trust-pillars-label">
-        <h2 id="trust-pillars-label" class="trust-pillars-title">Why Asheville Drivers Choose Nieman's Detailing</h2>
-        <div class="trust-pillars-grid" aria-label="Top reasons to book">
-          <article class="trust-pillars-item">
-            <span class="trust-pillars-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path d="M18.92 6c-.28-.82-1.03-1.38-1.9-1.38H7c-.86 0-1.62.56-1.9 1.38L3.5 10.5V17c0 .83.67 1.5 1.5 1.5h1a1.5 1.5 0 001.5-1.5V16h9v1a1.5 1.5 0 001.5 1.5h1c.83 0 1.5-.67 1.5-1.5v-6.5L18.92 6zM7 7h10l1.1 3.2H5.9L7 7zm-.75 6.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm11.5 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"></path>
-              </svg>
-            </span>
-            <div>
-              <h3>Local Expertise</h3>
-              <p>Based in Asheville, I understand local weather, pollen, and mountain road buildup, so every detail is tuned for real WNC driving conditions.</p>
-            </div>
-          </article>
-          <article class="trust-pillars-item">
-            <span class="trust-pillars-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path d="M12 2l2.7 5.46L20.7 8.3l-4.35 4.24 1.03 5.99L12 15.97l-5.38 2.56 1.03-5.99L3.3 8.3l6-.84L12 2z"></path>
-              </svg>
-            </span>
-            <div>
-              <h3>Comprehensive Services</h3>
-              <p>From quick mobile details to full interior and exterior packages, paint correction, and protection, I offer services that fit your vehicle and goals.</p>
-            </div>
-          </article>
-          <article class="trust-pillars-item">
-            <span class="trust-pillars-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path d="M7 1h10a2 2 0 012 2v18a2 2 0 01-2 2H7a2 2 0 01-2-2V3a2 2 0 012-2zm0 3v14h10V4H7zm5 16a1.25 1.25 0 100-2.5A1.25 1.25 0 0012 20z"></path>
-              </svg>
-            </span>
-            <div>
-              <h3>Convenience</h3>
-              <p>I come to your home or office, so you get pro-level detailing at your location without losing hours to drop-offs, waiting rooms, or pickup runs.</p>
-            </div>
-          </article>
-        </div>
-        <a class="trust-pillars-call" href="tel:+18282733894" onclick="gtag('event','conversion',{'send_to':'AW-17602789326/QubCCJ7smf0bEM7_1MlB'});">
-          <span class="trust-pillars-call-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></span>
-          <span class="trust-pillars-call-copy">
-            <strong>Call Now To Schedule</strong>
-            <small>(828) 273-3894</small>
-          </span>
-        </a>
       </section>
 
     </main>
@@ -412,7 +345,7 @@ __/\\\\\\\\\\\\_____/\\\______________/\\\_
       </form>
     </dialog>
     <script src="scripts/vacation-notice.js?v=20260802" defer=""></script>
-    <script src="quote.js?v=20261013" defer=""></script>
+    <script src="quote.js?v=20261206v" defer=""></script>
   
   
 </body></html>
