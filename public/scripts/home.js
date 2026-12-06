@@ -68,8 +68,11 @@ function initFadeGallery() {
       if (i === index) dot.setAttribute('aria-current', 'true');
       else dot.removeAttribute('aria-current');
     });
-    const upcoming = slides[(index + 1) % slides.length]?.querySelector('img');
-    if (upcoming) upcoming.loading = 'eager';
+    // Load the neighbours on both sides so a swipe either way lands on a ready photo.
+    [1, -1].forEach(step => {
+      const img = slides[(index + step + slides.length) % slides.length]?.querySelector('img');
+      if (img) img.loading = 'eager';
+    });
   };
   const stop = () => { clearInterval(timer); timer = null; };
   const start = () => {
@@ -78,8 +81,30 @@ function initFadeGallery() {
   };
 
   dots.forEach((dot, i) => dot.addEventListener('click', () => { show(i); start(); }));
-  gallery.addEventListener('mouseenter', () => { paused = true; stop(); });
-  gallery.addEventListener('mouseleave', () => { paused = false; start(); });
+  // Hover pauses for a mouse only: on phones a tap fires mouseenter with no mouseleave, which stopped autoplay for good.
+  gallery.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { paused = true; stop(); } });
+  gallery.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { paused = false; start(); } });
+
+  // Swipe left for the next photo, right for the previous one. Vertical drags still scroll the page (touch-action: pan-y).
+  let swipe = null;
+  gallery.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+    swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  const endSwipe = (e) => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    gallery.classList.add('is-swiping');
+    show(index + (dx < 0 ? 1 : -1));
+    clearTimeout(gallery.swipeTimer);
+    gallery.swipeTimer = setTimeout(() => gallery.classList.remove('is-swiping'), 500);
+    start();
+  };
+  gallery.addEventListener('pointerup', endSwipe);
+  gallery.addEventListener('pointercancel', () => { swipe = null; });
   gallery.addEventListener('focusin', () => { paused = true; stop(); });
   gallery.addEventListener('focusout', () => { paused = false; start(); });
   if ('IntersectionObserver' in window) {
