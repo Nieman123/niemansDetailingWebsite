@@ -165,7 +165,7 @@ const optionIcons = {
   ceramic: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l10 4v8c0 6.5-4.3 11.6-10 14-5.7-2.4-10-7.5-10-14V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 16.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   sealant: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l10 4v8c0 6.5-4.3 11.6-10 14-5.7-2.4-10-7.5-10-14V7z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9.5l1.9 4 4.3.5-3.2 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.2-3 4.3-.5z" fill="currentColor"/></svg>',
   none: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 21c-2.8 0-5-2-5-4.6 0-2.3 1.8-4.2 4.1-4.5C8.8 8.5 11.7 6 15.2 6c3.3 0 6.1 2.2 6.9 5.3h.4c3 0 5.5 2.2 5.5 4.9S25.5 21 22.5 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
-  refresh: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.5 5.5a9.5 9.5 0 1 0 4 13.6 8 8 0 0 1-4-13.6z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 6.5l.7 1.8 1.8.7-1.8.7L9 11.5l-.7-1.8-1.8-.7 1.8-.7zM5.5 15l.5 1.2 1.2.5-1.2.5-.5 1.3-.5-1.3-1.2-.5 1.2-.5z" fill="currentColor"/></svg>',
+  refresh: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.5 5.5a9.5 9.5 0 1 0 4 13.6 8 8 0 0 1-4-13.6z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
 };
 const optionPrice = cents => cents ? `+${appointmentMoney(cents).replace(/\.00$/, "")}` : "Included";
 const groupsOf = () => appointment.optionGroups ?? [];
@@ -244,10 +244,9 @@ function setupCustomize(command) {
         const icon = Object.assign(document.createElement("span"), { className: "option-card__icon", innerHTML: optionIcons[choice.id] ?? "" });
         const body = Object.assign(document.createElement("span"), { className: "option-card__body" });
         body.append(Object.assign(document.createElement("strong"), { textContent: choice.name }), Object.assign(document.createElement("span"), { textContent: choice.note }));
+        if (choice.id === "sealant") body.append(Object.assign(document.createElement("span"), { className: "option-card__tag", textContent: "Longest lasting" }));
         label.append(input, icon, body);
         if (group.id !== "tireShine") label.append(Object.assign(document.createElement("span"), { className: "option-card__price", textContent: choice.cents ? optionPrice(choice.cents) : group.id === "odor" ? "" : "Included" }));
-        if (choice.id === "sealant") label.append(Object.assign(document.createElement("span"), { className: "option-card__badge", textContent: "Longest lasting" }));
-        if (choice.id === "refresh") label.append(Object.assign(document.createElement("span"), { className: "option-card__badge", textContent: "Customer favorite" }));
         return label;
       }));
       fieldset.append(cards);
@@ -274,10 +273,6 @@ function setupCustomize(command) {
       appointment = await command("save-options", { options });
       render();
       sheet.close();
-      const card = byId("customize");
-      card.classList.remove("just-saved");
-      void card.offsetWidth;
-      card.classList.add("just-saved");
       const change = (appointment.detailOptions?.totalCents ?? 0) - before;
       byId("customize-note").textContent = "Saved." + (change > 0 ? ` ${appointmentMoney(change)} was added to your estimate.` : change < 0 ? ` ${appointmentMoney(-change)} was taken off your estimate.` : "");
     } catch (failure) {

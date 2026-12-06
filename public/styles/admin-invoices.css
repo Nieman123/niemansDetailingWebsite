@@ -15,7 +15,7 @@
 .invoice-empty p { margin: 0 0 4px; }
 
 .invoice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-top: 10px; padding: 14px 16px; border: 1px solid var(--nd-line); border-radius: 14px; background: var(--nd-bg); color: var(--nd-text); text-decoration: none; }
-.invoice-row:is(:hover, :focus-visible) { background: var(--nd-surface-2); border-color: var(--nd-gold-line); }
+.invoice-row:is(:hover, :focus-visible) { background: var(--nd-surface-2); border-color: var(--nd-line-hover); }
 .invoice-row__main { display: grid; gap: 3px; min-width: 0; }
 .invoice-row__main strong { overflow-wrap: anywhere; }
 .invoice-row__main span { color: var(--nd-text-2); font-size: .92rem; }
@@ -45,7 +45,7 @@
 .invoice-totals dt, .invoice-totals dd { margin: 0; padding: 6px 0; color: var(--nd-text-2); }
 .invoice-totals dd { text-align: right; font-variant-numeric: tabular-nums; }
 .invoice-totals .strong { color: var(--nd-text); font-weight: 700; border-top: 1px solid var(--nd-line); padding-top: 10px; }
-#edit-totals { padding: 12px 16px; border: 1px solid var(--nd-gold-line); border-radius: 14px; background: var(--nd-bg); }
+#edit-totals { padding: 12px 16px; border: 1px solid var(--nd-line-strong); border-radius: 14px; background: var(--nd-bg); }
 
 .invoice-section { margin-top: 14px; padding: 4px 16px 10px; border: 1px solid var(--nd-line); border-radius: 14px; background: var(--nd-bg); }
 .invoice-section > summary { min-height: 48px; display: flex; align-items: center; font-weight: 650; cursor: pointer; }

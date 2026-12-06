@@ -11,7 +11,7 @@
 .invoice-pay .status-pill[data-status=overdue] { background: var(--nd-danger-tint); color: var(--nd-danger); }
 .invoice-pay .status-pill[data-status=paid] { background: var(--nd-success-tint); color: var(--nd-success); }
 .invoice-pay .status-pill[data-status=void] { background: var(--nd-surface-2, rgba(255,255,255,.06)); color: var(--nd-muted); }
-.invoice-pay .pay-box { margin: 20px 0 8px; padding: 18px; border: 1px solid var(--nd-gold-line); border-radius: var(--nd-radius); background: var(--nd-gold-tint); }
+.invoice-pay .pay-box { margin: 20px 0 8px; padding: 18px; border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius); background: var(--nd-gold-tint); }
 .invoice-pay .pay-box h2 { margin: 0 0 10px; font-size: 1.15rem; }
 .invoice-pay .pay-button { width: 100%; min-height: 52px; font-size: 1.05rem; }
 .invoice-pay .pay-fine { margin: 10px 0 0; color: var(--nd-muted); font-size: .85rem; text-align: center; }

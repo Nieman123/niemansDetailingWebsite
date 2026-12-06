@@ -19,7 +19,7 @@
   flex: none; min-height: 40px; padding: 0 16px; border: 1.5px solid var(--nd-line-strong); border-radius: 999px;
   background: transparent; color: var(--nd-text-2); font: 600 14px/1 var(--nd-font-sans); cursor: pointer;
 }
-.chip-filter__chip:hover { border-color: var(--nd-gold-line); color: var(--nd-text); }
+.chip-filter__chip:hover { border-color: var(--nd-line-hover); color: var(--nd-text); }
 .chip-filter__chip[aria-pressed="true"] { border-color: var(--nd-purple); background: var(--nd-purple); color: #fff; }
 
 .records-app .filter-drawer { border: 1px solid var(--nd-line); border-radius: 14px; background: rgba(255, 255, 255, .02); }
@@ -33,7 +33,7 @@
   transform: translateY(-2px) rotate(45deg); transition: transform .2s ease;
 }
 .records-app :is(.filter-drawer, .records-fold, .records-tech)[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
-.records-app .filter-drawer[open] { border-color: var(--nd-gold-line); }
+.records-app .filter-drawer[open] { border-color: var(--nd-line-hover); }
 .records-app .filter-drawer > :not(summary) { margin: 0 14px 14px; }
 .records-app .filter-drawer .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .records-app .filter-drawer label { display: block; margin-bottom: 4px; color: var(--nd-muted); font-size: 13px; }
@@ -52,7 +52,7 @@
   background: var(--nd-surface); transition: border-color .15s ease;
 }
 .records-app .record-row:hover { border-color: var(--nd-line-strong); }
-.records-app .record-row:has(.lead-item-active, .client-item-active) { border-color: var(--nd-gold-line); background: linear-gradient(135deg, rgba(107, 63, 216, .2), var(--nd-surface) 70%); }
+.records-app .record-row:has(.lead-item-active, .client-item-active) { border-color: var(--nd-line-hover); background: var(--nd-purple-tint); }
 .records-app :is(.lead-item, .client-item) {
   display: grid; flex: 1; gap: 6px; min-width: 0; margin: 0; padding: 14px 16px; border: 0; border-radius: 0;
   background: none; box-shadow: none; color: var(--nd-text); text-align: left; cursor: pointer;
@@ -78,7 +78,7 @@
 .records-app .detail-actions { display: flex; flex-wrap: wrap; flex-direction: row; align-items: stretch; justify-content: flex-start; gap: 8px; width: 100%; }
 .records-app .detail-actions .btn { flex: 0 1 auto; min-width: 110px; padding-inline: 18px; }
 .records-app .detail-actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; text-align: center; }
-.records-app .detail-actions .pill { margin-right: 100%; grid-column: 1 / -1; justify-self: start; padding: 4px 12px; border: 1px solid var(--nd-gold-line); background: var(--nd-gold-tint); color: var(--nd-gold); font-size: 15px; text-transform: none; }
+.records-app .detail-actions .pill { margin-right: 100%; grid-column: 1 / -1; justify-self: start; padding: 4px 12px; border: 1px solid var(--nd-line-strong); background: var(--nd-gold-tint); color: var(--nd-gold); font-size: 15px; text-transform: none; }
 .records-app .detail-actions .records-contact { border-color: var(--nd-purple); background: var(--nd-purple-tint); color: var(--nd-text); }
 .records-app .detail-actions [aria-disabled="true"] { opacity: .4; pointer-events: none; }
 .records-app .detail-section h4 { margin: 0 0 12px; color: var(--nd-gold); font-size: 13px; }

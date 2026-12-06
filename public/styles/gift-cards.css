@@ -62,11 +62,11 @@
   content: "";
   position: absolute;
   inset: 9px;
-  border: 1.2px solid var(--nd-gold-line);
+  border: 1.2px solid rgba(228, 187, 92, 0.45);
   border-radius: 13px;
   pointer-events: none;
 }
-.gift-preview:hover .gift-card { transform: rotate(0deg) translateY(-4px); }
+
 .gift-card__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .gift-card__top img { width: min(190px, 52%); height: auto; }
 .gift-card__top span {
@@ -129,9 +129,9 @@
   transition: border-color .15s var(--nd-ease), background-color .15s var(--nd-ease), transform .15s var(--nd-ease);
 }
 .nd .amount-chip[data-cents="custom"] { font: 600 16px/1 var(--nd-font-sans); }
-.nd .amount-chip:hover { border-color: var(--nd-gold-line); }
+.nd .amount-chip:hover { border-color: var(--nd-line-hover); }
 .nd .amount-chip:active { transform: scale(.97); }
-.nd .amount-chip[aria-pressed="true"] { border-color: var(--nd-gold); background: var(--nd-gold-tint); color: var(--nd-gold); box-shadow: 0 0 0 3px rgba(228, 187, 92, 0.15); }
+.nd .amount-chip[aria-pressed="true"] { border-color: var(--nd-gold); background: var(--nd-gold-tint); color: var(--nd-gold); }
 .nd .amount-chip:focus-visible { outline: 3px solid var(--nd-purple-text); outline-offset: 2px; }
 
 .money-input { position: relative; display: block; max-width: 220px; }
@@ -162,7 +162,7 @@
 .gift-notice { margin: 0 0 8px; padding: 14px 16px; border-radius: var(--nd-radius); background: var(--nd-warning-tint); color: var(--nd-warning); border: 1px solid rgba(242, 180, 90, 0.35); }
 
 /* Result after checkout */
-.gift-result { display: grid; gap: 14px; border-color: var(--nd-gold-line); }
+.gift-result { display: grid; gap: 14px; border-color: var(--nd-line-strong); }
 .gift-result .lede { margin: 0; }
 .gift-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
 .gift-facts dt { color: var(--nd-muted); }

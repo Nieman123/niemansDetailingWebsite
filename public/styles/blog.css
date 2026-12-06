@@ -22,7 +22,7 @@
   background: linear-gradient(180deg, var(--nd-surface), var(--nd-bg-raised));
   transition: border-color .2s var(--nd-ease), transform .2s var(--nd-ease);
 }
-.blog-card:hover { border-color: var(--nd-gold-line); transform: translateY(-3px); }
+.blog-card:hover { border-color: var(--nd-line-hover); }
 .nd .blog-card-link { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
 .blog-card-image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--nd-surface-2); }
 .blog-card-body { display: flex; flex-direction: column; gap: 10px; flex-grow: 1; padding: 20px 22px 22px; }
