@@ -1930,3 +1930,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--nd-purple, #6b
 #step-2 .btn.secondary:hover { background: var(--nd-surface-3, #282346); }
 .call-fab { background: var(--nd-purple, #6b3fd8); color: #fff; }
 a.btn { text-decoration: none; }
+
+/* Quote page: deposit terms under the pricing band, quiet checks, ceramic link. */
+.pricing-terms { margin: 0; color: var(--nd-text-2, #c9c3da); font-size: 14px; line-height: 1.5; }
+.what-i-do-checklist li { color: var(--nd-text-2, #c9c3da); line-height: 1.5; }
+.what-i-do-checklist strong { color: var(--nd-text, #f5f2fb); font-weight: 600; }
+.what-i-do-check { background: none; border: 0; color: var(--nd-success, #5fd3a2); font-size: 14px; margin-top: 2px; }
+.what-i-do-more { margin: 12px 0 0; font-size: 15px; }
+.what-i-do-more a { color: var(--nd-text-2, #c9c3da); text-underline-offset: 3px; }
