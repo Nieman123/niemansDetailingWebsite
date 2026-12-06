@@ -127,7 +127,7 @@ h2 { font-size: 18px; margin: 0 0 12px; }
   justify-content: center;
   height: 100%;
 }
-.trust-story-copy h1 {
+.trust-story-copy h2 {
   margin: 0 0 10px;
   font-size: clamp(2rem, 3.2vw, 2.8rem);
   line-height: 1.08;
@@ -632,6 +632,8 @@ button { touch-action: manipulation; }
   overflow: hidden;
   background: #0f1115;
   box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  touch-action: pan-y;
+  cursor: ew-resize;
 }
 .ba-wrap, .ba-frame {
   max-width: 760px;
@@ -649,7 +651,7 @@ button { touch-action: manipulation; }
   filter: saturate(1.05) contrast(1.02);
 }
 .ba-before { opacity: 1; }
-.ba-after { opacity: 1; transition: clip-path .18s ease; }
+.ba-after { opacity: 1; }
 
 /* Handle & divider */
 .ba-handle { position: absolute; inset: 0; pointer-events: none; }
