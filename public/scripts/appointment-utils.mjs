@@ -113,3 +113,22 @@ export function calendarFile(id, appointment, now = Date.now()) {
     "STATUS:CONFIRMED", `SEQUENCE:${Number.isSafeInteger(appointment.calendarSequence) ? appointment.calendarSequence : 0}`, "END:VEVENT", "END:VCALENDAR", "",
   ].map(foldIcs).join("\r\n");
 }
+
+// "Customize your detail" picks for admin views: [{ label, name, extra }] or null when the booking doesn't offer them.
+export function detailOptionPicks(record) {
+  if (!record.optionsAvailable && !record.detailOptions) return null;
+  const options = record.detailOptions;
+  // Only flag a missing pick while it can still matter: before the job, or on site.
+  if (!options) return record.optionsEditable || record.status === "in_progress" ? [] : null;
+  return (record.optionGroups ?? []).filter(group => options[group.id]).map(group => {
+    const cents = options.cents?.[group.id] ?? 0;
+    return { label: group.label, name: group.choices.find(choice => choice.id === options[group.id])?.name ?? options[group.id], extra: cents ? `+${appointmentMoney(cents).replace(/\.00$/, "")}` : "" };
+  });
+}
+
+export function detailOptionsText(record) {
+  const picks = detailOptionPicks(record);
+  if (!picks) return "";
+  if (!picks.length) return "Not chosen yet";
+  return picks.map(pick => `${pick.label}: ${pick.name}${pick.extra ? ` (${pick.extra})` : ""}`).join("\n");
+}

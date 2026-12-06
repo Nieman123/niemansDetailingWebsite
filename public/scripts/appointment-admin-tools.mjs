@@ -1,4 +1,4 @@
-import { appointmentMoney, appointmentTime, easternStart, fillDurationSelect, taxOn, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
+import { appointmentMoney, appointmentTime, detailOptionPicks, easternStart, fillDurationSelect, taxOn, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261206";
 import { jobPhotoBoard, jobPhotosSection } from "./appointment-photos.mjs?v=20261205b";
 import { standardServices } from "./service-picker.mjs";
 import { easternInput, slotCalendar, slotPicker } from "./slot-picker.mjs";
@@ -331,7 +331,21 @@ const elapsed = ms => {
 // The on-site job screen for confirmed and in-progress appointments: big targets, autosaving notes,
 // one-tap photos, and a closeout builder that adds up line items instead of free-typed text.
 // Closeout starts with one line per booked service. When the estimate was set by hand, the difference is its own line.
+// A Premium Sealant upgrade the customer picked is always its own line.
 function bookedLines(record) {
+  const options = record.detailOptions;
+  const upgrade = options?.totalCents ?? 0;
+  if (!upgrade) return serviceLines(record);
+  const base = record.estimateCents == null ? record : { ...record, estimateCents: record.estimateCents - upgrade };
+  const extras = (record.optionGroups ?? []).filter(group => options.cents?.[group.id]).map(group => {
+    const choice = group.choices.find(item => item.id === options[group.id]);
+    const name = choice?.name ?? options[group.id];
+    return { description: group.id === "protection" ? `${name} upgrade (${(choice?.note ?? "").replace(/ of protection$/, "")})` : name, cents: options.cents[group.id] };
+  });
+  return [...serviceLines(base), ...extras];
+}
+
+function serviceLines(record) {
   const items = record.items ?? [];
   if (items.length < 2) return [{ description: record.service, cents: record.estimateCents ?? 0 }];
   const several = new Set(items.map(item => item.vehicleIndex)).size > 1;
@@ -405,6 +419,19 @@ export function jobScreen(record, request, refresh, report) {
     const timer = setInterval(() => { if (!clock.isConnected) clearInterval(timer); else tick(); }, 30000);
   }
   hero.append(clock, elm("p", [record.vehicle, record.service].filter(Boolean).join(" · "), "job-vehicle"));
+  // The customer's "Customize your detail" picks, where Nieman can't miss them on site.
+  const picks = detailOptionPicks(record);
+  if (picks) {
+    const options = elm("div", "", "job-options");
+    if (!picks.length) options.append(elm("p", "Customer hasn't customized their detail yet", "job-options__empty"));
+    for (const pick of picks) {
+      const pill = elm("p", "", "job-option" + (pick.extra ? " job-option--upgrade" : ""));
+      pill.append(elm("span", pick.label), elm("strong", pick.name));
+      if (pick.extra) pill.append(elm("em", pick.extra));
+      options.append(pill);
+    }
+    hero.append(options);
+  }
   if (record.preparation) hero.append(elm("p", record.preparation, "job-prep"));
   const contact = elm("div", "", "job-contact");
   const link = (label, href, external) => {

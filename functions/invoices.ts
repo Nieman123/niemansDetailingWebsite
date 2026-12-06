@@ -16,11 +16,18 @@ import { recordOpsEvent } from "./ops-health";
 import { mintPayLink, nextReminder, onlinePaymentsReady } from "./invoice-payments";
 import { GiftCardError, changeGiftCard, readGiftCard } from "./gift-card-model";
 import { itemInvoiceLines, type AppointmentItem } from "./appointment-items";
+import { optionInvoiceLines, type DetailOptions } from "./appointment-options";
 
-// A booking with several services starts its invoice with one line per service, when those add up to the amount owed.
-function bookedLines(appointment: { items?: AppointmentItem[]; finalCents?: number; estimateCents?: number | null }) {
-  if (!Array.isArray(appointment.items) || appointment.items.length < 2) return null;
-  const lines = itemInvoiceLines(appointment.items);
+// A booking with several services, or a Premium Sealant upgrade, starts its invoice with one line per service
+// and upgrade, when those add up to the amount owed.
+function bookedLines(appointment: { items?: AppointmentItem[]; service?: string; finalCents?: number; estimateCents?: number | null; detailOptions?: DetailOptions }) {
+  const extras = optionInvoiceLines(appointment);
+  const several = Array.isArray(appointment.items) && appointment.items.length > 1;
+  if (!several && !extras.length) return null;
+  const extraCents = extras.reduce((total, line) => total + line.cents, 0);
+  const lines = several ? [...itemInvoiceLines(appointment.items!), ...extras]
+    : typeof appointment.estimateCents === "number" ? [{ description: appointment.service || "Detailing service", cents: appointment.estimateCents - extraCents }, ...extras] : null;
+  if (!lines) return null;
   const owed = appointment.finalCents ?? appointment.estimateCents;
   if (typeof owed === "number" && lines.reduce((total, line) => total + line.cents, 0) !== owed) return null;
   return lines.map(line => ({ description: line.description, quantity: 1, unitCents: line.cents }));
