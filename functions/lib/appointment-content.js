@@ -4,6 +4,8 @@ exports.ContentError = void 0;
 exports.publicSiteContent = publicSiteContent;
 exports.manageSiteContent = manageSiteContent;
 const node_crypto_1 = require("node:crypto");
+const ops_health_1 = require("./ops-health");
+const site_rebuild_1 = require("./site-rebuild");
 class ContentError extends Error {
     constructor(status, code) {
         super(code);
@@ -41,7 +43,7 @@ async function manageSiteContent(db, uid, action, body) {
     }
     if (action !== "cms-save" && action !== "cms-publish" && action !== "cms-restore")
         throw new ContentError(404, "not_found");
-    return db.runTransaction(async (tx) => {
+    const saved = await db.runTransaction(async (tx) => {
         const current = await tx.get(ref);
         if ((current.get("draft.revision") ?? "") !== (body.revision ?? ""))
             throw new ContentError(409, "content_changed");
@@ -67,4 +69,12 @@ async function manageSiteContent(db, uid, action, body) {
             tx.set(ref, { draft }, { merge: true });
         return { draft };
     });
+    if (action !== "cms-publish")
+        return saved;
+    // Rebuild the static pages so the published text is in the HTML crawlers read.
+    const rebuild = await (0, site_rebuild_1.requestSiteRebuild)();
+    if (rebuild.result === "failed") {
+        await (0, ops_health_1.recordOpsEvent)(db, { source: "content", code: "site_rebuild_failed", level: "warning", detail: rebuild.detail });
+    }
+    return { ...saved, rebuild: rebuild.result };
 }

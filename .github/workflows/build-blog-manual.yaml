@@ -1,7 +1,8 @@
-name: Publish blog to production
+name: Publish blog and site copy to production
 
-# Rebuilds the static blog from production Firestore and releases Hosting only.
-# Run it from Actions on the main branch after publishing posts in /admin/blog.
+# Rebuilds the static blog from production Firestore, writes the copy published in /admin/content into
+# the pages, and releases Hosting only. Publishing in /admin/content starts it automatically (see
+# functions/site-rebuild.ts); run it from Actions on the main branch after publishing blog posts.
 on:
   workflow_dispatch:
 

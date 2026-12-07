@@ -114,7 +114,7 @@ jobs:
           # Telegram delivery is disabled in staging, so omit its Firestore trigger.
           firebase deploy --non-interactive --config firebase.staging.generated.json \
             --project "$STAGING_FIREBASE_PROJECT_ID" \
-            --only functions:api,functions:appointmentMaintenance,firestore:rules,firestore:indexes,storage
+            --only functions:api,functions:appointmentMaintenance,functions:sendQueuedEmail,firestore:rules,firestore:indexes,storage
 
       # Job photo thumbnails download with getBlob(), which needs the bucket's CORS setting.
       - name: Apply Storage CORS
