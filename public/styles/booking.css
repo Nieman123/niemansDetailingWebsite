@@ -89,6 +89,7 @@
   font-weight: 600;
   counter-increment: step;
 }
+.booking-steps li[hidden] { display: none; }
 .booking-steps li::before {
   content: "";
   height: 4px;

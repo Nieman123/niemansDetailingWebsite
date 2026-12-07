@@ -23,13 +23,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
-  <link rel="stylesheet" href="/quote.css?v=20261206w"><link rel="stylesheet" href="/styles/appointments.css?v=20261206u"><link rel="stylesheet" href="/styles/booking.css?v=20261206u"><link rel="stylesheet" href="/styles/booking-items.css"></head>
+  <link rel="stylesheet" href="/quote.css?v=20261206w"><link rel="stylesheet" href="/styles/appointments.css?v=20261206u"><link rel="stylesheet" href="/styles/booking.css?v=20261206b2"><link rel="stylesheet" href="/styles/booking-items.css"></head>
 <body class="quote-page appointment-app booking-page">
 <header class="customer-bar"><a href="/" aria-label="Nieman’s Detailing home"><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing" width="300" height="30"></a>
 <nav aria-label="Help"><a href="sms:+18282733894"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Text Nieman</a><a class="hide-sm" href="/account">My appointments</a></nav></header>
 <main class="booking-shell"><p class="booking-eyebrow">Book online</p><h1>Schedule your detail</h1>
 <p class="booking-intro">Mobile detailing in the Asheville area. Choose a time that works for you.</p>
-<ol class="booking-steps" id="booking-steps" aria-label="Booking progress"><li class="is-current" aria-current="step">Pick a time</li><li>Your details</li><li>$50 deposit</li></ol>
+<ol class="booking-steps" id="booking-steps" aria-label="Booking progress"><li class="is-current" aria-current="step">Pick a time</li><li>Your details</li><li id="deposit-step">$50 deposit</li></ol>
 <p id="booking-state" role="status" tabindex="-1">Checking availability…</p><button id="booking-retry" type="button" class="btn secondary" hidden>Try again</button>
 <form id="public-booking" hidden><div class="booking-layout"><div class="booking-work">
 <section id="pick-time">
@@ -68,9 +68,9 @@
 <label class="field"><span>Vehicle</span><input name="vehicle" maxlength="150" placeholder="Year, make and model"></label>
 <label class="field"><span>Service address</span><input name="address" autocomplete="street-address" maxlength="390" data-address-autocomplete placeholder="Start typing your address"></label>
 <label class="field"><span>ZIP code</span><input name="postalCode" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"></label></details>
-<details class="optional-details"><summary>Deposit and cancellation policy</summary><p id="public-policy"></p></details>
-<label class="appointment-checkbox"><input name="accepted" type="checkbox" required> I agree to the deposit and cancellation policy.</label>
-<p id="reserve-state" role="status"></p><button class="btn primary" type="submit">Continue to Payment</button></section>
+<details class="optional-details"><summary id="policy-summary">Deposit and cancellation policy</summary><p id="public-policy"></p></details>
+<label class="appointment-checkbox"><input name="accepted" type="checkbox" required> <span id="policy-agree">I agree to the deposit and cancellation policy.</span></label>
+<p id="reserve-state" role="status"></p><button class="btn primary" type="submit" id="reserve-button">Continue to Payment</button></section>
 </div><aside id="schedule-summary" class="booking-summary" aria-label="Booking summary"><img src="/images/carpics/foam-640.webp" alt="" width="640" height="300"><div><h2>Your appointment</h2><strong id="summary-service"></strong><ul id="summary-lines" class="booking-lines" hidden></ul><p id="summary-duration"></p><p id="summary-time">Choose a date and start time.</p>
 <dl><dt>Estimated total</dt><dd id="summary-price"></dd><dt id="summary-tax-label" hidden>Sales tax</dt><dd id="summary-tax" hidden></dd><dt>Deposit</dt><dd id="summary-deposit"></dd></dl><p id="deposit-note">The deposit goes toward your total. Nieman reviews your request after payment and texts to confirm.</p></div></aside></div></form>
 <footer class="booking-footer"><a href="/quote">Get a quote</a><a href="sms:+18282733894">Text Nieman</a></footer></main><script type="module" src="/scripts/public-booking.mjs"></script><script type="module" src="/scripts/address-autocomplete.mjs"></script></body></html>
