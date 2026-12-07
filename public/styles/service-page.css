@@ -128,7 +128,10 @@
 }
 .service-intro-grid > * { min-width: 0; }
 .service-intro-photo { margin: 0; }
-.service-intro-photo img { height: 340px; }
+.service-intro-photo img { height: auto; aspect-ratio: 1; }
+/* Small source photos show at their real size instead of being stretched. */
+.service-intro-photo--small { justify-self: center; width: fit-content; max-width: 100%; }
+.service-intro-photo--small img { width: auto; max-width: 100%; aspect-ratio: auto; }
 .service-intro-photo figcaption { padding: 10px 6px 4px; font-size: 13px; color: var(--nd-muted); }
 
 .service-block { margin: clamp(36px, 5vw, 56px) 0; }
@@ -227,7 +230,6 @@
 
 @media (max-width: 760px) {
   .service-intro-grid, .service-grid--two, .service-grid--three { grid-template-columns: minmax(0, 1fr); }
-  .service-intro-photo img { height: 240px; }
   .service-actions { flex-direction: column; }
   .service-actions .btn { width: 100%; }
 }
@@ -262,3 +264,6 @@
 .faq-emphasis { margin-top: 32px; color: var(--nd-text); font-weight: 600; }
 .site-copy-override { white-space: pre-line; }
 .service-section a, .prose a, .faq-item a { text-decoration: underline; }
+
+/* Chips that end the intro column don't need the section gap under them. */
+.service-intro-grid .service-meta:last-child { margin-bottom: 0 !important; }
