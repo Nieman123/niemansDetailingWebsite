@@ -212,6 +212,13 @@ async function begin() {
       fields.email.value = auth.currentUser.email || ""; fields.email.readOnly = true;
       try { depositWaived = (await appointmentRequest("deposit-status", {}, await auth.currentUser.getIdToken())).waived === true; } catch {}
     }
+    if (depositWaived) {
+      // Returning customers send a request with no payment step, so drop the deposit wording.
+      el("deposit-step").hidden = true;
+      el("reserve-button").textContent = "Send booking request";
+      el("policy-summary").textContent = "Cancellation policy";
+      el("policy-agree").textContent = "I agree to the cancellation policy.";
+    }
     el("public-policy").textContent = options.depositPolicy;
     form.hidden = false;
     calendar = slotPicker(el("pick-time"), {
