@@ -32,7 +32,8 @@ function readManifest() {
 
 const previous = readManifest();
 const next = {};
-const files = (await fg([`${SRC_DIR}/**/*.{png,jpg,jpeg,webp}`], { dot: false })).sort();
+// Link-preview cards (og/) are served at their one size, so they get no variants.
+const files = (await fg([`${SRC_DIR}/**/*.{png,jpg,jpeg,webp}`], { dot: false, ignore: [`${SRC_DIR}/og/**`] })).sort();
 let built = 0;
 let reused = 0;
 let failed = 0;
