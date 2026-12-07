@@ -52,7 +52,10 @@ form.onsubmit = run(async event => {
   const result = await request(publish ? "cms-publish" : "cms-save", { revision, content: content() });
   loadDraft(result.draft);
   if (publish) await read();
-  status.textContent = publish ? "Published." : "Draft saved.";
+  status.textContent = !publish ? "Draft saved." :
+    result.rebuild === "started" ? `Published. Visitors see it now; search engines see it once the ${siteLabel} finishes rebuilding, in about 5 minutes.` :
+    result.rebuild === "failed" ? "Published. The site rebuild didn't start, so search engines keep the old text until the next deploy. Details are on the Dashboard." :
+    "Published.";
 });
 id("cms-restore").onclick = run(async () => {
   if (!picker.value) { status.textContent = "Choose a published revision."; return; }

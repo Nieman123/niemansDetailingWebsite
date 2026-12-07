@@ -4,7 +4,7 @@ import { applicationDefault } from "firebase-admin/app";
 // Production sets APPOINTMENTS_MODE=live to take real payments and email customers.
 export const liveMode = () => process.env.APPOINTMENTS_MODE === "live" && process.env.FUNCTIONS_EMULATOR !== "true";
 
-type Integration = "APPOINTMENT_STRIPE_CONFIG" | "APPOINTMENT_GOOGLE_CONFIG" | "APPOINTMENT_EMAIL_CONFIG";
+type Integration = "APPOINTMENT_STRIPE_CONFIG" | "APPOINTMENT_GOOGLE_CONFIG" | "APPOINTMENT_EMAIL_CONFIG" | "APPOINTMENT_SITE_REBUILD_CONFIG";
 const cache = new Map<Integration, { until: number; value: unknown }>();
 
 export async function integrationConfig<T>(name: Integration): Promise<T | null> {

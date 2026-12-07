@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.api = exports.notifyLeadAddonUpdate = exports.notifyAppointmentBooked = exports.invoiceReminders = exports.salesTaxReminders = exports.appointmentMaintenance = void 0;
+exports.api = exports.notifyLeadAddonUpdate = exports.notifyAppointmentBooked = exports.invoiceReminders = exports.salesTaxReminders = exports.sendQueuedEmail = exports.appointmentMaintenance = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const firestore_1 = require("firebase-functions/v2/firestore");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
@@ -65,6 +65,22 @@ exports.appointmentMaintenance = (0, scheduler_1.onSchedule)({
     }
     const { recordSchedulerRun } = await Promise.resolve().then(() => __importStar(require("./ops-health")));
     await recordSchedulerRun(db, startedAt);
+});
+// Sends each customer email the moment it's queued, instead of waiting up to 5 minutes for the
+// maintenance run. That run still retries anything that fails here.
+exports.sendQueuedEmail = (0, firestore_1.onDocumentWritten)({
+    document: "appointmentEmails/{emailId}", region: "us-east1", retry: false, maxInstances: 5,
+}, async (event) => {
+    if (process.env.ENABLE_APPOINTMENTS !== "true")
+        return;
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    // Only newly queued mail. The trigger's own updates (lease, sent, retry) are ignored.
+    if (!after?.nextAt || after.sentAt || (before && before.createdAt === after.createdAt))
+        return;
+    const { deliverQueuedEmail } = await Promise.resolve().then(() => __importStar(require("./appointment-email")));
+    const { maintenanceEmailEligible } = await Promise.resolve().then(() => __importStar(require("./appointments")));
+    await deliverQueuedEmail(db, event.params.emailId, maintenanceEmailEligible(db));
 });
 // Sales tax filing reminders on Telegram, once a day at 9 AM Eastern, for the frequency chosen on the Dashboard.
 exports.salesTaxReminders = (0, scheduler_1.onSchedule)({

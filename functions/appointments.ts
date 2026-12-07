@@ -1729,15 +1729,20 @@ export async function sendBalanceReminders(db: Firestore, now: number) {
   }
 }
 
+// Whether a queued Monthly Mini invite still applies: same invite, not enrolled yet, offer still open.
+export function maintenanceEmailEligible(db: Firestore) {
+  return async ({ appointmentId, inviteHash }: { appointmentId: string; inviteHash: string }) => {
+    const appointment = await readAppointment(db, appointmentId);
+    return !!appointment && appointment.maintenanceInvite?.hash === inviteHash &&
+      !appointment.maintenanceEnrolledAt && !!maintenanceDeadline(appointment);
+  };
+}
+
 export async function reconcileAppointments(db: Firestore) {
   const config = await stripeConfig();
   const now = Date.now();
   const collection = db.collection("appointments");
-  await deliverAppointmentEmails(db, now, async ({ appointmentId, inviteHash }) => {
-    const appointment = await readAppointment(db, appointmentId);
-    return !!appointment && appointment.maintenanceInvite?.hash === inviteHash &&
-      !appointment.maintenanceEnrolledAt && !!maintenanceDeadline(appointment);
-  }).catch(error => recordOpsEvent(db, { source: "email", code: "delivery_crashed", detail: error instanceof Error ? error.message : String(error) }));
+  await deliverAppointmentEmails(db, now, maintenanceEmailEligible(db)).catch(error => recordOpsEvent(db, { source: "email", code: "delivery_crashed", detail: error instanceof Error ? error.message : String(error) }));
   const calendar = await calendarConfig().catch(async error => {
     await recordOpsEvent(db, { source: "calendar", code: "calendar_unavailable", detail: error instanceof Error ? error.message : String(error) });
     return null;

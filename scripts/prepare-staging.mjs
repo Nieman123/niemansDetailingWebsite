@@ -2,6 +2,7 @@ import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { load } from 'cheerio';
 import { firebaseConfig as production } from '../public/scripts/firebase-config.mjs';
+import { parseTestimonials, testimonialsHtml } from '../public/scripts/site-copy.mjs';
 
 // Builds the appointments bundle: the first-party booking page, /book redirects, site-copy publishing
 // hooks and appointmentsPreview. `node scripts/prepare-staging.mjs` targets staging (its own Firebase
@@ -43,6 +44,22 @@ const { apiKey, authDomain, storageBucket, appId } = webConfig;
 const siteConfig = isProduction ? { ...production } : { apiKey, authDomain, projectId, storageBucket, appId };
 
 const siteCopy = {};
+// The copy published in /admin/content, written into the pages below so crawlers that don't run
+// scripts (and Google's first pass) see it. Read from the live site's public API; if that fails, the
+// pages keep their built-in copy and the browser script still swaps in the published text.
+const siteOrigin = isProduction ? (process.env.HOSTING_ORIGIN || 'https://niemansdetailing.com') : `https://${projectId}.web.app`;
+const published = await fetch(`${siteOrigin}/api/appointments/site-content`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(15000),
+}).then(async response => {
+  const data = await response.json();
+  if (!response.ok || !data?.ok) throw new Error(`HTTP ${response.status}`);
+  return data.result ?? {};
+}).catch(error => {
+  console.warn(`Published site copy unavailable (${error.message}); building with the built-in copy.`);
+  return {};
+});
+const publishedKeys = Object.keys(published).filter(key => typeof published[key] === 'string' && published[key].trim());
+console.log(`Published site copy: ${publishedKeys.length ? publishedKeys.join(', ') : 'none'}`);
 const copySelectors = {
   'index.html': {
     headline: '.hero-copy h1', introduction: '.hero-copy .sub-title',
@@ -108,6 +125,25 @@ function preparePages(directory) {
       if (name === 'faq.html') {
         $('.faq-item').last().after('<section data-site-copy="faq" class="site-copy-override" hidden></section>');
       }
+      $('[data-site-copy]').each((_, element) => {
+        const mount = $(element);
+        const key = mount.attr('data-site-copy');
+        const value = published[key];
+        if (typeof value !== 'string' || !value.trim() || value === mount.attr('data-original-copy')) return;
+        // Drop the built-in copy this replaces, so crawlers only see the published version.
+        $(`[data-original-section="${key}"]`).remove();
+        const items = key === 'testimonials' ? parseTestimonials(value) : [];
+        if (items.length) {
+          // Built cards count as originals too, so a newer publish hides them like the built-in reviews.
+          mount.before(testimonialsHtml(items, `data-original-section="${key}"`));
+          mount.parent().attr('data-count', String(items.length));
+        } else {
+          mount.text(value).removeAttr('hidden');
+          if (mount.hasClass('site-copy-override')) mount.css('white-space', 'pre-line');
+        }
+        // The browser compares against this, so it leaves the page alone until something newer is published.
+        mount.attr('data-original-copy', value);
+      });
       if (selectors || name === 'faq.html') {
         $('body').append('<script type="module" src="/scripts/published-site-content.mjs"></script>');
       }

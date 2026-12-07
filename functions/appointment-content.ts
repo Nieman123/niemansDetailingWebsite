@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Firestore } from "firebase-admin/firestore";
+import { recordOpsEvent } from "./ops-health";
+import { requestSiteRebuild } from "./site-rebuild";
 
 export class ContentError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
@@ -35,7 +37,7 @@ export async function manageSiteContent(db: Firestore, uid: string, action: stri
       revisions: revisions.docs.map(row => ({ id: row.id, publishedAt: row.get("publishedAt") })) };
   }
   if (action !== "cms-save" && action !== "cms-publish" && action !== "cms-restore") throw new ContentError(404, "not_found");
-  return db.runTransaction(async tx => {
+  const saved = await db.runTransaction(async tx => {
     const current = await tx.get(ref);
     if ((current.get("draft.revision") ?? "") !== (body.revision ?? "")) throw new ContentError(409, "content_changed");
     let content;
@@ -54,4 +56,11 @@ export async function manageSiteContent(db: Firestore, uid: string, action: stri
     } else tx.set(ref, { draft }, { merge: true });
     return { draft };
   });
+  if (action !== "cms-publish") return saved;
+  // Rebuild the static pages so the published text is in the HTML crawlers read.
+  const rebuild = await requestSiteRebuild();
+  if (rebuild.result === "failed") {
+    await recordOpsEvent(db, { source: "content", code: "site_rebuild_failed", level: "warning", detail: rebuild.detail });
+  }
+  return { ...saved, rebuild: rebuild.result };
 }

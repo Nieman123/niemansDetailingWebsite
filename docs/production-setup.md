@@ -12,7 +12,7 @@ There are two stages:
 | Workflow | Runs when | What it does |
 | --- | --- | --- |
 | `Deploy production` (`deploy.yaml`) | Every push to `main`, or manually from Actions on `main` | Checks secrets, builds and unit-tests Functions, runs the appointment API against emulators, builds images and the blog, runs Lighthouse (report only), deploys Functions + Firestore rules/indexes, deploys Hosting, then smoke-tests the live site. Any failure before the deploy steps stops the release. |
-| `Publish blog to production` (`build-blog-manual.yaml`) | Manually from Actions on `main` | Rebuilds the blog from production Firestore and redeploys Hosting only. Use after publishing posts in `/admin/blog`. |
+| `Publish blog and site copy to production` (`build-blog-manual.yaml`) | Automatically when you publish in `/admin/content`, or manually from Actions on `main` | Rebuilds the blog from production Firestore, writes the published site copy into the pages, and redeploys Hosting only. Run it by hand after publishing posts in `/admin/blog`. |
 | `Deploy Firebase staging` (`deploy-staging.yaml`) | Every push to `staging` | Unchanged except for the image cache. |
 
 Both production workflows share one concurrency group, so they never deploy at the same time. Optimized images are cached between runs and only changed images are rebuilt.
@@ -113,7 +113,7 @@ The Firebase web key (`AIzaSyBgUnt…` in `firebase-config.mjs`) is a different 
 
 ## 6. Publishing blog posts
 
-After publishing a post in `/admin/blog`, run **Actions → Publish blog to production → Run workflow** on `main`. A normal deploy also rebuilds the blog.
+After publishing a post in `/admin/blog`, run **Actions → Publish blog and site copy to production → Run workflow** on `main`. A normal deploy also rebuilds the blog.
 
 ## 7. Turning on appointments
 
@@ -132,7 +132,7 @@ Do every step below before setting the variable.
 
 - Enable **Secret Manager**, **Google Calendar API** and **Cloud Scheduler** under APIs & Services.
 - Give the deploy service account **Cloud Scheduler Admin** (`roles/cloudscheduler.admin`) and **Firebase Rules Admin** if it lacks it (Storage rules).
-- Give the Functions runtime account (`<PROJECT_NUMBER>-compute@developer.gserviceaccount.com`) **Secret Manager Secret Accessor** on each of the three secrets below.
+- Give the Functions runtime account (`<PROJECT_NUMBER>-compute@developer.gserviceaccount.com`) **Secret Manager Secret Accessor** on each of the secrets below.
 - For job photos and blog uploads, Storage rules read the Firestore admin list. Grant `roles/firebaserules.firestoreServiceAgent` to `service-<PROJECT_NUMBER>@gcp-sa-firebasestorage.iam.gserviceaccount.com`.
 - Job photo thumbnails download in the browser, so the bucket needs the CORS setting in `storage.cors.json`. The deploy applies it when the deploy service account can (it needs **Storage Admin** on the bucket); otherwise it warns, and you can run once: `gcloud storage buckets update gs://niemansdetailing.firebasestorage.app --cors-file=storage.cors.json`.
 - **Storage rules are replaced on deploy.** Open Firebase console → Storage → Rules first. If it has rules for paths other than `blog-images/` and `job-photos/`, add them to `storage.rules` before turning appointments on.
@@ -146,6 +146,7 @@ Create each as a secret with one version whose value is the JSON shown.
 | `APPOINTMENT_STRIPE_CONFIG` | `{"secretKey":"rk_live_…","webhookSecret":"whsec_…"}` | Restricted key from 7c and the signing secret from 7d. A full `sk_live_` key also works, but the restricted key is safer. |
 | `APPOINTMENT_GOOGLE_CONFIG` | `{"clientId":"…","clientSecret":"…","refreshToken":"…","detailingId":"…","personalId":"…","plutoId":"…"}` | An OAuth client (type Web) in the production project, authorized with offline access for `https://www.googleapis.com/auth/calendar.events` and `https://www.googleapis.com/auth/calendar.events.freebusy` by the owner of your real calendars. **Publish the OAuth consent screen to production**, or the refresh token expires after 7 days. Calendar IDs are under each calendar's Settings → Integrate calendar. Set them to America/New_York. |
 | `APPOINTMENT_EMAIL_CONFIG` | `{"apiKey":"re_…","from":"Nieman's Detailing <appointments@niemansdetailing.com>"}` | Resend: add and verify the `niemansdetailing.com` domain (it gives you DNS records to add), then create an API key with sending access. `testRecipients` is not needed in production. |
+| `APPOINTMENT_SITE_REBUILD_CONFIG` (optional) | `{"token":"github_pat_…","repo":"Nieman123/niemansDetailingWebsite","workflow":"build-blog-manual.yaml","ref":"main"}` | Lets **Publish** in `/admin/content` rebuild the site, so search engines see the new copy in the page itself. GitHub → Settings → Developer settings → Fine-grained tokens: this repository only, permission **Actions: Read and write**, nothing else. Without it, publishing still updates the site for visitors, and the HTML catches up on the next deploy. |
 
 ### 7c. Stripe restricted key
 

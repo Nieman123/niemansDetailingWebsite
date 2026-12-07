@@ -37,6 +37,7 @@ exports.handleReceiptDownload = handleReceiptDownload;
 exports.depositWaived = depositWaived;
 exports.applyStripeSession = applyStripeSession;
 exports.sendBalanceReminders = sendBalanceReminders;
+exports.maintenanceEmailEligible = maintenanceEmailEligible;
 exports.reconcileAppointments = reconcileAppointments;
 exports.handleAppointments = handleAppointments;
 exports.handleStripeWebhook = handleStripeWebhook;
@@ -1791,15 +1792,19 @@ async function sendBalanceReminders(db, now) {
         });
     }
 }
+// Whether a queued Monthly Mini invite still applies: same invite, not enrolled yet, offer still open.
+function maintenanceEmailEligible(db) {
+    return async ({ appointmentId, inviteHash }) => {
+        const appointment = await readAppointment(db, appointmentId);
+        return !!appointment && appointment.maintenanceInvite?.hash === inviteHash &&
+            !appointment.maintenanceEnrolledAt && !!maintenanceDeadline(appointment);
+    };
+}
 async function reconcileAppointments(db) {
     const config = await (0, appointment_stripe_1.stripeConfig)();
     const now = Date.now();
     const collection = db.collection("appointments");
-    await (0, appointment_email_1.deliverAppointmentEmails)(db, now, async ({ appointmentId, inviteHash }) => {
-        const appointment = await readAppointment(db, appointmentId);
-        return !!appointment && appointment.maintenanceInvite?.hash === inviteHash &&
-            !appointment.maintenanceEnrolledAt && !!maintenanceDeadline(appointment);
-    }).catch(error => (0, ops_health_1.recordOpsEvent)(db, { source: "email", code: "delivery_crashed", detail: error instanceof Error ? error.message : String(error) }));
+    await (0, appointment_email_1.deliverAppointmentEmails)(db, now, maintenanceEmailEligible(db)).catch(error => (0, ops_health_1.recordOpsEvent)(db, { source: "email", code: "delivery_crashed", detail: error instanceof Error ? error.message : String(error) }));
     const calendar = await (0, appointment_calendar_1.calendarConfig)().catch(async (error) => {
         await (0, ops_health_1.recordOpsEvent)(db, { source: "calendar", code: "calendar_unavailable", detail: error instanceof Error ? error.message : String(error) });
         return null;

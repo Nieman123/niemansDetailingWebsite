@@ -31,6 +31,21 @@ export const appointmentMaintenance = onSchedule({
   await recordSchedulerRun(db, startedAt);
 });
 
+// Sends each customer email the moment it's queued, instead of waiting up to 5 minutes for the
+// maintenance run. That run still retries anything that fails here.
+export const sendQueuedEmail = onDocumentWritten({
+  document: "appointmentEmails/{emailId}", region: "us-east1", retry: false, maxInstances: 5,
+}, async (event) => {
+  if (process.env.ENABLE_APPOINTMENTS !== "true") return;
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  // Only newly queued mail. The trigger's own updates (lease, sent, retry) are ignored.
+  if (!after?.nextAt || after.sentAt || (before && before.createdAt === after.createdAt)) return;
+  const { deliverQueuedEmail } = await import("./appointment-email");
+  const { maintenanceEmailEligible } = await import("./appointments");
+  await deliverQueuedEmail(db, event.params.emailId, maintenanceEmailEligible(db));
+});
+
 // Sales tax filing reminders on Telegram, once a day at 9 AM Eastern, for the frequency chosen on the Dashboard.
 export const salesTaxReminders = onSchedule({
   schedule: "0 9 * * *", timeZone: "America/New_York", region: "us-east1", timeoutSeconds: 120, maxInstances: 1, concurrency: 1,
