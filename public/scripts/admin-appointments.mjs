@@ -745,12 +745,13 @@ form.addEventListener("submit", async event => {
     let start;
     try { start = easternStart(payload.start); }
     catch (error) { formStatus.textContent = error.message; return; }
-    // Add-ons and other vehicles go with the main service as the booking's items.
+    // Add-ons and other vehicles go with the main service as the booking's items. With "Choose later",
+    // the added items are the whole booking, such as a single custom service with its own price.
     let items;
     if (extras.size) {
       try {
-        if (!fields.service.value) throw new Error("Choose the main service before adding more.");
-        items = [primaryItem(), ...extras.validate()];
+        items = fields.service.value ? [primaryItem(), ...extras.validate()] : extras.validate();
+        if (!items.length) throw new Error("Add a service, or choose the main service.");
       } catch (error) { formStatus.textContent = error.message; return; }
     }
     const overlapping = !overlapOverride.hidden && lastCheck?.start === start;
