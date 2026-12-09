@@ -6,7 +6,7 @@ import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsTex
 import { servicePicker } from "./service-picker.mjs";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261206";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261209a";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -64,6 +64,7 @@ const messages = {
   checkout_too_close: "Choose a time at least 36 minutes away to accept a deposit.",
   status_changed: "This appointment changed. Refresh the list and try again.",
   invalid_start_time: "Pick a start time from the last 24 hours that isn't in the future.",
+  pause_limit: "This job has hit the limit on timer pauses.",
   scope_acceptance_required: "Record the agreed scope changes and confirm customer approval for the price increase.",
   invalid_payment: "Enter a payment amount and select its method.",
   invalid_tip: "A tip has to be a positive amount, and a gift card can only cover the balance.",
