@@ -109,6 +109,10 @@ type Appointment = {
   startedAt?: number;
   startTimeEditedAt?: number;
   startTimeEditedBy?: string;
+  // Breaks taken during the job; the last one has no end while the timer is paused.
+  pauses?: JobPause[];
+  // Time actually worked (start to finish minus breaks), saved when the job is completed.
+  workedMs?: number;
   calendarDueAt?: number | null;
   calendarSyncedAt?: number;
   calendarFailure?: boolean;
@@ -303,6 +307,18 @@ function customerDetails(appointment: Appointment) {
   };
 }
 
+type JobPause = { from: number; to: number | null };
+
+// Time on the clock between the job start and `until`, minus the parts of breaks that fall inside it.
+export function jobWorkedMs(startedAt: number, pauses: JobPause[] = [], until: number) {
+  const breaks = pauses.reduce((total, pause) => {
+    const from = Math.max(pause.from, startedAt);
+    const to = Math.min(pause.to ?? until, until);
+    return total + Math.max(0, to - from);
+  }, 0);
+  return Math.max(0, until - startedAt - breaks);
+}
+
 function adminDetails(id: string, appointment: Appointment) {
   const { name, email, phone, clientId, leadId, createdAt } = appointment;
   return { ...customerDetails(appointment), id, name, email, phone, clientId, leadId, createdAt,
@@ -313,7 +329,7 @@ function adminDetails(id: string, appointment: Appointment) {
     maintenanceEnrolled: !!appointment.maintenanceEnrolledAt,
     maintenanceInviteQueued: !!appointment.maintenanceInviteAfterPayment && !!appointment.maintenanceInvite,
     paymentReview: appointment.paymentReview ?? null,
-    startedAt: appointment.startedAt ?? null, invoiceLines: appointment.invoiceLines ?? [],
+    startedAt: appointment.startedAt ?? null, pauses: appointment.pauses ?? [], workedMs: appointment.workedMs ?? null, invoiceLines: appointment.invoiceLines ?? [],
     receiptEmails: appointment.receiptEmails ?? [],
     customerNotes: appointment.customerNotes ?? "",
   };
@@ -741,6 +757,19 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
       tx.update(ref, update);
       return adminDetails(id, { ...appointment, ...update });
     }
+    if (action === "pause-job" || action === "resume-job") {
+      // Pause the job clock for a break and resume it later; paused time doesn't count as worked.
+      if (appointment.status !== "in_progress") throw new AppointmentError(409, "status_changed");
+      const pauses = appointment.pauses ?? [];
+      const open = pauses.length > 0 && pauses[pauses.length - 1].to === null;
+      // Repeating the same tap (a double tap or a retry) is harmless.
+      if ((action === "pause-job") === open) return adminDetails(id, appointment);
+      if (action === "pause-job" && pauses.length >= 200) throw new AppointmentError(409, "pause_limit");
+      const update = { pauses: action === "pause-job" ? [...pauses, { from: now, to: null }]
+        : pauses.map((pause, index) => index === pauses.length - 1 ? { from: pause.from, to: Math.max(now, pause.from) } : pause) };
+      tx.update(ref, update);
+      return adminDetails(id, { ...appointment, ...update });
+    }
     if (action === "start-job" || action === "save-job" || action === "finish-job") {
       if (!["confirmed", "in_progress"].includes(appointment.status)) throw new AppointmentError(409, "status_changed");
       // A request without notes (an older screen, or a script) keeps the notes already saved.
@@ -775,8 +804,11 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
         // Transactions read before they write, so find the customer's client record first.
         const clientRecord = await findClientForJob(db, tx, appointment.clientId, appointment.email, appointment.phone);
         const job = clientJob(id, { ...appointment, finalCents: final, taxCents: taxFields.taxCents });
+        // Finishing while paused ends the break at the moment the job was completed.
+        const pauses = (appointment.pauses ?? []).map(pause => pause.to === null ? { from: pause.from, to: Math.max(now, pause.from) } : pause);
+        const timing = appointment.startedAt ? { pauses, workedMs: jobWorkedMs(appointment.startedAt, pauses, now) } : {};
         const clientId = saveJobToClient(db, tx, clientRecord, job, uid, now);
-        const update = { ...work, ...calendarUpdate(now), status: "completed" as const, finalCents: final, ...taxFields, invoiceLines, completedAt: now, completedBy: uid,
+        const update = { ...work, ...calendarUpdate(now), status: "completed" as const, finalCents: final, ...taxFields, invoiceLines, completedAt: now, completedBy: uid, ...timing,
           maintenanceInviteAfterPayment: body.maintenanceInviteAfterPayment === true && !!appointment.email && maintenanceService(appointment.service),
           clientId, clientBookingSyncedAt: now,
         };
@@ -2165,7 +2197,7 @@ export async function handleAppointments(db: Firestore, auth: Auth, req: Request
         result = { csv: ["appointment,transaction,utc_time,kind,method,status,operator,reference,amount_cents,tax_cents,tip_cents", ...rows].join("\r\n") };
       } else if (action === "email-receipt") {
         result = await emailReceipt(db, uid, identifier(body.id)!, body);
-      } else if (["update-contact", "cancel", "issue-link", "revoke-link", "approve", "no-show", "start-job", "set-start-time", "save-job", "save-notes", "finish-job", "record-payment", "reverse-payment", "clear-check", "return-check", "reschedule", "reject-reschedule", "offer-alternate", "maintenance-invite", "update-services"].includes(action)) {
+      } else if (["update-contact", "cancel", "issue-link", "revoke-link", "approve", "no-show", "start-job", "set-start-time", "pause-job", "resume-job", "save-job", "save-notes", "finish-job", "record-payment", "reverse-payment", "clear-check", "return-check", "reschedule", "reject-reschedule", "offer-alternate", "maintenance-invite", "update-services"].includes(action)) {
         result = await changeAppointment(db, uid, identifier(body.id)!, action, body);
       } else throw new AppointmentError(404, "not_found");
     }

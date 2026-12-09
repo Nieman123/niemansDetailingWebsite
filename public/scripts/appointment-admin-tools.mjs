@@ -328,6 +328,17 @@ const elapsed = ms => {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} hr ${String(minutes % 60).padStart(2, "0")} min`;
 };
 
+// Breaks don't count: time from the job start until `now`, minus the paused stretches (same math as the server).
+const pausedNow = record => record.pauses?.at(-1)?.to === null;
+const workedMs = (record, now = Date.now()) => {
+  const until = pausedNow(record) ? Math.max(record.pauses.at(-1).from, record.startedAt) : now;
+  const breaks = (record.pauses ?? []).reduce((total, pause) =>
+    total + Math.max(0, Math.min(pause.to ?? until, until) - Math.max(pause.from, record.startedAt)), 0);
+  return Math.max(0, until - record.startedAt - breaks);
+};
+const breakMs = (record, now = Date.now()) => (record.pauses ?? []).reduce((total, pause) =>
+  total + Math.max(0, (pause.to ?? now) - Math.max(pause.from, record.startedAt)), 0);
+
 // The on-site job screen for confirmed and in-progress appointments: big targets, autosaving notes,
 // one-tap photos, and a closeout builder that adds up line items instead of free-typed text.
 // Closeout starts with one line per booked service. When the estimate was set by hand, the difference is its own line.
@@ -376,7 +387,11 @@ function startTimeEditor(record, request, run, message, tick) {
   const cancel = Object.assign(elm("button", "Cancel", "btn secondary"), { type: "button" });
   editor.append(input, save, cancel);
   wrap.append(summary, editor);
-  const show = () => { label.textContent = `Started ${startClock.format(record.startedAt)}`; };
+  const show = () => {
+    const breaks = breakMs(record);
+    label.textContent = `Started ${startClock.format(record.startedAt)}` + (breaks >= 60_000 ? ` · ${elapsed(breaks)} on break` : "");
+  };
+  wrap.show = show;
   show();
   const close = () => { editor.hidden = true; summary.hidden = false; change.focus(); };
   change.onclick = () => {
@@ -411,14 +426,29 @@ export function jobScreen(record, request, refresh, report) {
 
   const hero = elm("div", "", "job-hero");
   const clock = elm("p", "", "job-clock");
+  const timed = started && record.startedAt;
+  // Pause the clock for a break (or between sessions on an all-day job); paused time isn't counted.
+  const pause = Object.assign(elm("button", "", "job-pause"), { type: "button" });
+  let startEditor;
   const tick = () => {
-    clock.textContent = started && record.startedAt ? `On the clock · ${elapsed(Date.now() - record.startedAt)}` : `Scheduled · ${appointmentTime(record)}`;
+    const paused = timed && pausedNow(record);
+    clock.textContent = !timed ? `Scheduled · ${appointmentTime(record)}`
+      : paused ? `Paused · ${elapsed(workedMs(record))} worked` : `On the clock · ${elapsed(workedMs(record))}`;
+    hero.classList.toggle("job-hero--paused", !!paused);
+    pause.textContent = paused ? "Resume timer" : "Pause timer";
+    pause.setAttribute("aria-pressed", String(!!paused));
+    startEditor?.show();
   };
-  tick();
-  if (started && record.startedAt) {
-    const timer = setInterval(() => { if (!clock.isConnected) clearInterval(timer); else tick(); }, 30000);
-  }
-  hero.append(clock, elm("p", [record.vehicle, record.service].filter(Boolean).join(" · "), "job-vehicle"));
+  if (timed) {
+    const timer = setInterval(() => { if (!clock.isConnected) clearInterval(timer); else tick(); }, 15000);
+    // A phone waking up or switching back to this tab shows the right time straight away.
+    const wake = () => { if (!clock.isConnected) document.removeEventListener("visibilitychange", wake); else if (!document.hidden) tick(); };
+    document.addEventListener("visibilitychange", wake);
+    const row = elm("div", "", "job-clock-row");
+    row.append(clock, pause);
+    hero.append(row);
+  } else hero.append(clock);
+  hero.append(elm("p", [record.vehicle, record.service].filter(Boolean).join(" · "), "job-vehicle"));
   // The customer's "Customize your detail" picks, where Nieman can't miss them on site.
   const picks = detailOptionPicks(record);
   if (picks) {
@@ -457,7 +487,18 @@ export function jobScreen(record, request, refresh, report) {
     finally { busy = button.disabled = false; }
   };
 
-  if (started && record.startedAt) hero.insertBefore(startTimeEditor(record, request, run, message, tick), clock.nextSibling);
+  tick();
+  if (timed) {
+    startEditor = startTimeEditor(record, request, run, message, tick);
+    hero.insertBefore(startEditor, clock.parentElement.nextSibling);
+    pause.onclick = () => run(pause, async () => {
+      const resuming = pausedNow(record);
+      const result = await request(resuming ? "resume-job" : "pause-job", { id: record.id });
+      record.pauses = result.pauses ?? [];
+      tick();
+      message.textContent = resuming ? "Timer resumed." : `Timer paused at ${startClock.format(Date.now())}. Tap Resume when you're back on it.`;
+    });
+  }
 
   // Notes autosave while you type, and survive moving between views.
   const pending = pendingNotes.get(record.id);

@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.jobWorkedMs = jobWorkedMs;
 exports.handleReceiptDownload = handleReceiptDownload;
 exports.depositWaived = depositWaived;
 exports.applyStripeSession = applyStripeSession;
@@ -239,6 +240,15 @@ function customerDetails(appointment) {
             (appointment.status === "confirmed" && !depositLock(appointment, Date.now()))),
     };
 }
+// Time on the clock between the job start and `until`, minus the parts of breaks that fall inside it.
+function jobWorkedMs(startedAt, pauses = [], until) {
+    const breaks = pauses.reduce((total, pause) => {
+        const from = Math.max(pause.from, startedAt);
+        const to = Math.min(pause.to ?? until, until);
+        return total + Math.max(0, to - from);
+    }, 0);
+    return Math.max(0, until - startedAt - breaks);
+}
 function adminDetails(id, appointment) {
     const { name, email, phone, clientId, leadId, createdAt } = appointment;
     return { ...customerDetails(appointment), id, name, email, phone, clientId, leadId, createdAt,
@@ -249,7 +259,7 @@ function adminDetails(id, appointment) {
         maintenanceEnrolled: !!appointment.maintenanceEnrolledAt,
         maintenanceInviteQueued: !!appointment.maintenanceInviteAfterPayment && !!appointment.maintenanceInvite,
         paymentReview: appointment.paymentReview ?? null,
-        startedAt: appointment.startedAt ?? null, invoiceLines: appointment.invoiceLines ?? [],
+        startedAt: appointment.startedAt ?? null, pauses: appointment.pauses ?? [], workedMs: appointment.workedMs ?? null, invoiceLines: appointment.invoiceLines ?? [],
         receiptEmails: appointment.receiptEmails ?? [],
         customerNotes: appointment.customerNotes ?? "",
     };
@@ -716,6 +726,22 @@ async function changeAppointment(db, uid, id, action, body) {
             tx.update(ref, update);
             return adminDetails(id, { ...appointment, ...update });
         }
+        if (action === "pause-job" || action === "resume-job") {
+            // Pause the job clock for a break and resume it later; paused time doesn't count as worked.
+            if (appointment.status !== "in_progress")
+                throw new AppointmentError(409, "status_changed");
+            const pauses = appointment.pauses ?? [];
+            const open = pauses.length > 0 && pauses[pauses.length - 1].to === null;
+            // Repeating the same tap (a double tap or a retry) is harmless.
+            if ((action === "pause-job") === open)
+                return adminDetails(id, appointment);
+            if (action === "pause-job" && pauses.length >= 200)
+                throw new AppointmentError(409, "pause_limit");
+            const update = { pauses: action === "pause-job" ? [...pauses, { from: now, to: null }]
+                    : pauses.map((pause, index) => index === pauses.length - 1 ? { from: pause.from, to: Math.max(now, pause.from) } : pause) };
+            tx.update(ref, update);
+            return adminDetails(id, { ...appointment, ...update });
+        }
         if (action === "start-job" || action === "save-job" || action === "finish-job") {
             if (!["confirmed", "in_progress"].includes(appointment.status))
                 throw new AppointmentError(409, "status_changed");
@@ -753,8 +779,11 @@ async function changeAppointment(db, uid, id, action, body) {
                 // Transactions read before they write, so find the customer's client record first.
                 const clientRecord = await (0, appointment_clients_1.findClientForJob)(db, tx, appointment.clientId, appointment.email, appointment.phone);
                 const job = clientJob(id, { ...appointment, finalCents: final, taxCents: taxFields.taxCents });
+                // Finishing while paused ends the break at the moment the job was completed.
+                const pauses = (appointment.pauses ?? []).map(pause => pause.to === null ? { from: pause.from, to: Math.max(now, pause.from) } : pause);
+                const timing = appointment.startedAt ? { pauses, workedMs: jobWorkedMs(appointment.startedAt, pauses, now) } : {};
                 const clientId = (0, appointment_clients_1.saveJobToClient)(db, tx, clientRecord, job, uid, now);
-                const update = { ...work, ...calendarUpdate(now), status: "completed", finalCents: final, ...taxFields, invoiceLines, completedAt: now, completedBy: uid,
+                const update = { ...work, ...calendarUpdate(now), status: "completed", finalCents: final, ...taxFields, invoiceLines, completedAt: now, completedBy: uid, ...timing,
                     maintenanceInviteAfterPayment: body.maintenanceInviteAfterPayment === true && !!appointment.email && maintenanceService(appointment.service),
                     clientId, clientBookingSyncedAt: now, };
                 const completed = { ...appointment, ...update };
@@ -2298,7 +2327,7 @@ async function handleAppointments(db, auth, req, res, action) {
             else if (action === "email-receipt") {
                 result = await emailReceipt(db, uid, identifier(body.id), body);
             }
-            else if (["update-contact", "cancel", "issue-link", "revoke-link", "approve", "no-show", "start-job", "set-start-time", "save-job", "save-notes", "finish-job", "record-payment", "reverse-payment", "clear-check", "return-check", "reschedule", "reject-reschedule", "offer-alternate", "maintenance-invite", "update-services"].includes(action)) {
+            else if (["update-contact", "cancel", "issue-link", "revoke-link", "approve", "no-show", "start-job", "set-start-time", "pause-job", "resume-job", "save-job", "save-notes", "finish-job", "record-payment", "reverse-payment", "clear-check", "return-check", "reschedule", "reject-reschedule", "offer-alternate", "maintenance-invite", "update-services"].includes(action)) {
                 result = await changeAppointment(db, uid, identifier(body.id), action, body);
             }
             else

@@ -689,9 +689,24 @@ try {
   const moved = await asOwner('set-start-time', { id: ownerMulti.result.id, startedAt: arrived });
   assert.equal(moved.result.startedAt, arrived, JSON.stringify(moved));
   assert.equal(moved.result.status, 'in_progress');
+  // Pause and resume: breaks are stored, repeats are harmless, and finishing while paused closes the break.
+  assert.equal((await post('pause-job', { id: ownerMulti.result.id }, stranger.idToken)).status, 403);
+  const paused = await asOwner('pause-job', { id: ownerMulti.result.id });
+  assert.equal(paused.result.pauses.length, 1, JSON.stringify(paused));
+  assert.equal(paused.result.pauses[0].to, null);
+  assert.equal((await asOwner('pause-job', { id: ownerMulti.result.id })).result.pauses.length, 1);
+  const resumed = await asOwner('resume-job', { id: ownerMulti.result.id });
+  assert(resumed.result.pauses[0].to >= resumed.result.pauses[0].from, JSON.stringify(resumed));
+  assert.equal((await asOwner('resume-job', { id: ownerMulti.result.id })).result.pauses.length, 1);
+  const pausedAgain = await asOwner('pause-job', { id: ownerMulti.result.id });
+  assert.equal(pausedAgain.result.pauses.length, 2);
+  assert.equal((await asOwner('set-start-time', { id: ownerMulti.result.id, startedAt: arrived })).result.pauses.length, 2);
   const multiDone = await asOwner('finish-job', { id: ownerMulti.result.id, finalCents: 54_000, taxRateBasisPoints: taxNow.enabled ? taxNow.rateBasisPoints : 0 });
   assert.deepEqual(multiDone.result.invoiceLines.map(line => line.cents), [30_000, 10_000, 14_000], JSON.stringify(multiDone));
   assert.equal(multiDone.result.invoiceLines[2].description, 'Monthly Mini (Second truck)');
+  assert(multiDone.result.pauses.every(pause => pause.to !== null), JSON.stringify(multiDone.result.pauses));
+  assert(multiDone.result.workedMs >= 22 * 60_000 - 5_000 && multiDone.result.workedMs <= 23 * 60_000, String(multiDone.result.workedMs));
+  assert.equal((await asOwner('pause-job', { id: ownerMulti.result.id })).error, 'status_changed');
   assert.equal((await asOwner('update-services', { id: ownerMulti.result.id, items: added.result.items })).error, 'status_changed');
   console.log('PASS: Add-ons and extra vehicles on public and owner bookings, adding to an existing booking, and itemized closeout.');
   console.log('PASS: Month availability, email-required booking with notes, retry, hold protection and owner contact updates.');

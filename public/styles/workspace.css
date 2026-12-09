@@ -347,6 +347,11 @@
 .job-screen { display: grid; gap: 14px; }
 .job-hero { padding: 18px; border: 1px solid var(--nd-line-strong); border-radius: 18px; background: var(--nd-surface); }
 .job-clock { margin: 0; color: var(--nd-gold); font-family: var(--nd-font-display); font-size: 22px; font-weight: 700; }
+.job-clock-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.owner-app .job-pause { min-height: 44px; padding: 0 18px; border: 1px solid var(--nd-gold); border-radius: 999px; background: transparent; color: var(--nd-gold); font: 700 15px var(--nd-font-sans); cursor: pointer; }
+.owner-app .job-pause:disabled { opacity: .6; cursor: default; }
+.job-hero--paused .job-clock { color: var(--nd-text-2); }
+.owner-app .job-hero--paused .job-pause { border-color: var(--nd-gold); background: var(--nd-gold); color: var(--nd-bg); }
 .job-start-time__summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0; color: var(--nd-text-2); font-size: 15px; font-weight: 600; }
 .owner-app .job-start-time__change { min-height: 44px; padding: 0 14px; border: 1px solid var(--nd-line-strong); border-radius: 999px; background: var(--nd-gold-tint); color: var(--nd-gold); font: 700 14px var(--nd-font-sans); cursor: pointer; }
 .job-start-time__editor { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 10px; }
