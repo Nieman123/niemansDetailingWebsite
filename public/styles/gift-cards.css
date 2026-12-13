@@ -186,7 +186,7 @@
 
 @media (max-width: 860px) {
   .gift-hero { grid-template-columns: 1fr; }
-  .gift-preview { order: -1; max-width: 420px; width: 100%; margin-inline: auto; }
+  .gift-preview { max-width: 420px; width: 100%; margin-inline: auto; }
   .gift-lower { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
@@ -195,7 +195,17 @@
   .balance-form { flex-direction: column; }
   .gift-card__names { display: none; }
   .gift-card__code em { display: none; }
+  /* On phones the headline leads (it's what the ad promised), then a smaller card, so the form starts sooner. */
+  .gift-hero { gap: 20px; }
+  .gift-hero h1 { font-size: 34px; margin-bottom: 12px; }
+  .gift-hero .lede { margin-bottom: 14px; }
+  .gift-preview { max-width: 300px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gift-card, .gift-preview:hover .gift-card { transform: none; transition: none; }
 }
+
+/* The sticky phone bar slides away while the order form is on screen (see gift-cards.mjs). */
+.action-bar { transition: transform 0.2s ease; }
+.action-bar--away { transform: translateY(110%); }
+@media (prefers-reduced-motion: reduce) { .action-bar { transition: none; } }

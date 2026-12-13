@@ -257,6 +257,26 @@ if (params.get("checkout") === "complete") {
   buyStatus.textContent = "Payment cancelled. No charge was made.";
 }
 
+// People land here from gift card ads, so the sticky phone bar offers the gift card instead of "Book now",
+// and steps aside while the order form is on screen.
+const barButton = document.querySelector(".action-bar .btn-primary");
+if (barButton) {
+  barButton.href = "#buy";
+  barButton.dataset.track = "Action Bar Gift Card";
+  barButton.lastChild.textContent = "Buy a gift card";
+  barButton.querySelector("use")?.setAttribute("href", "#i-tag");
+  barButton.addEventListener("click", event => {
+    event.preventDefault();
+    byId("buy").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  if ("IntersectionObserver" in window) {
+    const bar = barButton.closest(".action-bar");
+    new IntersectionObserver(([entry]) => { bar.classList.toggle("action-bar--away", entry.isIntersecting); },
+      { rootMargin: "0px 0px -40% 0px" })
+      .observe(byId("gift-form"));
+  }
+}
+
 request("options").then(options => {
   if (options.available) return;
   const notice = byId("sales-notice");
