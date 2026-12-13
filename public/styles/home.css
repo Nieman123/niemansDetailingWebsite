@@ -571,8 +571,8 @@
 /* A swipe gets a quick fade so the photo answers the finger; autoplay keeps the slow one. */
 .fade-gallery { touch-action: pan-y; }
 .fade-gallery.is-swiping .fade-gallery__slide { transition-duration: .35s; }
-/* Each photo sets --focus-y so the crop of its square source stays on the vehicle. */
-.fade-gallery__slide img { width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--focus-y, 50%); transform: scale(1.04); transition: transform 7s ease-out; }
+/* Each photo sets --focus-y (and --focus-x for wide sources) so the crop stays on the vehicle. */
+.fade-gallery__slide img { width: 100%; height: 100%; object-fit: cover; object-position: var(--focus-x, 50%) var(--focus-y, 50%); transform: scale(1.04); transition: transform 7s ease-out; }
 .fade-gallery__slide.is-active img { transform: scale(1); }
 .fade-gallery__slide figcaption {
   position: absolute;
@@ -618,4 +618,8 @@
   .fade-gallery { aspect-ratio: 4 / 3; }
   .fade-gallery__dots { left: 50%; right: auto; transform: translateX(-50%); bottom: 10px; }
   .fade-gallery__slide figcaption { top: 12px; bottom: auto; left: 12px; }
+  /* Narrower dots so all fifteen fit across a phone. */
+  .fade-gallery__dots { gap: 0; padding: 4px; }
+  .fade-gallery__dots button { width: 20px; }
+  .fade-gallery__dots button::before { inset: 10px 6px; }
 }
