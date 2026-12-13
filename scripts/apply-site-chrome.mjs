@@ -17,7 +17,7 @@ const blocks = {
   sprite: partial('sprite'),
   header: partial('header'),
   footer: partial('footer'),
-  scripts: '<script defer src="/scripts/site.js?v=20261120"></script>',
+  scripts: '<script defer src="/scripts/site.js?v=20261213"></script>',
 };
 
 const CONVERT = [
