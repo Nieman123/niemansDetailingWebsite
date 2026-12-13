@@ -189,10 +189,13 @@ async function showOrder(order, attempt = 0) {
   reportGiftCardPurchase(order.id, card.originalCents);
 }
 
-// Report a paid gift card to GA4 once. The thank-you view shows again on every reload of ?checkout=complete,
-// so remember which orders were already reported, and send a transaction_id so Google can de-duplicate too.
+// Report a paid gift card to GA4 and the Meta pixel once. The thank-you view shows again on every reload of
+// ?checkout=complete, so remember which orders were already reported, and send a transaction ID so Google and
+// Meta can de-duplicate too.
 function reportGiftCardPurchase(orderId, cents) {
-  if (typeof window.gtag !== "function") return;
+  const hasGtag = typeof window.gtag === "function";
+  const hasPixel = typeof window.fbq === "function";
+  if (!hasGtag && !hasPixel) return;
   const key = "giftCardConverted:" + orderId;
   try {
     if (localStorage.getItem(key)) return;
@@ -200,8 +203,13 @@ function reportGiftCardPurchase(orderId, cents) {
   } catch {}
   const value = cents / 100;
   const transaction = "gc-" + orderId.slice(0, 12);
-  window.gtag("event", "purchase", { transaction_id: transaction, currency: "USD", value, items: [{ item_name: "Gift card", price: value, quantity: 1 }] });
-  window.gtag("event", "gift_card_purchase", { currency: "USD", value });
+  if (hasGtag) {
+    window.gtag("event", "purchase", { transaction_id: transaction, currency: "USD", value, items: [{ item_name: "Gift card", price: value, quantity: 1 }] });
+    window.gtag("event", "gift_card_purchase", { currency: "USD", value });
+  }
+  if (hasPixel) {
+    window.fbq("track", "Purchase", { value, currency: "USD", content_name: "Gift card", content_type: "product", num_items: 1 }, { eventID: transaction });
+  }
 }
 
 byId("result-another").addEventListener("click", () => {
