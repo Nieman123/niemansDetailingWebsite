@@ -32,9 +32,8 @@ const el = (tag, props = {}, ...children) => {
 const messages = {
   access_denied: "This account isn’t on the admin list for this site.",
   sign_in_required: "Sign in again to continue.",
-  ai_not_configured: "Add your Claude API key in Settings first, then try again.",
-  ai_key_rejected: "Claude didn’t accept that API key. Check it was copied in full.",
-  invalid_ai_key: "That doesn’t look like a Claude API key. It starts with sk-ant-.",
+  ai_not_configured: "Receipt reading is off until the Claude API key is in Secret Manager. See Settings.",
+  ai_key_rejected: "Claude didn’t accept the API key in Secret Manager. Add a new version with a fresh key.",
   ai_busy: "Claude is busy right now. Try again in a minute.",
   ai_unavailable: "Couldn’t reach Claude. Try again in a minute.",
   receipt_unreadable: "Couldn’t read that one. Try a sharper photo with the whole receipt in frame.",
@@ -118,7 +117,7 @@ function fillSelects() {
 function renderSetup() {
   const notice = byId("setup-notice");
   const needs = [];
-  if (!data.ai.configured) needs.push("add your Claude API key so receipts get read");
+  if (!data.ai.configured) needs.push("see how to add your Claude API key so receipts get read");
   if (!data.settings.homeAddress) needs.push("add your home base so job mileage fills itself in");
   notice.hidden = !needs.length;
   notice.replaceChildren(el("strong", { textContent: "Finish setting up" }),
@@ -309,9 +308,8 @@ function renderSettings() {
   byId("rate-hint").textContent = irs ? `IRS rate is ${irs / 10}¢` : "Cents per mile. Check the IRS rate each January";
   settingsForm.elements.rate.value = String(data.rateTenths / 10);
   byId("ai-status").textContent = data.ai.configured
-    ? `Claude is reading your receipts (key ending ${data.ai.hint.replace("…", "")}). Each receipt costs a few cents on your Anthropic account.`
-    : "Paste an API key from console.anthropic.com (Settings, then API keys). It’s stored on the server and never shown again.";
-  byId("remove-ai-key").hidden = !data.ai.configured;
+    ? `On. Claude is reading your receipts with the key ending ${data.ai.hint.replace("…", "")} from Google Secret Manager. Each receipt costs a few cents on your Anthropic account.`
+    : "Off. Add your Claude API key to Google Secret Manager as EXPENSES_ANTHROPIC_CONFIG, with the value {\"apiKey\":\"sk-ant-…\"}. It’s picked up within a minute, no redeploy needed.";
   byId("telegram-status").textContent = !data.telegram.available
     ? "The Telegram bot that sends your booking alerts isn’t set up on this site, so this isn’t available here."
     : data.telegram.connected ? `On. Text a receipt photo, screenshot or PDF to your bot and it’s logged. You can also text “trip Lowe’s Arden” to log a supply run.`
@@ -561,23 +559,6 @@ byId("expense-settings").onsubmit = async event => {
     renderAll();
     status.textContent = "Saved.";
   } catch (error) { status.textContent = explain(error); }
-};
-byId("ai-form").onsubmit = async event => {
-  event.preventDefault();
-  const status = byId("ai-form-status");
-  const apiKey = event.target.elements.apiKey.value.trim();
-  if (!apiKey) return;
-  status.textContent = "Checking the key with Claude…";
-  try {
-    data.ai = await request("save-ai-key", { apiKey });
-    event.target.reset();
-    renderAll();
-    status.textContent = "Saved. Receipts will be read automatically now.";
-  } catch (error) { status.textContent = explain(error); }
-};
-byId("remove-ai-key").onclick = async () => {
-  try { data.ai = await request("remove-ai-key"); renderAll(); byId("ai-form-status").textContent = "Removed."; }
-  catch (error) { byId("ai-form-status").textContent = explain(error); }
 };
 byId("connect-telegram").onclick = async () => {
   const status = byId("telegram-form-status");

@@ -88,7 +88,6 @@ assert.equal((await post('save-settings', { year, homeAddress: '', revision: 'st
 
 // Without a key, reading a receipt says so instead of failing.
 assert.equal((await post('scan', { text: 'Walmart total $5.00' }, token)).error, 'ai_not_configured');
-assert.equal((await post('save-ai-key', { apiKey: 'not-a-key' }, token)).error, 'invalid_ai_key');
 
 // The Telegram webhook ignores anything without the secret.
 const hook = await fetch(`${apiBase}/api/expenses/telegram`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'guess' }, body: '{"update_id":1}' });

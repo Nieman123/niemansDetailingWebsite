@@ -3,24 +3,19 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.aiKeyRef = void 0;
 exports.anthropicKey = anthropicKey;
 exports.readReceipt = readReceipt;
-exports.checkKey = checkKey;
 // Reads a receipt with Claude: a photo of a paper receipt, a screenshot of an Amazon order, a PDF invoice, or
 // pasted text. Returns the store, date, total, tax and each item with a suggested category.
-// The API key is pasted once in the admin app (Expenses > Settings) and kept in a Firestore document that no
-// browser can read (firestore.rules denies everything not listed).
+// The API key lives in Secret Manager as EXPENSES_ANTHROPIC_CONFIG ({"apiKey":"sk-ant-…"}), read the same way as
+// the Stripe and email keys (appointment-secrets.ts), so it never touches Firestore, the browser or the repo.
 const sdk_1 = __importDefault(require("@anthropic-ai/sdk"));
+const appointment_secrets_1 = require("./appointment-secrets");
 const expense_model_1 = require("./expense-model");
 const MODEL = "claude-opus-5-5";
-const aiKeyRef = (db) => db.collection("privateSettings").doc("anthropic");
-exports.aiKeyRef = aiKeyRef;
-async function anthropicKey(db) {
-    if (process.env.FUNCTIONS_EMULATOR === "true" && process.env.ANTHROPIC_API_KEY)
-        return process.env.ANTHROPIC_API_KEY;
-    const key = (await (0, exports.aiKeyRef)(db).get()).get("apiKey");
-    return typeof key === "string" && key.startsWith("sk-ant-") ? key : null;
+async function anthropicKey() {
+    const config = await (0, appointment_secrets_1.integrationConfig)("EXPENSES_ANTHROPIC_CONFIG").catch(() => null);
+    return typeof config?.apiKey === "string" && config.apiKey.startsWith("sk-ant-") ? config.apiKey : null;
 }
 const SCHEMA = {
     type: "object",
@@ -59,8 +54,8 @@ Guidance:
 - An Amazon or other online order screenshot is a receipt. Use the order date and the order total. List each product; ignore "buy again" suggestions and ads.
 - Shipping, fees and discounts are not items; they are reflected in the total.
 - Use confidence "low" when the image is blurry or cut off, the total is unclear, or you had to guess at a business vs personal split. Say what to check in unsure_about.`;
-async function readReceipt(db, input, today) {
-    const apiKey = await anthropicKey(db);
+async function readReceipt(input, today) {
+    const apiKey = await anthropicKey();
     if (!apiKey)
         throw new expense_model_1.ExpenseError(409, "ai_not_configured");
     const client = new sdk_1.default({ apiKey, timeout: 90000, maxRetries: 2 });
@@ -100,18 +95,5 @@ async function readReceipt(db, input, today) {
     }
     catch {
         throw new expense_model_1.ExpenseError(422, "receipt_unreadable");
-    }
-}
-// A quick call that proves a pasted key works before it's saved.
-async function checkKey(apiKey) {
-    const client = new sdk_1.default({ apiKey, timeout: 20000, maxRetries: 1 });
-    try {
-        await client.models.retrieve(MODEL);
-        return true;
-    }
-    catch (error) {
-        if (error instanceof sdk_1.default.AuthenticationError || error instanceof sdk_1.default.PermissionDeniedError)
-            return false;
-        throw new expense_model_1.ExpenseError(502, "ai_unavailable");
     }
 }

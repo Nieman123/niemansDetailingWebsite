@@ -10,7 +10,7 @@ import type { Request } from "firebase-functions/v2/https";
 import type { Response } from "express";
 import { easternDate } from "./appointment-booking";
 import { appointmentJob, invoiceJob } from "./business-report";
-import { aiKeyRef, anthropicKey, checkKey, readReceipt, type ReceiptInput } from "./expense-ai";
+import { anthropicKey, readReceipt, type ReceiptInput } from "./expense-ai";
 import {
   CATEGORIES, CATEGORY_KEYS, ExpenseError, IRS_MILEAGE_RATES, linesFromReading, mileageRate, parseExpenseDraft, parseRecurring,
   recurringDates, text, tripMiles, validDate, yearSummary, type ExpenseRecord, type ExpenseSource, type MileageTrip, type RecurringExpense,
@@ -80,13 +80,13 @@ export async function scanReceipt(db: Firestore, input: ScanInput, source: Expen
     if (!input.bytes.length || input.bytes.length > MAX_FILE) throw new ExpenseError(413, "file_too_large");
     const aiInput: ReceiptInput = type.kind === "pdf" ? { kind: "pdf", base64: input.bytes.toString("base64") }
       : { kind: "image", mediaType: input.contentType as "image/jpeg", base64: input.bytes.toString("base64") };
-    reading = await readReceipt(db, aiInput, today());
+    reading = await readReceipt(aiInput, today());
     if (!reading.is_receipt) return { notReceipt: true };
     const path = `receipts/${today().slice(0, 4)}/${id}.${type.ext}`;
     await getStorage().bucket().file(path).save(input.bytes, { contentType: input.contentType, resumable: false, metadata: { cacheControl: "private, max-age=0" } });
     receipt = { path, contentType: input.contentType };
   } else {
-    reading = await readReceipt(db, { kind: "text", text: input.text }, today());
+    reading = await readReceipt({ kind: "text", text: input.text }, today());
     if (!reading.is_receipt) return { notReceipt: true };
   }
   const parsed = linesFromReading(reading, today());
@@ -164,18 +164,17 @@ async function telegramStatus(db: Firestore) {
 
 async function overview(db: Firestore, year: string) {
   await postRecurring(db).catch(error => logger.error("Recurring expenses not posted", { message: String(error) }));
-  const [settings, records, revenue, recurring, keyDoc, telegram, queued] = await Promise.all([
+  const [settings, records, revenue, recurring, key, telegram, queued] = await Promise.all([
     getExpenseSettings(db), yearRecords(db, year), revenueByMonth(db, year),
-    db.collection("recurringExpenses").limit(200).get(), aiKeyRef(db).get(), telegramStatus(db),
+    db.collection("recurringExpenses").limit(200).get(), anthropicKey(), telegramStatus(db),
     db.collection("mileageQueue").limit(1).get(),
   ]);
   const rateTenths = mileageRate(year, settings.mileageRates);
-  const key = keyDoc.get("apiKey");
   return {
     year, today: today(),
     settings: { homeAddress: settings.homeAddress, autoMileage: settings.autoMileage, mileageRates: settings.mileageRates, revision: settings.revision ?? "" },
     irsRates: IRS_MILEAGE_RATES, rateTenths,
-    ai: { configured: typeof key === "string", hint: typeof key === "string" ? `…${key.slice(-4)}` : "" },
+    ai: { configured: !!key, hint: key ? `…${key.slice(-4)}` : "" },
     telegram, mileagePending: !queued.empty,
     categories: CATEGORY_KEYS.map(key => ({ key, ...CATEGORIES[key] })),
     expenses: records.expenses.map(({ createdBy: _by, ...expense }) => expense),
@@ -260,8 +259,8 @@ async function handleTelegramMessage(db: Firestore, message: TelegramMessage) {
     return reply(expenseReply(result.id, result.expense));
   } catch (error) {
     const code = error instanceof ExpenseError ? error.code : "failed";
-    const text = code === "ai_not_configured" ? `Receipt reading isn't set up yet. Add your Claude API key here: ${origin()}/admin/expenses#settings`
-      : code === "ai_key_rejected" ? `Claude didn't accept the API key. Paste a new one here: ${origin()}/admin/expenses#settings`
+    const text = code === "ai_not_configured" ? `Receipt reading isn't set up yet. The Claude API key needs adding to Secret Manager (EXPENSES_ANTHROPIC_CONFIG).`
+      : code === "ai_key_rejected" ? `Claude didn't accept the API key in Secret Manager (EXPENSES_ANTHROPIC_CONFIG). Add a new version with a fresh key.`
         : code === "receipt_unreadable" ? "I couldn't read that one. Try a sharper photo with the whole receipt in frame."
           : "Something went wrong reading that receipt. Try again in a minute.";
     if (!["ai_not_configured", "receipt_unreadable"].includes(code)) {
@@ -331,15 +330,6 @@ export async function handleExpenses(db: Firestore, auth: Auth, req: Request, re
         await drainMileageQueue(db, 15);
       }
       result = await overview(db, yearOf(body.year));
-    } else if (action === "save-ai-key") {
-      const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
-      if (!/^sk-ant-[\w-]{20,300}$/.test(apiKey)) throw new ExpenseError(400, "invalid_ai_key");
-      if (!await checkKey(apiKey)) throw new ExpenseError(400, "ai_key_rejected");
-      await aiKeyRef(db).set({ apiKey, savedAt: Date.now(), savedBy: uid });
-      result = { configured: true, hint: `…${apiKey.slice(-4)}` };
-    } else if (action === "remove-ai-key") {
-      await aiKeyRef(db).delete();
-      result = { configured: false, hint: "" };
     } else if (action === "connect-telegram") {
       result = await connectTelegram(db);
     } else if (action === "scan") {

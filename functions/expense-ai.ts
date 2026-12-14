@@ -1,18 +1,16 @@
 // Reads a receipt with Claude: a photo of a paper receipt, a screenshot of an Amazon order, a PDF invoice, or
 // pasted text. Returns the store, date, total, tax and each item with a suggested category.
-// The API key is pasted once in the admin app (Expenses > Settings) and kept in a Firestore document that no
-// browser can read (firestore.rules denies everything not listed).
+// The API key lives in Secret Manager as EXPENSES_ANTHROPIC_CONFIG ({"apiKey":"sk-ant-…"}), read the same way as
+// the Stripe and email keys (appointment-secrets.ts), so it never touches Firestore, the browser or the repo.
 import Anthropic from "@anthropic-ai/sdk";
-import type { Firestore } from "firebase-admin/firestore";
+import { integrationConfig } from "./appointment-secrets";
 import { CATEGORIES, CATEGORY_KEYS, ExpenseError, type ReceiptReading } from "./expense-model";
 
 const MODEL = "claude-opus-5-5";
-export const aiKeyRef = (db: Firestore) => db.collection("privateSettings").doc("anthropic");
 
-export async function anthropicKey(db: Firestore): Promise<string | null> {
-  if (process.env.FUNCTIONS_EMULATOR === "true" && process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
-  const key = (await aiKeyRef(db).get()).get("apiKey");
-  return typeof key === "string" && key.startsWith("sk-ant-") ? key : null;
+export async function anthropicKey(): Promise<string | null> {
+  const config = await integrationConfig<{ apiKey?: unknown }>("EXPENSES_ANTHROPIC_CONFIG").catch(() => null);
+  return typeof config?.apiKey === "string" && config.apiKey.startsWith("sk-ant-") ? config.apiKey : null;
 }
 
 const SCHEMA = {
@@ -57,8 +55,8 @@ Guidance:
 export type ReceiptInput = { kind: "image"; mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; base64: string }
   | { kind: "pdf"; base64: string } | { kind: "text"; text: string };
 
-export async function readReceipt(db: Firestore, input: ReceiptInput, today: string): Promise<ReceiptReading> {
-  const apiKey = await anthropicKey(db);
+export async function readReceipt(input: ReceiptInput, today: string): Promise<ReceiptReading> {
+  const apiKey = await anthropicKey();
   if (!apiKey) throw new ExpenseError(409, "ai_not_configured");
   const client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 2 });
   const source: Anthropic.Beta.BetaContentBlockParam = input.kind === "image"
@@ -90,17 +88,5 @@ export async function readReceipt(db: Firestore, input: ReceiptInput, today: str
     return reading;
   } catch {
     throw new ExpenseError(422, "receipt_unreadable");
-  }
-}
-
-// A quick call that proves a pasted key works before it's saved.
-export async function checkKey(apiKey: string) {
-  const client = new Anthropic({ apiKey, timeout: 20_000, maxRetries: 1 });
-  try {
-    await client.models.retrieve(MODEL);
-    return true;
-  } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return false;
-    throw new ExpenseError(502, "ai_unavailable");
   }
 }

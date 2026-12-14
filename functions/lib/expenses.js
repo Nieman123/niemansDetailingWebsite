@@ -105,7 +105,7 @@ async function scanReceipt(db, input, source, by) {
             throw new expense_model_1.ExpenseError(413, "file_too_large");
         const aiInput = type.kind === "pdf" ? { kind: "pdf", base64: input.bytes.toString("base64") }
             : { kind: "image", mediaType: input.contentType, base64: input.bytes.toString("base64") };
-        reading = await (0, expense_ai_1.readReceipt)(db, aiInput, today());
+        reading = await (0, expense_ai_1.readReceipt)(aiInput, today());
         if (!reading.is_receipt)
             return { notReceipt: true };
         const path = `receipts/${today().slice(0, 4)}/${id}.${type.ext}`;
@@ -113,7 +113,7 @@ async function scanReceipt(db, input, source, by) {
         receipt = { path, contentType: input.contentType };
     }
     else {
-        reading = await (0, expense_ai_1.readReceipt)(db, { kind: "text", text: input.text }, today());
+        reading = await (0, expense_ai_1.readReceipt)({ kind: "text", text: input.text }, today());
         if (!reading.is_receipt)
             return { notReceipt: true };
     }
@@ -188,18 +188,17 @@ async function telegramStatus(db) {
 }
 async function overview(db, year) {
     await postRecurring(db).catch(error => firebase_functions_1.logger.error("Recurring expenses not posted", { message: String(error) }));
-    const [settings, records, revenue, recurring, keyDoc, telegram, queued] = await Promise.all([
+    const [settings, records, revenue, recurring, key, telegram, queued] = await Promise.all([
         (0, expense_mileage_1.getExpenseSettings)(db), yearRecords(db, year), revenueByMonth(db, year),
-        db.collection("recurringExpenses").limit(200).get(), (0, expense_ai_1.aiKeyRef)(db).get(), telegramStatus(db),
+        db.collection("recurringExpenses").limit(200).get(), (0, expense_ai_1.anthropicKey)(), telegramStatus(db),
         db.collection("mileageQueue").limit(1).get(),
     ]);
     const rateTenths = (0, expense_model_1.mileageRate)(year, settings.mileageRates);
-    const key = keyDoc.get("apiKey");
     return {
         year, today: today(),
         settings: { homeAddress: settings.homeAddress, autoMileage: settings.autoMileage, mileageRates: settings.mileageRates, revision: settings.revision ?? "" },
         irsRates: expense_model_1.IRS_MILEAGE_RATES, rateTenths,
-        ai: { configured: typeof key === "string", hint: typeof key === "string" ? `…${key.slice(-4)}` : "" },
+        ai: { configured: !!key, hint: key ? `…${key.slice(-4)}` : "" },
         telegram, mileagePending: !queued.empty,
         categories: expense_model_1.CATEGORY_KEYS.map(key => ({ key, ...expense_model_1.CATEGORIES[key] })),
         expenses: records.expenses.map(({ createdBy: _by, ...expense }) => expense),
@@ -283,8 +282,8 @@ async function handleTelegramMessage(db, message) {
     }
     catch (error) {
         const code = error instanceof expense_model_1.ExpenseError ? error.code : "failed";
-        const text = code === "ai_not_configured" ? `Receipt reading isn't set up yet. Add your Claude API key here: ${origin()}/admin/expenses#settings`
-            : code === "ai_key_rejected" ? `Claude didn't accept the API key. Paste a new one here: ${origin()}/admin/expenses#settings`
+        const text = code === "ai_not_configured" ? `Receipt reading isn't set up yet. The Claude API key needs adding to Secret Manager (EXPENSES_ANTHROPIC_CONFIG).`
+            : code === "ai_key_rejected" ? `Claude didn't accept the API key in Secret Manager (EXPENSES_ANTHROPIC_CONFIG). Add a new version with a fresh key.`
                 : code === "receipt_unreadable" ? "I couldn't read that one. Try a sharper photo with the whole receipt in frame."
                     : "Something went wrong reading that receipt. Try again in a minute.";
         if (!["ai_not_configured", "receipt_unreadable"].includes(code)) {
@@ -368,19 +367,6 @@ async function handleExpenses(db, auth, req, res, action) {
                 await (0, expense_mileage_1.drainMileageQueue)(db, 15);
             }
             result = await overview(db, yearOf(body.year));
-        }
-        else if (action === "save-ai-key") {
-            const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
-            if (!/^sk-ant-[\w-]{20,300}$/.test(apiKey))
-                throw new expense_model_1.ExpenseError(400, "invalid_ai_key");
-            if (!await (0, expense_ai_1.checkKey)(apiKey))
-                throw new expense_model_1.ExpenseError(400, "ai_key_rejected");
-            await (0, expense_ai_1.aiKeyRef)(db).set({ apiKey, savedAt: Date.now(), savedBy: uid });
-            result = { configured: true, hint: `…${apiKey.slice(-4)}` };
-        }
-        else if (action === "remove-ai-key") {
-            await (0, expense_ai_1.aiKeyRef)(db).delete();
-            result = { configured: false, hint: "" };
         }
         else if (action === "connect-telegram") {
             result = await connectTelegram(db);
