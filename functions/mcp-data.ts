@@ -24,6 +24,14 @@ export interface BusinessData {
   // Runs the admin form's checks on an appointment Claude wants to add, filling in a saved client's details,
   // without saving anything.
   checkAppointment(input: Row, now: number): Promise<ConnectorAppointmentResult>;
+  // One appointment or client by id, with the same limited fields as the lists.
+  appointment(id: string): Promise<Row | null>;
+  client(id: string): Promise<Row | null>;
+  // An expense already logged with the same date, vendor and total.
+  duplicateExpense(date: string, vendor: string, totalCents: number): Promise<Row | null>;
+  hasHomeAddress(): Promise<boolean>;
+  // What the New invoice form would start from for an appointment or client: bill-to, lines, credits, tax, terms.
+  invoiceStart(input: { appointmentId?: string; clientId?: string }): Promise<Row>;
 }
 
 const APPOINTMENT_FIELDS = [
@@ -68,6 +76,28 @@ export function firestoreBusinessData(db: Firestore): BusinessData {
     async checkAppointment(input, now) {
       const { checkConnectorAppointment } = await import("./appointments");
       return checkConnectorAppointment(db, input, now);
+    },
+    async appointment(id) {
+      const doc = await db.collection("appointments").doc(id).get();
+      if (!doc.exists) return null;
+      return Object.fromEntries([["id", doc.id], ...APPOINTMENT_FIELDS.map(field => [field, doc.get(field)])]);
+    },
+    async client(id) {
+      const doc = await db.collection("clients").doc(id).get();
+      if (!doc.exists) return null;
+      return Object.fromEntries([["id", doc.id], ...CLIENT_FIELDS.map(field => [field, doc.get(field)])]);
+    },
+    async duplicateExpense(date, vendor, totalCents) {
+      const { duplicateExpense } = await import("./expenses");
+      return duplicateExpense(db, date, vendor, totalCents);
+    },
+    async hasHomeAddress() {
+      const { getExpenseSettings } = await import("./expense-mileage");
+      return !!(await getExpenseSettings(db)).homeAddress;
+    },
+    async invoiceStart(input) {
+      const { invoiceContext } = await import("./invoices");
+      return (await invoiceContext(db, input)) as unknown as Row;
     },
     async expenseYear(year) {
       const [{ yearRecords, revenueByMonth }, { getExpenseSettings }, { mileageRate }] = await Promise.all([

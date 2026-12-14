@@ -63,7 +63,17 @@ function checkArgs(schema, input) {
         const value = args[key];
         if (value === undefined)
             continue;
-        if (rule.type === "string") {
+        if (rule.type === "array") {
+            if (!Array.isArray(value) || !value.length || value.length > rule.maxItems)
+                throw new ToolInputError(`${key} must be a list of 1 to ${rule.maxItems} items.`);
+            out[key] = value.map(item => checkArgs(rule.items, item));
+            continue;
+        }
+        if (rule.type === "boolean") {
+            if (typeof value !== "boolean")
+                throw new ToolInputError(`${key} must be true or false.`);
+        }
+        else if (rule.type === "string") {
             if (typeof value !== "string" || value.length > (rule.maxLength ?? 100))
                 throw new ToolInputError(`${key} must be text up to ${rule.maxLength ?? 100} characters.`);
             if (rule.enum && !rule.enum.includes(value))

@@ -18,10 +18,18 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { randomToken, sha256, type AuthStore, type Grant, type PendingRequest } from "./mcp-store";
 
 export const SCOPE = "business.read";
-// Adding appointments is a separate permission. A connection made before it existed has to be approved again
-// (Claude asks when a tool answers 403 insufficient_scope), so a write always rests on the owner's own consent.
-export const CREATE_SCOPE = "appointments.create";
-const ACCEPTED_SCOPES = new Set([SCOPE, CREATE_SCOPE, "offline_access"]);
+// Each kind of change is its own permission, shown on the Connect page. A connection approved before one existed
+// has to be approved again (Claude asks when a tool answers 403 insufficient_scope), so every change rests on the
+// owner's own consent. Each can also be turned off in MCP_CONNECTOR_CONFIG.
+export const WRITE_SCOPES = {
+  "appointments.write": { setting: "allowAppointments", label: "Add appointments and make deposit links" },
+  "expenses.write": { setting: "allowExpenses", label: "Log expenses and mileage" },
+  "clients.write": { setting: "allowClientUpdates", label: "Set client follow-up dates and notes" },
+  "invoices.write": { setting: "allowInvoices", label: "Create invoices (not sent)" },
+} as const;
+export type WriteScope = keyof typeof WRITE_SCOPES;
+const WRITE_SCOPE_NAMES = Object.keys(WRITE_SCOPES) as WriteScope[];
+const ACCEPTED_SCOPES = new Set<string>([SCOPE, ...WRITE_SCOPE_NAMES, "offline_access"]);
 export const ACCESS_TTL_MS = 15 * 60 * 1000;
 export const REFRESH_IDLE_MS = 14 * 24 * 60 * 60 * 1000;
 export const CODE_TTL_MS = 60 * 1000;
@@ -45,8 +53,9 @@ export type ConnectorConfig = {
   // Claude Code signs in through a loopback redirect on the owner's computer. Off unless asked for.
   allowClaudeCode: boolean;
   sessionDays: number;
-  // Lets Claude add appointments (preview first, then save after the owner says yes). On unless set to false.
-  allowCreateAppointments: boolean;
+  // The changes Claude may make (each previewed, then saved after the owner says yes). Each is on unless its
+  // setting (allowAppointments, allowExpenses, allowClientUpdates, allowInvoices) is false.
+  writeScopes: WriteScope[];
 };
 
 // MCP_CONNECTOR_CONFIG in Secret Manager. No secret, or no owner email, means the connector is off.
@@ -60,7 +69,7 @@ export function parseConnectorConfig(raw: unknown): ConnectorConfig | null {
   return {
     ownerEmails, shareContactDetails: value.shareContactDetails === true, allowClaudeCode: value.allowClaudeCode === true,
     sessionDays: Number.isInteger(days) && days >= 1 && days <= 90 ? days : 30,
-    allowCreateAppointments: value.allowCreateAppointments !== false,
+    writeScopes: WRITE_SCOPE_NAMES.filter(scope => value[WRITE_SCOPES[scope].setting] !== false),
   };
 }
 
@@ -91,7 +100,7 @@ export function protectedResourceMetadata(origin: string) {
   return {
     resource: resourceUrl(origin),
     authorization_servers: [origin],
-    scopes_supported: [SCOPE, CREATE_SCOPE],
+    scopes_supported: [SCOPE, ...WRITE_SCOPE_NAMES],
     bearer_methods_supported: ["header"],
     resource_name: "Nieman's Detailing business data",
   };
@@ -109,14 +118,15 @@ export function authorizationServerMetadata(origin: string) {
     token_endpoint_auth_methods_supported: ["none"],
     revocation_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
-    scopes_supported: [SCOPE, CREATE_SCOPE],
+    scopes_supported: [SCOPE, ...WRITE_SCOPE_NAMES],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
   };
 }
 
-// The scopes a new connection asks for: reading, plus adding appointments when the owner has that turned on.
-export const connectionScope = (config: ConnectorConfig | null) => config?.allowCreateAppointments ? `${SCOPE} ${CREATE_SCOPE}` : SCOPE;
+// The scopes a new connection asks for: reading, plus each kind of change the owner has turned on.
+export const connectionScope = (config: ConnectorConfig | null) => [SCOPE, ...(config?.writeScopes ?? [])].join(" ");
+export const grantedWrites = (grant: Pick<Grant, "scope">) => WRITE_SCOPE_NAMES.filter(scope => hasScope(grant, scope));
 export const hasScope = (grant: Pick<Grant, "scope">, scope: string) => grant.scope.split(" ").includes(scope);
 
 export function bearerChallenge(origin: string, error?: string, scope = SCOPE) {
@@ -245,8 +255,8 @@ export function createOAuth(deps: OAuthDeps) {
     if (scopes.some(scope => !ACCEPTED_SCOPES.has(scope))) return fail("invalid_scope", "scope");
     const now = deps.now();
     const id = randomToken("", 24);
-    // Reading is always included. Adding appointments only when Claude asked for it and the owner allows it.
-    const scope = scopes.includes(CREATE_SCOPE) && config.allowCreateAppointments ? `${SCOPE} ${CREATE_SCOPE}` : SCOPE;
+    // Reading is always included. A change only when Claude asked for it and the owner has it turned on.
+    const scope = [SCOPE, ...config.writeScopes.filter(write => scopes.includes(write))].join(" ");
     await store.putRequest(id, {
       clientId, clientHost: clientUrl.hostname, redirectUri, state, codeChallenge, scope, resource: resourceUrl(origin),
       createdAt: now, expiresAt: now + REQUEST_TTL_MS,
@@ -282,7 +292,8 @@ export function createOAuth(deps: OAuthDeps) {
     if (!request || request.expiresAt <= deps.now()) return { status: 410, json: { error: "request_expired" } };
     return { status: 200, json: {
       app: request.clientHost, returnsTo: new URL(request.redirectUri).host, account: owner.email,
-      access: hasScope(request, CREATE_SCOPE) ? "Read, and add appointments" : "Read-only", canAddAppointments: hasScope(request, CREATE_SCOPE), expiresAt: request.expiresAt, sessionDays: config.sessionDays, contactDetails: config.shareContactDetails,
+      access: grantedWrites(request).length ? "Read, and make the changes listed" : "Read-only",
+      changes: grantedWrites(request).map(write => WRITE_SCOPES[write].label), expiresAt: request.expiresAt, sessionDays: config.sessionDays, contactDetails: config.shareContactDetails,
     } };
   }
 
@@ -358,7 +369,7 @@ export function createOAuth(deps: OAuthDeps) {
       await store.putGrant(grantId, grant);
       await store.setCodeGrant(sha256(code), grantId);
       await audit("connected", true, { grantId, email: record.email, clientId: request.clientId, ip });
-      await notify(`Claude connector: Claude was connected to your business data (${hasScope(grant, CREATE_SCOPE) ? "read, and add appointments" : "read-only"}) by ${record.email}. If that wasn't you, remove the connector in Claude and turn it off in Secret Manager.`);
+      await notify(`Claude connector: Claude was connected to your business data (${grantedWrites(grant).length ? `read, plus: ${grantedWrites(grant).map(write => WRITE_SCOPES[write].label.toLowerCase()).join("; ")}` : "read-only"}) by ${record.email}. If that wasn't you, remove the connector in Claude and turn it off in Secret Manager.`);
       return issue(grantId, grant, now);
     }
     if (grantType === "refresh_token") {

@@ -28,7 +28,7 @@ if ! gcloud firestore databases describe --database="$DB" --project "$PROJECT" >
   location="$(gcloud firestore databases describe --database='(default)' --project "$PROJECT" --format='value(locationId)')"
   gcloud firestore databases create --database="$DB" --location="$location" --type=firestore-native --project "$PROJECT"
 fi
-for group in mcpAuthRequests mcpCodes mcpGrants mcpTokens mcpAudit mcpRateLimits mcpAppointmentDrafts; do
+for group in mcpAuthRequests mcpCodes mcpGrants mcpTokens mcpAudit mcpRateLimits mcpSiteRequests; do
   gcloud firestore fields ttls update expireAt --collection-group="$group" --enable-ttl --database="$DB" --project "$PROJECT" --async --quiet >/dev/null || true
 done
 

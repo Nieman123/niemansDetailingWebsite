@@ -36,6 +36,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.jobWorkedMs = jobWorkedMs;
 exports.checkConnectorAppointment = checkConnectorAppointment;
 exports.createConnectorAppointment = createConnectorAppointment;
+exports.connectorOpenTimes = connectorOpenTimes;
+exports.connectorDepositLink = connectorDepositLink;
 exports.handleReceiptDownload = handleReceiptDownload;
 exports.depositWaived = depositWaived;
 exports.applyStripeSession = applyStripeSession;
@@ -514,6 +516,40 @@ async function createConnectorAppointment(db, uid, input, requestId) {
     }
     catch (error) {
         return connectorFailure(error);
+    }
+}
+// Open times for Claude, with the same rules as the owner's booking calendar: business hours, travel buffers,
+// booked jobs and busy time on the owner's Google Calendar. Runs as the site, so the connector never needs the
+// calendar credentials.
+async function connectorOpenTimes(db, from, days, durationMinutes) {
+    try {
+        const first = Date.parse(from + "T12:00:00Z");
+        const dates = Array.from({ length: days }, (_, index) => new Date(first + index * DAY).toISOString().slice(0, 10));
+        const months = [...new Set(dates.map(day => day.slice(0, 7)))];
+        const found = await Promise.all(months.map(month => getAvailability(db, { month, durationMinutes, deposit: "waived" }, true)));
+        const slots = found.flatMap(result => result.slots).filter(start => dates.includes((0, appointment_booking_1.easternDate)(start))).sort((a, b) => a - b);
+        return { ok: true, slots };
+    }
+    catch (error) {
+        return connectorFailure(error);
+    }
+}
+// "Hold time and send deposit link" from the admin app, for a draft appointment, without emailing the customer.
+// The owner gets the link to send himself.
+async function connectorDepositLink(db, uid, id) {
+    try {
+        const appointment = await readAppointment(db, id);
+        if (!appointment)
+            return { ok: false, code: "record_not_found" };
+        if (appointment.status !== "draft")
+            return { ok: false, code: "not_draft" };
+        const { code } = await changeAppointment(db, uid, id, "issue-link", { sendEmail: false });
+        return { ok: true, url: checkoutOrigin() + (0, appointment_short_links_1.shortLinkPath)("appointment", code) };
+    }
+    catch (error) {
+        if (error instanceof AppointmentError)
+            return { ok: false, code: error.code };
+        throw error;
     }
 }
 const RECEIPT_LINK_LIFETIME = 400 * DAY;

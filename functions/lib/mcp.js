@@ -42,7 +42,7 @@ const firebase_functions_1 = require("firebase-functions");
 const mcp_oauth_1 = require("./mcp-oauth");
 const mcp_protocol_1 = require("./mcp-protocol");
 const mcp_tools_1 = require("./mcp-tools");
-const mcp_appointments_1 = require("./mcp-appointments");
+const mcp_changes_1 = require("./mcp-changes");
 const MAX_BODY_BYTES = 64 * 1024;
 const MINUTE = 60 * 1000;
 exports.LIMITS = {
@@ -217,13 +217,17 @@ function createMcpHandler(deps) {
                 }
                 const rpc = req.body;
                 const isToolCall = rpc?.method === "tools/call";
-                const writesOn = auth.config.allowCreateAppointments;
-                const canWrite = writesOn && (0, mcp_oauth_1.hasScope)(auth.grant, mcp_oauth_1.CREATE_SCOPE);
-                // A connection approved before adding appointments existed: Claude asks the owner to approve it again.
-                if (isToolCall && writesOn && !canWrite && mcp_appointments_1.APPOINTMENT_TOOL_NAMES.has(String(rpc?.params?.name ?? ""))) {
-                    await oauth.audit("step_up_required", false, { grantId: auth.grantId, ip });
+                // Changes the site has turned on, and the ones this connection was approved for.
+                const enabled = auth.config.writeScopes;
+                const granted = (0, mcp_oauth_1.grantedWrites)(auth.grant).filter(scope => enabled.includes(scope));
+                const tools = [...mcp_tools_1.TOOLS, ...(0, mcp_changes_1.toolsFor)(enabled)];
+                const wanted = mcp_changes_1.siteTools.find(tool => tool.name === String(rpc?.params?.name ?? ""));
+                const needs = wanted?.name === "confirm_change" ? (granted.length ? null : enabled[0]) : wanted?.scope;
+                // A connection approved before this kind of change existed: Claude asks the owner to approve it again.
+                if (isToolCall && needs && needs !== mcp_oauth_1.SCOPE && enabled.includes(needs) && !granted.includes(needs)) {
+                    await oauth.audit("step_up_required", false, { grantId: auth.grantId, ip, scope: needs });
                     send(res, {
-                        status: 403, json: { error: "insufficient_scope", error_description: "Approve adding appointments in Claude to use this." },
+                        status: 403, json: { error: "insufficient_scope", error_description: "Approve this in Claude to use it." },
                         headers: { "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${(0, mcp_oauth_1.connectionScope)(auth.config)}", resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"` },
                     });
                     return;
@@ -237,10 +241,11 @@ function createMcpHandler(deps) {
                         return;
                     }
                 }
-                const write = canWrite
-                    ? { grantId: auth.grantId, uid: auth.grant.uid, origin, store, sleep: deps.sleep ?? ((ms) => new Promise(resolve => setTimeout(resolve, ms))) }
-                    : undefined;
-                const reply = await (0, mcp_protocol_1.handleRpc)(req.body, String(req.headers["mcp-protocol-version"] ?? ""), { data: deps.data, now, shareContactDetails: auth.config.shareContactDetails, write }, (tool, ok, detail) => oauth.audit("tool_call", ok, { tool, grantId: auth.grantId, ip, ...detail }), writesOn ? [...mcp_tools_1.TOOLS, ...mcp_appointments_1.appointmentTools] : mcp_tools_1.TOOLS);
+                const site = {
+                    grantId: auth.grantId, uid: auth.grant.uid, origin, store, scopes: [mcp_oauth_1.SCOPE, ...granted],
+                    sleep: deps.sleep ?? ((ms) => new Promise(resolve => setTimeout(resolve, ms))),
+                };
+                const reply = await (0, mcp_protocol_1.handleRpc)(req.body, String(req.headers["mcp-protocol-version"] ?? ""), { data: deps.data, now, shareContactDetails: auth.config.shareContactDetails, site }, (tool, ok, detail) => oauth.audit("tool_call", ok, { tool, grantId: auth.grantId, ip, ...detail }), tools);
                 send(res, { status: reply.status, json: reply.body });
                 return;
             }

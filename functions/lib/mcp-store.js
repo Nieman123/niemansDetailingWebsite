@@ -92,7 +92,7 @@ function firestoreAuthStore(db) {
         },
     };
 }
-exports.DRAFTS = "mcpAppointmentDrafts";
+exports.DRAFTS = "mcpSiteRequests";
 // Drafts are kept a week past their expiry so the result can still be looked up, then TTL deletes them.
 const DRAFT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 function queueStep(draft, grantId, now, queue) {

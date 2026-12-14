@@ -27,15 +27,19 @@ export type TokenRecord = {
   kind: "access" | "refresh"; grantId: string; createdAt: number; expiresAt: number;
   usedAt?: number | null;
 };
-// An appointment Claude has previewed for the owner. Claude gets a one-time confirmation code; only its hash is the
-// document ID. Confirming queues it, and the mcpSaveAppointment function (running as the site, not the connector)
-// saves it and writes back the result. The connector itself can't write business data.
+// Work the connector hands to the site. A change Claude previewed for the owner starts "previewed": Claude gets a
+// one-time confirmation code, and only its hash is the document ID. Confirming makes it "queued". A lookup that
+// needs the site's own access (open times, which read the owner's Google Calendar) starts "queued". The
+// mcpSiteRequest function, running as the site rather than the connector, does it and writes back the result.
+// The connector itself can't write business data.
+export type RequestKind = "appointment" | "deposit_link" | "expense" | "trip" | "client_followup" | "invoice" | "open_times";
 export type DraftState = "previewed" | "queued" | "saved" | "failed";
 export type AppointmentDraft = {
+  kind: RequestKind;
   grantId: string; uid: string; input: Record<string, unknown>;
   createdAt: number; expiresAt: number; state: DraftState;
   queuedAt?: number | null; finishedAt?: number | null;
-  result?: { appointmentId: string; status: string } | null; error?: string | null;
+  result?: Record<string, unknown> | null; error?: string | null;
 };
 export type QueueResult = { status: "missing" | "expired" | "wrong_connection" } | { status: "queued" | "already"; draft: AppointmentDraft };
 export type AuditEntry = { at: number; event: string; ok: boolean; detail?: Record<string, unknown> };
@@ -144,7 +148,7 @@ export function firestoreAuthStore(db: Firestore): AuthStore {
   };
 }
 
-export const DRAFTS = "mcpAppointmentDrafts";
+export const DRAFTS = "mcpSiteRequests";
 // Drafts are kept a week past their expiry so the result can still be looked up, then TTL deletes them.
 const DRAFT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 

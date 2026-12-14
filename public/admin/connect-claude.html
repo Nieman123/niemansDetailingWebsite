@@ -27,8 +27,11 @@
         <li>Clients: names, towns, job history<span id="contact-note"></span></li>
         <li>Quote leads, revenue, expenses and mileage</li>
         <li>Gift card totals (never the codes)</li>
-        <li id="write-item" hidden><strong>Add new appointments.</strong> Claude shows you the details first and saves only after you say yes.</li>
       </ul>
+      <section id="changes" class="connect-changes" hidden>
+        <p class="connect-lead">It can also make these changes. Claude shows you the details first and saves only after you say yes:</p>
+        <ul class="connect-list" id="change-list" aria-label="Changes Claude can make"></ul>
+      </section>
       <p class="connect-fine" id="fine-print">Claude can’t change, book, send or delete anything. No street addresses, card numbers or sign-in details are shared.</p>
       <dl class="connect-facts">
         <div><dt>Signed in as</dt><dd id="account"></dd></div>
@@ -43,6 +46,6 @@
     </section>
     <button class="connect-link" type="button" id="sign-out" hidden>Use a different account</button>
   </main>
-  <script type="module" src="/scripts/admin-connect-claude.mjs?v=20261214b"></script>
+  <script type="module" src="/scripts/admin-connect-claude.mjs?v=20261214c"></script>
 </body>
 </html>

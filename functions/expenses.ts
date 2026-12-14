@@ -295,6 +295,54 @@ export async function handleTelegramWebhook(db: Firestore, req: Request, res: Re
 
 // ---------- Owner API ----------
 
+// Saves an expense typed in by hand (the admin form, or Claude after the owner confirms). editing: the id must exist.
+export async function saveExpense(db: Firestore, uid: string, body: Record<string, unknown>, id: string, editing: boolean) {
+  const draft = parseExpenseDraft(body);
+  return db.runTransaction(async tx => {
+    const snapshot = await tx.get(expenseRef(db, id));
+    const previous = snapshot.data() as ExpenseRecord | undefined;
+    if (editing && !previous) throw new ExpenseError(404, "expense_not_found");
+    const now = Date.now();
+    const expense: ExpenseRecord = {
+      ...draft, source: previous?.source ?? "manual", status: "confirmed", receipt: previous?.receipt ?? null, recurringId: previous?.recurringId ?? null,
+      createdAt: previous?.createdAt ?? now, updatedAt: now, createdBy: previous?.createdBy ?? uid,
+    };
+    tx.set(expenseRef(db, id), expense);
+    return { id, ...expense };
+  });
+}
+
+// Adds an errand trip. Without miles, they're worked out from the home address on the Expenses page.
+export async function addErrandTrip(db: Firestore, body: Record<string, unknown>, id: string) {
+  if (!validDate(body.date)) throw new ExpenseError(400, "invalid_date");
+  const destination = text(body.destination, 200);
+  if (!destination) throw new ExpenseError(400, "destination_required");
+  const roundTrip = body.roundTrip !== false;
+  let miles = typeof body.miles === "number" && body.miles > 0 && body.miles < 2000 ? Math.round(body.miles * 10) / 10 : null;
+  if (miles === null) {
+    const settings = await getExpenseSettings(db);
+    if (!settings.homeAddress) throw new ExpenseError(409, "home_required");
+    try {
+      miles = await errandMiles(settings.homeAddress, destination, roundTrip);
+    } catch (error) {
+      throw new ExpenseError(error instanceof RoutingError && error.kind === "routing_off" ? 409 : 422, error instanceof RoutingError && error.kind === "routing_off" ? "routing_off" : "route_not_found");
+    }
+  }
+  const now = Date.now();
+  const trip: MileageTrip = { date: body.date, kind: "errand", purpose: text(body.purpose, 120) || "Supply run", destination, stops: [], miles, roundTrip, status: "ok", createdAt: now, updatedAt: now };
+  // create(): saving the same id twice (a retried save) keeps the first.
+  const existing = (await tripRef(db, id).get()).data() as MileageTrip | undefined;
+  if (existing) return { id, ...existing };
+  await tripRef(db, id).create(trip);
+  return { id, ...trip };
+}
+
+// An expense already logged with the same date, vendor and total, so a second one can be flagged.
+export async function duplicateExpense(db: Firestore, date: string, vendor: string, totalCents: number) {
+  const found = await findDuplicate(db, date, vendor, totalCents, "");
+  return found ? { id: found.id } : null;
+}
+
 export async function handleExpenses(db: Firestore, auth: Auth, req: Request, res: Response, action: string) {
   if (action === "telegram") { await handleTelegramWebhook(db, req, res); return; }
   if (req.method !== "POST") { res.status(405).json({ ok: false, error: "method_not_allowed" }); return; }
@@ -344,20 +392,7 @@ export async function handleExpenses(db: Firestore, auth: Auth, req: Request, re
       if ("notReceipt" in scanned) throw new ExpenseError(422, "not_a_receipt");
       result = { id: scanned.id, ...scanned.expense };
     } else if (action === "save-expense") {
-      const draft = parseExpenseDraft(body);
-      const id = body.id ? identifier(body.id) : newId();
-      result = await db.runTransaction(async tx => {
-        const snapshot = await tx.get(expenseRef(db, id));
-        const previous = snapshot.data() as ExpenseRecord | undefined;
-        if (body.id && !previous) throw new ExpenseError(404, "expense_not_found");
-        const now = Date.now();
-        const expense: ExpenseRecord = {
-          ...draft, source: previous?.source ?? "manual", status: "confirmed", receipt: previous?.receipt ?? null, recurringId: previous?.recurringId ?? null,
-          createdAt: previous?.createdAt ?? now, updatedAt: now, createdBy: previous?.createdBy ?? uid,
-        };
-        tx.set(expenseRef(db, id), expense);
-        return { id, ...expense };
-      });
+      result = await saveExpense(db, uid, body, body.id ? identifier(body.id) : newId(), !!body.id);
     } else if (action === "delete-expense") {
       const id = identifier(body.id);
       const snapshot = await expenseRef(db, id).get();
@@ -401,25 +436,7 @@ export async function handleExpenses(db: Firestore, auth: Auth, req: Request, re
       }
       result = await overview(db, yearOf(body.year));
     } else if (action === "add-trip") {
-      if (!validDate(body.date)) throw new ExpenseError(400, "invalid_date");
-      const destination = text(body.destination, 200);
-      if (!destination) throw new ExpenseError(400, "destination_required");
-      const roundTrip = body.roundTrip !== false;
-      let miles = typeof body.miles === "number" && body.miles > 0 && body.miles < 2000 ? Math.round(body.miles * 10) / 10 : null;
-      if (miles === null) {
-        const settings = await getExpenseSettings(db);
-        if (!settings.homeAddress) throw new ExpenseError(409, "home_required");
-        try {
-          miles = await errandMiles(settings.homeAddress, destination, roundTrip);
-        } catch (error) {
-          throw new ExpenseError(error instanceof RoutingError && error.kind === "routing_off" ? 409 : 422, error instanceof RoutingError && error.kind === "routing_off" ? "routing_off" : "route_not_found");
-        }
-      }
-      const id = newId();
-      const now = Date.now();
-      const trip: MileageTrip = { date: body.date, kind: "errand", purpose: text(body.purpose, 120) || "Supply run", destination, stops: [], miles, roundTrip, status: "ok", createdAt: now, updatedAt: now };
-      await tripRef(db, id).set(trip);
-      result = { id, ...trip };
+      result = await addErrandTrip(db, body, newId());
     } else if (action === "save-trip") {
       const id = identifier(body.id);
       const snapshot = await tripRef(db, id).get();

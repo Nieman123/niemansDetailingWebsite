@@ -578,6 +578,35 @@ export async function createConnectorAppointment(db: Firestore, uid: string, inp
   } catch (error) { return connectorFailure(error); }
 }
 
+// Open times for Claude, with the same rules as the owner's booking calendar: business hours, travel buffers,
+// booked jobs and busy time on the owner's Google Calendar. Runs as the site, so the connector never needs the
+// calendar credentials.
+export async function connectorOpenTimes(db: Firestore, from: string, days: number, durationMinutes: number): Promise<ConnectorAppointmentResult | { ok: true; slots: number[] }> {
+  try {
+    const first = Date.parse(from + "T12:00:00Z");
+    const dates = Array.from({ length: days }, (_, index) => new Date(first + index * DAY).toISOString().slice(0, 10));
+    const months = [...new Set(dates.map(day => day.slice(0, 7)))];
+    const found = await Promise.all(months.map(month => getAvailability(db, { month, durationMinutes, deposit: "waived" }, true)));
+    const slots = found.flatMap(result => result.slots).filter(start => dates.includes(easternDate(start))).sort((a, b) => a - b);
+    return { ok: true, slots };
+  } catch (error) { return connectorFailure(error); }
+}
+
+// "Hold time and send deposit link" from the admin app, for a draft appointment, without emailing the customer.
+// The owner gets the link to send himself.
+export async function connectorDepositLink(db: Firestore, uid: string, id: string): Promise<{ ok: true; url: string } | { ok: false; code: string }> {
+  try {
+    const appointment = await readAppointment(db, id);
+    if (!appointment) return { ok: false, code: "record_not_found" };
+    if (appointment.status !== "draft") return { ok: false, code: "not_draft" };
+    const { code } = await changeAppointment(db, uid, id, "issue-link", { sendEmail: false }) as { code: string };
+    return { ok: true, url: checkoutOrigin() + shortLinkPath("appointment", code) };
+  } catch (error) {
+    if (error instanceof AppointmentError) return { ok: false, code: error.code };
+    throw error;
+  }
+}
+
 const RECEIPT_LINK_LIFETIME = 400 * DAY;
 // A private link that downloads the receipt PDF as it stands when opened. Only its hash is kept.
 function receiptLink(id: string, appointment: Appointment, now = Date.now()) {
