@@ -1,0 +1,20 @@
+/* Consent page for the Claude connector (/admin/connect-claude). */
+.connect-page { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box; background: var(--nd-bg); color: var(--nd-text); font-family: Inter, system-ui, sans-serif; }
+.connect-card { width: 100%; max-width: 460px; background: var(--nd-surface); border: 1px solid var(--nd-line); border-radius: 18px; padding: 28px 24px; box-sizing: border-box; }
+.connect-logo { display: block; height: 40px; width: auto; margin-bottom: 18px; }
+.connect-card h1 { font-family: Archivo, Inter, sans-serif; font-size: 1.6rem; margin: 0 0 8px; }
+.connect-status { color: var(--nd-text-2); margin: 0 0 16px; }
+.connect-status.is-error { color: var(--nd-danger); }
+.connect-lead { font-size: 1.05rem; line-height: 1.5; margin: 0 0 12px; }
+.connect-list { margin: 0 0 12px; padding-left: 1.2em; color: var(--nd-text-2); line-height: 1.6; }
+.connect-fine { color: var(--nd-muted); font-size: 0.92rem; line-height: 1.5; margin: 0 0 16px; }
+.connect-facts { display: grid; gap: 8px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--nd-line); border-radius: 12px; background: var(--nd-bg-raised); }
+.connect-facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.92rem; }
+.connect-facts dt { color: var(--nd-muted); flex: none; white-space: nowrap; }
+.connect-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-weight: 600; }
+.connect-warning { background: var(--nd-gold-tint); border: 1px solid var(--nd-gold-line); border-radius: 12px; padding: 10px 12px; font-size: 0.92rem; line-height: 1.45; margin: 0 0 18px; }
+.connect-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.connect-actions .btn { flex: 1 1 160px; }
+.connect-wide { width: 100%; }
+.connect-link { margin-top: 18px; background: none; border: 0; padding: 0; color: var(--nd-purple-text); font: inherit; text-decoration: underline; cursor: pointer; }
+.connect-page [hidden] { display: none !important; }

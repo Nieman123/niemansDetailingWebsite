@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.api = exports.notifyLeadAddonUpdate = exports.notifyAppointmentBooked = exports.mileageForFinishedJobs = exports.expenseMaintenance = exports.invoiceReminders = exports.salesTaxReminders = exports.sendQueuedEmail = exports.appointmentMaintenance = void 0;
+exports.api = exports.notifyLeadAddonUpdate = exports.notifyAppointmentBooked = exports.mcp = exports.mileageForFinishedJobs = exports.expenseMaintenance = exports.invoiceReminders = exports.salesTaxReminders = exports.sendQueuedEmail = exports.appointmentMaintenance = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const firestore_1 = require("firebase-functions/v2/firestore");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
@@ -128,6 +128,15 @@ exports.mileageForFinishedJobs = (0, firestore_1.onDocumentWritten)({
     await batch.commit();
     const { drainMileageQueue } = await Promise.resolve().then(() => __importStar(require("./expense-mileage")));
     await drainMileageQueue(db, 5);
+});
+// The Claude connector: a read-only MCP server with its own OAuth sign-in, reached through Hosting at /mcp.
+// It runs as its own service account (mcp-connector@), which can read business data but write only to the
+// separate "mcp-auth" database. Deployed only when ENABLE_MCP_CONNECTOR is on; see docs/claude-connector.md.
+exports.mcp = (0, https_1.onRequest)({
+    region: "us-east1", timeoutSeconds: 30, memory: "256MiB", maxInstances: 2, concurrency: 20, serviceAccount: "mcp-connector@",
+}, async (req, res) => {
+    const { handleMcp } = await Promise.resolve().then(() => __importStar(require("./mcp")));
+    await handleMcp(req, res);
 });
 const COATING_LABELS = {
     single_step: "Single-step correction + coating", two_step: "Two-step correction + coating", recommend: "Help me choose",

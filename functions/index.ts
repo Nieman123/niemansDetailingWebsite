@@ -94,6 +94,16 @@ export const mileageForFinishedJobs = onDocumentWritten({
   await drainMileageQueue(db, 5);
 });
 
+// The Claude connector: a read-only MCP server with its own OAuth sign-in, reached through Hosting at /mcp.
+// It runs as its own service account (mcp-connector@), which can read business data but write only to the
+// separate "mcp-auth" database. Deployed only when ENABLE_MCP_CONNECTOR is on; see docs/claude-connector.md.
+export const mcp = onRequest({
+  region: "us-east1", timeoutSeconds: 30, memory: "256MiB", maxInstances: 2, concurrency: 20, serviceAccount: "mcp-connector@",
+}, async (req, res) => {
+  const { handleMcp } = await import("./mcp");
+  await handleMcp(req, res);
+});
+
 type Vehicle = "sedan" | "suv_truck" | "van_3row";
 type Service = "quick" | "full" | "interior_only" | "other" | "ceramic";
 type CoatingPackage = "single_step" | "two_step" | "recommend";

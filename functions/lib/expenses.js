@@ -35,6 +35,8 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.scanReceipt = scanReceipt;
 exports.postRecurring = postRecurring;
+exports.revenueByMonth = revenueByMonth;
+exports.yearRecords = yearRecords;
 exports.handleTelegramWebhook = handleTelegramWebhook;
 exports.handleExpenses = handleExpenses;
 // Owner-only expenses and mileage API at /api/expenses/<action>, plus the Telegram webhook that turns a receipt

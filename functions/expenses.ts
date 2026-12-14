@@ -132,7 +132,7 @@ export async function postRecurring(db: Firestore, now = Date.now()) {
 
 // ---------- Year overview ----------
 
-async function revenueByMonth(db: Firestore, year: string) {
+export async function revenueByMonth(db: Firestore, year: string) {
   const since = Date.parse(`${year}-01-01T00:00:00Z`) - 86_400_000;
   const until = Date.parse(`${Number(year) + 1}-01-01T00:00:00Z`) + 86_400_000;
   const [appointments, invoices] = await Promise.all([
@@ -146,7 +146,7 @@ async function revenueByMonth(db: Firestore, year: string) {
   return months;
 }
 
-async function yearRecords(db: Firestore, year: string) {
+export async function yearRecords(db: Firestore, year: string) {
   const [expenses, trips] = await Promise.all([
     db.collection("expenses").where("date", ">=", `${year}-01-01`).where("date", "<=", `${year}-12-31`).orderBy("date", "desc").limit(3000).get(),
     db.collection("mileageTrips").where("date", ">=", `${year}-01-01`).where("date", "<=", `${year}-12-31`).orderBy("date", "desc").limit(1500).get(),
