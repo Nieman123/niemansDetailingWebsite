@@ -2,6 +2,7 @@
 // Everything runs in memory with fake Firebase pieces. Run: node scripts/test-mcp-connector.mjs (after building functions)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -15,6 +16,21 @@ const ORIGIN = 'https://niemansdetailing.com';
 const CLIENT_ID = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
 const OWNER = 'owner@example.com';
+
+// ---------- Hosting config ----------
+// Hosting refuses a whole deploy if any header rule has no headers.
+const hosting = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8')).hosting;
+assert.ok(hosting.headers.every(rule => Array.isArray(rule.headers) && rule.headers.length), 'every Hosting header rule sets a header');
+// The connector's routes are added only when it's turned on (scripts/prepare-staging.mjs), never before the function exists.
+assert.ok(!JSON.stringify(hosting).includes('"mcp"'), 'firebase.json itself never routes to the mcp function');
+const { addConnectorRewrites, CONNECTOR_ROUTES } = await import('./mcp-hosting.mjs');
+const withConnector = addConnectorRewrites(structuredClone(hosting));
+for (const source of CONNECTOR_ROUTES) {
+  const index = withConnector.rewrites.findIndex(rule => rule.source === source);
+  assert.equal(withConnector.rewrites[index]?.function?.functionId, 'mcp', `${source} goes to the mcp function`);
+  assert.ok(index < withConnector.rewrites.findIndex(rule => rule.source === '**'), `${source} comes before the catch-all`);
+}
+assert.deepEqual(withConnector.headers, hosting.headers, 'turning the connector on leaves headers alone');
 
 // ---------- Config ----------
 assert.equal(parseConnectorConfig(null), null, 'no secret means the connector is off');

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { load } from 'cheerio';
 import { firebaseConfig as production } from '../public/scripts/firebase-config.mjs';
 import { parseTestimonials, testimonialsHtml } from '../public/scripts/site-copy.mjs';
+import { addConnectorRewrites } from './mcp-hosting.mjs';
 
 // Builds the appointments bundle: the first-party booking page, /book redirects, site-copy publishing
 // hooks and appointmentsPreview. `node scripts/prepare-staging.mjs` targets staging (its own Firebase
@@ -167,6 +168,7 @@ const firebase = JSON.parse(readFileSync('firebase.json', 'utf8'));
 firebase.hosting.public = publicDir;
 firebase.hosting.redirects.unshift(...['/book', '/book.html'].map(source => ({ source, destination: '/schedule', type: 301 })));
 delete firebase.hosting.predeploy;
+if (process.env.ENABLE_MCP_CONNECTOR === 'true') addConnectorRewrites(firebase.hosting);
 if (!isProduction) {
   for (const entry of firebase.hosting.headers) {
     if (['**/*.css', '**/*.js', '**/*.html'].includes(entry.source)) {
