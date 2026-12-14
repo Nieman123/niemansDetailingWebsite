@@ -141,7 +141,10 @@ exports.mcp = (0, https_1.onRequest)({
 // Does the work the Claude connector hands to the site: a change the owner confirmed in Claude, or a lookup that
 // needs the site's own access (open times read the owner's Google Calendar). The connector only writes a request
 // to the mcp-auth database; this runs as the site, checks the connection again and uses the admin app's own code.
-exports.mcpSiteRequest = (0, firestore_1.onDocumentWritten)({
+// Left out where the connector is off (staging writes ENABLE_MCP_CONNECTOR=false): the Firebase CLI checks every
+// Firestore trigger's database during a deploy, even ones filtered out by --only, so a project without the mcp-auth
+// database could not deploy anything while this trigger exists.
+exports.mcpSiteRequest = process.env.ENABLE_MCP_CONNECTOR === "false" ? undefined : (0, firestore_1.onDocumentWritten)({
     document: "mcpSiteRequests/{requestId}", database: "mcp-auth", region: "us-east1", retry: false, maxInstances: 3, timeoutSeconds: 60,
 }, async (event) => {
     if (event.data?.after.get("state") !== "queued" || event.data?.before.get("state") === "queued")

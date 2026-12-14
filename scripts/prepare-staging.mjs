@@ -193,6 +193,8 @@ const functionsEnv = [
   'TELEGRAM_CHAT_ID=disabled',
   'ENABLE_APPOINTMENTS=true',
   `APPOINTMENT_INTEGRATIONS_PROJECT=${projectId}`,
+  // Without the connector, functions/index.ts leaves out its mcp-auth trigger so deploys don't need that database.
+  `ENABLE_MCP_CONNECTOR=${process.env.ENABLE_MCP_CONNECTOR === 'true'}`,
 ].join('\n');
 writeFileSync(`functions/.env.${projectId}`, `${functionsEnv}\n`, { flag: 'wx' });
 console.log(`Prepared staging assets for ${origin}`);
