@@ -35,7 +35,7 @@ export interface BusinessData {
 }
 
 const APPOINTMENT_FIELDS = [
-  "status", "start", "end", "service", "vehicle", "items", "name", "address", "customerNotes", "estimateCents", "finalCents", "taxCents",
+  "status", "start", "end", "service", "vehicle", "items", "name", "address", "dropOff", "customerNotes", "estimateCents", "finalCents", "taxCents",
   "paidDeposit", "payments", "completedAt", "clientId", "workedMs", "depositCents", "bookingChannel", "rescheduleRequest",
 ];
 const CLIENT_FIELDS = ["full_name", "city", "state", "status", "last_service_date", "next_followup_date", "repeat_interval_months", "bookings", "tags", "followup_note", "source"];

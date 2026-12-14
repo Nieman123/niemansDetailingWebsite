@@ -91,7 +91,9 @@ function render() {
   badge.textContent = statusLabels[appointment.status] || "";
   badge.dataset.status = appointment.status;
   badge.hidden = !badge.textContent;
-  byId("appointment-address").textContent = address || "Nieman will text you to confirm the address.";
+  byId("appointment-address").textContent = appointment.dropOff
+    ? (address ? `Drop-off at Nieman’s: ${address}` : "Drop-off at Nieman’s. He’ll text you the address.")
+    : address || "Nieman will text you to confirm the address.";
   byId("save-link-hint").hidden = appointment.hasEmail;
   byId("appointment-vehicle").textContent = vehicle;
   byId("vehicle-label").hidden = byId("appointment-vehicle").hidden = !vehicle;

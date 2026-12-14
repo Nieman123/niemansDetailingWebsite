@@ -512,6 +512,18 @@ try {
   const patch = {id:booked.result.id,...expected,address:'Test service address',vehicle:'Sedan',expected};
   assert.equal((await asOwner('update-contact',patch)).result.address,patch.address);
   assert.equal((await asOwner('update-contact',patch)).error,'status_changed');
+  // Marking it a drop-off keeps the customer's address and adds the home base as where to bring the car.
+  await db.collection('expenseSettings').doc('main').set({ homeAddress: '9 Home Rd, Arden, NC 28704' }, { merge: true });
+  const contactNow = { ...expected, address: patch.address, vehicle: 'Sedan' };
+  const dropOff = await asOwner('update-contact', { id: booked.result.id, ...contactNow, dropOff: true, expected: { ...contactNow, dropOff: false } });
+  assert.deepEqual([dropOff.result.address, dropOff.result.dropOff, dropOff.result.dropOffAddress], [patch.address, true, '9 Home Rd, Arden, NC 28704']);
+  const dropped = (await db.collection('appointments').doc(booked.result.id).get()).data();
+  assert.deepEqual([dropped.address, dropped.dropOff, dropped.dropOffAddress], [patch.address, true, '9 Home Rd, Arden, NC 28704']);
+  assert.equal((await asOwner('update-contact', { id: booked.result.id, ...contactNow, dropOff: true, expected: { ...contactNow, dropOff: false } })).error, 'status_changed');
+  const mobile = await asOwner('update-contact', { id: booked.result.id, ...contactNow, dropOff: false, expected: { ...contactNow, dropOff: true } });
+  assert.deepEqual([mobile.result.address, mobile.result.dropOff, mobile.result.dropOffAddress], [patch.address, false, '']);
+  assert.equal((await db.collection('appointments').doc(booked.result.id).get()).get('dropOffAddress'), undefined);
+  await db.collection('expenseSettings').doc('main').delete();
   const detail = await asOwner('owner-detail', { id: booked.result.id });
   assert.equal(detail.result.address, patch.address);
   assert.equal(detail.result.customerNotes, 'Gate code 1234. Park by the garage.');

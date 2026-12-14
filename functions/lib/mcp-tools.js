@@ -115,6 +115,7 @@ function appointmentView(appointment) {
         status: text(appointment.status, 30),
         customer: text(appointment.name, 120),
         town: town(appointment.address) || null,
+        ...(appointment.dropOff === true ? { dropOff: true } : {}),
         service: text(appointment.service, 200),
         services: items.length > 1 ? items : undefined,
         vehicle: text(appointment.vehicle, 200),

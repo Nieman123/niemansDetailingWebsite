@@ -56,6 +56,11 @@ const mirror = calendarSync.eventDetails('abc', { start: 0, end: 1, service: 'Th
 assert.equal(mirror.location, '1 Main St, Asheville');
 assert.equal(mirror.summary, 'The Works · Dana');
 assert(mirror.description.includes('Due at service: $300') && mirror.description.includes('Phone: 828-555-0142') && mirror.description.includes('/admin/appointments?appointment=abc'));
+// A drop-off happens at home base: the event says so, sits there, and has no directions to the customer.
+const dropOffMirror = calendarSync.eventDetails('abc', { start: 0, end: 1, service: 'The Works', status: 'confirmed', name: 'Dana', address: '1 Main St, Asheville', dropOff: true, dropOffAddress: '9 Home Rd, Arden, NC' }, '');
+assert.equal(dropOffMirror.location, '9 Home Rd, Arden, NC');
+assert.equal(dropOffMirror.summary, 'Drop-off: The Works · Dana');
+assert(dropOffMirror.description.includes('Where: Drop-off at home base') && dropOffMirror.description.includes('Customer address: 1 Main St') && !dropOffMirror.description.includes('Directions'));
 // Per-day hours override the default open time and validate their own ranges.
 const weekend = { ...settings, days: [1, 6], hours: { '6': { open: '11:00', close: '17:00' } } };
 assert(booking.parseBookingSettings(weekend).hours['6']);

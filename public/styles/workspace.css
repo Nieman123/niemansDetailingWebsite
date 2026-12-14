@@ -428,3 +428,16 @@
 .job-option--upgrade { border-color: var(--nd-line-strong); background: var(--nd-surface-2); }
 .job-options__empty { margin: 0; color: var(--nd-warning); font-size: 14px; font-weight: 600; }
 .job-option > * { white-space: nowrap; }
+
+/* Mobile or drop-off, in Customer details, and the drop-off tag on the job screen. */
+.owner-app .service-place { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 4px; padding: 0; border: 0; border-radius: 0; }
+.service-place legend { margin-bottom: 6px; padding: 0; color: var(--nd-text-2); font-size: 14px; font-weight: 600; }
+.service-place__option { position: relative; display: grid; gap: 2px; min-height: 64px; padding: 10px 12px 10px 40px; border: 1.5px solid var(--nd-line-strong); border-radius: 14px; background: var(--nd-bg); cursor: pointer; }
+.owner-app .service-place__option input { position: absolute; top: 14px; left: 12px; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; }
+.service-place__option strong { color: var(--nd-text); font-size: 16px; }
+.service-place__option small { color: var(--nd-muted); font-size: 13px; }
+.service-place__option:has(input:checked) { border-color: var(--nd-gold); background: var(--nd-gold-tint); }
+.service-place__option:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--nd-gold-tint); }
+.service-place__note { grid-column: 1 / -1; margin: 2px 0 0; font-size: 14px; }
+.service-place__note[hidden] { display: none; }
+.job-dropoff { display: inline-flex; margin: 8px 0 0; padding: 4px 12px; border: 1px solid var(--nd-gold); border-radius: 999px; color: var(--nd-gold); font-size: 14px; font-weight: 700; }

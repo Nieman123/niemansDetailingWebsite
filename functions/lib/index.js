@@ -109,7 +109,7 @@ exports.expenseMaintenance = (0, scheduler_1.onSchedule)({
     const routed = await drainMileageQueue(db, 60);
     firebase_functions_1.logger.info("Expense maintenance finished", { posted, routed });
 });
-// When a job is finished (or a finished job moves or changes address), that day's mileage is worked out again.
+// When a job is finished (or a finished job moves, changes address or becomes a drop-off), that day's mileage is worked out again.
 exports.mileageForFinishedJobs = (0, firestore_1.onDocumentWritten)({
     document: "appointments/{appointmentId}", region: "us-east1", retry: false, maxInstances: 3,
 }, async (event) => {
@@ -118,7 +118,7 @@ exports.mileageForFinishedJobs = (0, firestore_1.onDocumentWritten)({
     const counts = (data) => data?.status === "completed" && typeof data.start === "number";
     if (!counts(before) && !counts(after))
         return;
-    if (counts(before) && counts(after) && before.start === after.start && before.address === after.address && before.name === after.name)
+    if (counts(before) && counts(after) && before.start === after.start && before.address === after.address && !!before.dropOff === !!after.dropOff && before.name === after.name)
         return;
     const { easternDate } = await Promise.resolve().then(() => __importStar(require("./appointment-booking")));
     const days = new Set([before, after].filter(counts).map(data => easternDate(data.start)));

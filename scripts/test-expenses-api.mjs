@@ -102,6 +102,14 @@ for (let attempt = 0; attempt < 40 && !jobTrip?.exists; attempt++) { await wait(
 assert(jobTrip.exists, 'the finished job made a trip');
 assert.equal(jobTrip.get('status'), 'needs_home');
 assert.equal(jobTrip.get('purpose'), 'Customer job: Pat');
+// A drop-off that day adds no stop: the customer brought the car.
+await db.collection('appointments').doc(`expense-test-${randomUUID()}`).set({ status: 'completed', start: jobStart + 7_200_000, end: jobStart + 10_800_000, completedAt: jobStart + 10_800_000,
+  address: '5 Elm St, Asheville, NC 28801', dropOff: true, dropOffAddress: '9 Home Rd, Arden, NC', name: 'Sam Dropoff', finalCents: 20000, service: 'Interior' });
+const firstRun = jobTrip.get('updatedAt');
+for (let attempt = 0; attempt < 40 && jobTrip.get('updatedAt') === firstRun; attempt++) { await wait(500); jobTrip = await db.collection('mileageTrips').doc(`jobs-${year}-02-10`).get(); }
+assert.notEqual(jobTrip.get('updatedAt'), firstRun, 'the drop-off day was worked out again');
+assert.equal(jobTrip.get('stops').length, 1, 'drop-offs are not driven to');
+assert.equal(jobTrip.get('purpose'), 'Customer job: Pat');
 overview = await post('overview', { year }, token);
 assert.equal(overview.result.summary.revenueCents >= 25000, true, 'revenue comes from finished jobs');
 
