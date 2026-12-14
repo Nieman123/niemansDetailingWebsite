@@ -99,16 +99,114 @@
         "name": "Barnardsville, NC"
       }
     ],
-    "serviceType": "Oxidized and yellowed headlight restoration"
+    "serviceType": "Oxidized and yellowed headlight restoration",
+    "@id": "https://niemansdetailing.com/services/headlight-restoration#service",
+    "url": "https://niemansdetailing.com/services/headlight-restoration",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Sedan or coupe",
+        "price": 75,
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "SUV or truck",
+        "price": 85,
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Van or 3-row SUV",
+        "price": 95,
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": "https://niemansdetailing.com/services/headlight-restoration#breadcrumbs",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://niemansdetailing.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://niemansdetailing.com/#services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Headlight Restoration",
+        "item": "https://niemansdetailing.com/services/headlight-restoration"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://niemansdetailing.com/services/headlight-restoration#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much does headlight restoration cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "$75 for a sedan or coupe, $85 for an SUV or truck, and $95 for a van or 3-row SUV."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do headlights turn yellow and cloudy?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Headlight lenses are plastic with a factory UV coating. Sun exposure wears that coating away over time, and the exposed plastic oxidizes, which shows up as yellowing and haze."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How long does it last?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "With our ceramic UV protection, results typically last 1 to 2 years depending on sun exposure."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can you fix cracked lenses?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No, we restore surface oxidation and haze. Internal cracks or moisture leaks usually require replacement."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is restoration cheaper than new headlights?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Usually, yes. Restoring the lenses you have costs far less than replacing the headlight assemblies, as long as the lenses are not cracked or leaking."
+        }
+      }
+    ]
   }
   </script>
 <!-- site:head -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261206s2">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
 </head>
 
 <body class="nd has-action-bar">
@@ -215,18 +313,16 @@
             <li><strong>Protection:</strong> We apply a UV-resistant ceramic coating to prevent future fading.</li>
           </ol>
         </section>
-
-        <section class="service-section" aria-labelledby="headlight-faq">
-          <h2 id="headlight-faq">Common Questions</h2>
-          <div style="color: var(--text);">
-            <p><strong>How long does it last?</strong><br>
-              With our ceramic UV protection, results typically last 1-2 years depending on sun exposure.</p>
-            <p style="margin-top: 12px;"><strong>Can you fix cracked lenses?</strong><br>
-              No, we restore surface oxidation and haze. Internal cracks or moisture leaks usually require replacement.
-            </p>
-          </div>
-        </section>
       </div>
+
+      <section class="service-block service-faq" aria-labelledby="headlight-restoration-faq">
+        <h2 id="headlight-restoration-faq">Headlight restoration: common questions</h2>
+        <details><summary><h3>How much does headlight restoration cost?</h3></summary><p>$75 for a sedan or coupe, $85 for an SUV or truck, and $95 for a van or 3-row SUV.</p></details>
+        <details><summary><h3>Why do headlights turn yellow and cloudy?</h3></summary><p>Headlight lenses are plastic with a factory UV coating. Sun exposure wears that coating away over time, and the exposed plastic oxidizes, which shows up as yellowing and haze.</p></details>
+        <details><summary><h3>How long does it last?</h3></summary><p>With our ceramic UV protection, results typically last 1 to 2 years depending on sun exposure.</p></details>
+        <details><summary><h3>Can you fix cracked lenses?</h3></summary><p>No, we restore surface oxidation and haze. Internal cracks or moisture leaks usually require replacement.</p></details>
+        <details><summary><h3>Is restoration cheaper than new headlights?</h3></summary><p>Usually, yes. Restoring the lenses you have costs far less than replacing the headlight assemblies, as long as the lenses are not cracked or leaking.</p></details>
+      </section>
 
       <div class="service-actions">
         <a class="btn btn-primary" href="/schedule">Book This Service</a>
@@ -270,7 +366,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -280,7 +376,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -291,7 +387,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

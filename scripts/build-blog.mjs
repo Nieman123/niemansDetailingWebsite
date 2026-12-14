@@ -167,6 +167,21 @@ function renderInline(value) {
     return restoreTokens(rendered);
 }
 
+export const BLOG_AUTHOR = {
+    "@type": "Person",
+    "@id": "https://niemansdetailing.com/#nieman",
+    name: "Nieman",
+    jobTitle: "Owner and detailer",
+    url: "https://niemansdetailing.com/#about",
+    image: "https://niemansdetailing.com/images/profile/nieman-800.webp",
+    worksFor: { "@type": "AutoDetailing", "@id": "https://niemansdetailing.com/#business", name: "Nieman's Detailing" },
+};
+
+export function postPageTitle(title) {
+    const branded = `${title} | Nieman's Detailing`;
+    return branded.length <= 60 ? branded : title;
+}
+
 export function renderRichText(content) {
     const lines = String(content || "").replace(/\r\n?/g, "\n").split("\n");
     const blocks = [];
@@ -206,7 +221,8 @@ export function renderRichText(content) {
 
         const headingMatch = trimmed.match(/^(#{1,6})\s+(.*)$/);
         if (headingMatch) {
-            const level = headingMatch[1].length;
+            // Posts already have the page title as their H1, so content headings start at H2.
+            const level = Math.max(2, headingMatch[1].length);
             blocks.push(`<h${level}>${renderInline(headingMatch[2])}</h${level}>`);
             idx += 1;
             continue;
@@ -512,12 +528,14 @@ function generatePostPages(posts) {
         $('script[src="/scripts/blog-post.js"]').remove();
 
         // 2. Set Meta Data
-        $('title').text(`${title} | Nieman's Detailing Blog`);
+        // Keep the title tag near 60 characters so search results don't cut it off.
+        const pageTitle = postPageTitle(title);
+        $('title').text(pageTitle);
         $('meta[name="description"]').attr('content', excerpt);
         $('meta[name="twitter:description"]').attr('content', excerpt);
         $('meta[property="og:description"]').attr('content', excerpt);
-        $('meta[property="og:title"]').attr('content', `${title} | Nieman's Detailing Blog`);
-        $('meta[name="twitter:title"]').attr('content', `${title} | Nieman's Detailing Blog`);
+        $('meta[property="og:title"]').attr('content', pageTitle);
+        $('meta[name="twitter:title"]').attr('content', pageTitle);
         $('meta[property="og:url"]').attr('content', canonicalUrl);
         $('#canonical-link').attr('href', canonicalUrl);
 
@@ -561,7 +579,7 @@ function generatePostPages(posts) {
             description: excerpt,
             datePublished: publishedDate ? publishedDate.toISOString() : undefined,
             dateModified: modifiedDate ? modifiedDate.toISOString() : undefined,
-            author: { "@type": "Organization", name: "Nieman's Detailing" },
+            author: BLOG_AUTHOR,
             publisher: {
                 "@type": "Organization",
                 name: "Nieman's Detailing",

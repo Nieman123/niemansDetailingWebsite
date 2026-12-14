@@ -99,16 +99,102 @@
         "name": "Barnardsville, NC"
       }
     ],
-    "serviceType": "Interior odor removal with chlorine dioxide treatment"
+    "serviceType": "Interior odor removal with chlorine dioxide treatment",
+    "@id": "https://niemansdetailing.com/services/odor-removal#service",
+    "url": "https://niemansdetailing.com/services/odor-removal",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Overnight Odor Refresh add-on",
+        "price": 40,
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": "https://niemansdetailing.com/services/odor-removal#breadcrumbs",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://niemansdetailing.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://niemansdetailing.com/#services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Odor Removal",
+        "item": "https://niemansdetailing.com/services/odor-removal"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://niemansdetailing.com/services/odor-removal#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much is it?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The Overnight Odor Refresh is a $40 add-on to any interior detail. Pick it when you book online. Read more in our guide to chlorine dioxide odor removal."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does chlorine dioxide remove odors?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Chlorine dioxide is a gas that breaks down odor molecules instead of covering them with fragrance. It reaches the air, fabrics, and vents in a closed car overnight."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I drive the car during the treatment?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Leave the car closed with nobody inside overnight, then air it out before you drive. A light clean smell can linger briefly and fades with fresh air."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do you need to come back to pick anything up?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The next day you open the doors to air the car out and throw the cup in the trash. There is nothing to return and no second visit."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is the smell guaranteed to be gone?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "If the source is fully accessible and removed, yes. Deep liquid saturation, such as leaked milk or gas, may require carpet replacement."
+        }
+      }
+    ]
   }
   </script>
 <!-- site:head -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261206s2">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
 </head>
 
 <body class="nd has-action-bar">
@@ -216,23 +302,16 @@
               trash. There is nothing to return and no second visit.</li>
           </ol>
         </section>
-
-        <section class="service-section" aria-labelledby="odor-faq">
-          <h2 id="odor-faq">Common Questions</h2>
-          <div style="color: var(--text);">
-            <p><strong>Can I drive the car during the treatment?</strong><br>
-              No. Leave the car closed with nobody inside overnight, then air it out before you drive. A light
-              clean smell can linger briefly and fades with fresh air.</p>
-            <p style="margin-top: 12px;"><strong>How much is it?</strong><br>
-              The Overnight Odor Refresh is a $40 add-on to any interior detail. Pick it when you
-              <a href="/schedule">book online</a>. Read more in our
-              <a href="/blog/chlorine-dioxide-car-odor-removal">guide to chlorine dioxide odor removal</a>.</p>
-            <p style="margin-top: 12px;"><strong>Is the smell guaranteed to be gone?</strong><br>
-              If the source is fully accessible and removed, yes. Deep liquid saturation (e.g., leaked milk/gas) may
-              require carpet replacement.</p>
-          </div>
-        </section>
       </div>
+
+      <section class="service-block service-faq" aria-labelledby="odor-removal-faq">
+        <h2 id="odor-removal-faq">Odor removal: common questions</h2>
+        <details><summary><h3>How much is it?</h3></summary><p>The Overnight Odor Refresh is a $40 add-on to any interior detail. Pick it when you <a href="/schedule">book online</a>. Read more in our <a href="/blog/chlorine-dioxide-car-odor-removal">guide to chlorine dioxide odor removal</a>.</p></details>
+        <details><summary><h3>How does chlorine dioxide remove odors?</h3></summary><p>Chlorine dioxide is a gas that breaks down odor molecules instead of covering them with fragrance. It reaches the air, fabrics, and vents in a closed car overnight.</p></details>
+        <details><summary><h3>Can I drive the car during the treatment?</h3></summary><p>No. Leave the car closed with nobody inside overnight, then air it out before you drive. A light clean smell can linger briefly and fades with fresh air.</p></details>
+        <details><summary><h3>Do you need to come back to pick anything up?</h3></summary><p>No. The next day you open the doors to air the car out and throw the cup in the trash. There is nothing to return and no second visit.</p></details>
+        <details><summary><h3>Is the smell guaranteed to be gone?</h3></summary><p>If the source is fully accessible and removed, yes. Deep liquid saturation, such as leaked milk or gas, may require carpet replacement.</p></details>
+      </section>
 
       <div class="service-actions">
         <a class="btn btn-primary" href="/schedule">Book This Service</a>
@@ -276,7 +355,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -286,7 +365,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -297,7 +376,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

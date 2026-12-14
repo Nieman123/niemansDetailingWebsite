@@ -99,16 +99,94 @@
         "name": "Barnardsville, NC"
       }
     ],
-    "serviceType": "Exterior plastic trim restoration"
+    "serviceType": "Exterior plastic trim restoration",
+    "@id": "https://niemansdetailing.com/services/trim-restoration#service",
+    "url": "https://niemansdetailing.com/services/trim-restoration",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Typical price",
+        "price": 120,
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": "https://niemansdetailing.com/services/trim-restoration#breadcrumbs",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://niemansdetailing.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://niemansdetailing.com/#services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Trim Restoration",
+        "item": "https://niemansdetailing.com/services/trim-restoration"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://niemansdetailing.com/services/trim-restoration#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much does trim restoration cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A typical trim restoration is $120. Vehicles with a lot of exterior plastic may be quoted higher."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is this just a dressing?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Unlike silicone dressings that wash off, this is a restoration product that bonds to the plastic."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How long does it last?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Typically 1 to 2 years depending on sun exposure and maintenance."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does black trim fade to gray?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Sun and weather break down the oils and pigment at the surface of unpainted plastic, which leaves it chalky and gray. Restoration brings back the dark finish and adds UV protection."
+        }
+      }
+    ]
   }
   </script>
 <!-- site:head -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261206s2">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
 </head>
 
 <body class="nd has-action-bar">
@@ -213,17 +291,15 @@
             <li><strong>Cure Time:</strong> We allow the product to set for maximum durability.</li>
           </ol>
         </section>
-
-        <section class="service-section" aria-labelledby="trim-faq">
-          <h2 id="trim-faq">Common Questions</h2>
-          <div style="color: var(--text);">
-            <p><strong>Is this just a dressing?</strong><br>
-              No, unlike silicone dressings that wash off, this is a restoration product that bonds to the plastic.</p>
-            <p style="margin-top: 12px;"><strong>How long does it last?</strong><br>
-              Typically 1-2 years depending on sun exposure and maintenance.</p>
-          </div>
-        </section>
       </div>
+
+      <section class="service-block service-faq" aria-labelledby="trim-restoration-faq">
+        <h2 id="trim-restoration-faq">Trim restoration: common questions</h2>
+        <details><summary><h3>How much does trim restoration cost?</h3></summary><p>A typical trim restoration is $120. Vehicles with a lot of exterior plastic may be quoted higher.</p></details>
+        <details><summary><h3>Is this just a dressing?</h3></summary><p>No. Unlike silicone dressings that wash off, this is a restoration product that bonds to the plastic.</p></details>
+        <details><summary><h3>How long does it last?</h3></summary><p>Typically 1 to 2 years depending on sun exposure and maintenance.</p></details>
+        <details><summary><h3>Why does black trim fade to gray?</h3></summary><p>Sun and weather break down the oils and pigment at the surface of unpainted plastic, which leaves it chalky and gray. Restoration brings back the dark finish and adds UV protection.</p></details>
+      </section>
 
       <div class="service-actions">
         <a class="btn btn-primary" href="/schedule">Book This Service</a>
@@ -267,7 +343,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -277,7 +353,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -288,7 +364,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

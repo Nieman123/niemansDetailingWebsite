@@ -92,8 +92,11 @@ function updateStructuredData(post, canonicalUrl) {
     datePublished: publishedDate ? publishedDate.toISOString() : undefined,
     dateModified: modifiedDate ? modifiedDate.toISOString() : undefined,
     author: {
-      "@type": "Organization",
-      name: "Nieman's Detailing",
+      "@type": "Person",
+      "@id": "https://niemansdetailing.com/#nieman",
+      name: "Nieman",
+      jobTitle: "Owner and detailer",
+      url: "https://niemansdetailing.com/#about",
     },
     publisher: {
       "@type": "Organization",
@@ -145,12 +148,13 @@ function renderPost(slug, post) {
     }
   }
 
-  document.title = `${title} | Nieman's Detailing Blog`;
+  const pageTitle = `${title} | Nieman's Detailing`.length <= 60 ? `${title} | Nieman's Detailing` : title;
+  document.title = pageTitle;
   setMeta("description", excerpt);
   setMeta("twitter:description", excerpt);
   setMeta("og:description", excerpt, true);
-  setMeta("og:title", `${title} | Nieman's Detailing Blog`, true);
-  setMeta("twitter:title", `${title} | Nieman's Detailing Blog`);
+  setMeta("og:title", pageTitle, true);
+  setMeta("twitter:title", pageTitle);
   setMeta("og:url", canonicalUrl, true);
   if (coverImage) {
     setMeta("og:image", coverImage, true);

@@ -45,9 +45,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/blog.css?v=20261206u">
+  <link rel="stylesheet" href="/styles/blog.css?v=20261214seo">
 </head>
 <body class="nd has-action-bar blog-page">
   <!-- site:sprite -->
@@ -116,6 +116,7 @@
         <h1 id="post-title">Loading...</h1>
         <p id="post-excerpt" class="excerpt"></p>
         <div class="meta">
+          <span class="byline">By <a href="/#about" rel="author">Nieman</a></span>
           <time id="post-date"></time>
           <span id="post-reading-time"></span>
         </div>
@@ -124,6 +125,14 @@
           <img id="post-cover" src="" alt="">
         </figure>
         <div id="post-content" class="content"></div>
+        <aside class="author-box" aria-label="About the author">
+          <img src="/images/profile/nieman-512.webp" alt="Nieman, owner of Nieman's Detailing" width="72" height="72" loading="lazy">
+          <div>
+            <p class="author-box__name">Written by Nieman</p>
+            <p>Owner and detailer at Nieman's Detailing in Asheville, NC. I've been detailing since 2015, starting with friends and family who noticed how clean I kept my own car. Today I detail every car myself, by hand, at my customers' homes and workplaces.</p>
+            <p><a href="/schedule">Book a detail</a> · <a href="/faq">Detailing FAQ</a></p>
+          </div>
+        </aside>
         <section id="related-section" class="related" hidden="">
           <h2>More from the blog</h2>
           <ul id="related-posts"></ul>
@@ -152,7 +161,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -162,7 +171,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -173,7 +182,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

@@ -104,17 +104,93 @@
     "offers": [
       {
         "@type": "Offer",
-        "name": "Monthly Mini - Sedan",
-        "price": "100",
-        "priceCurrency": "USD",
-        "eligibleCustomerType": "Vehicles with a full detail in the last 60 days"
+        "name": "Sedan",
+        "price": 100,
+        "priceCurrency": "USD"
       },
       {
         "@type": "Offer",
-        "name": "Monthly Mini - SUV, truck, or van",
-        "price": "140",
-        "priceCurrency": "USD",
-        "eligibleCustomerType": "Vehicles with a full detail in the last 60 days"
+        "name": "SUV, truck, or van",
+        "price": 140,
+        "priceCurrency": "USD"
+      }
+    ],
+    "@id": "https://niemansdetailing.com/services/monthly-mini#service",
+    "url": "https://niemansdetailing.com/services/monthly-mini"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": "https://niemansdetailing.com/services/monthly-mini#breadcrumbs",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://niemansdetailing.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://niemansdetailing.com/#services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Monthly Mini",
+        "item": "https://niemansdetailing.com/services/monthly-mini"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://niemansdetailing.com/services/monthly-mini#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much is the Monthly Mini?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "$100 for a sedan and $140 for an SUV, truck, or van, each month."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How long does each visit take?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "About 60 to 75 minutes."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What's included?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "An exterior hand wash, wheel and tire cleaning, glass cleaning, a light interior vacuum and wipe-down, and an SiO2 spray sealant refresh."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I book this as a first-time client?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Monthly Mini is only for vehicles that had a full detail with us within the last 60 days. Book a full detail first, and you can switch to Monthly Mini from there."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What if it has been more than 60 days?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Then the car needs a full detail to reset it before Monthly Mini pricing applies. The same goes if the vehicle has gotten very dirty between visits."
+        }
       }
     ]
   }
@@ -123,9 +199,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261206s2">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
 </head>
 
 <body class="nd has-action-bar">
@@ -235,19 +311,16 @@
             <li><strong>Top-Up Protection:</strong> Boost existing wax/coating with a spray detailer.</li>
           </ol>
         </section>
-
-        <section class="service-section" aria-labelledby="mini-faq">
-          <h2 id="mini-faq">Common Questions</h2>
-          <div style="color: var(--text);">
-            <p><strong>Can I book this as a first-time client?</strong><br>
-              No. Monthly Mini is only for vehicles that had a full detail with us within the last 60 days. Book a
-              full detail first, and you can switch to Monthly Mini from there.</p>
-            <p style="margin-top: 12px;"><strong>What if it has been more than 60 days?</strong><br>
-              Then the car needs a full detail to reset it before Monthly Mini pricing applies. The same goes if the
-              vehicle has gotten very dirty between visits.</p>
-          </div>
-        </section>
       </div>
+
+      <section class="service-block service-faq" aria-labelledby="monthly-mini-faq">
+        <h2 id="monthly-mini-faq">Monthly Mini: common questions</h2>
+        <details><summary><h3>How much is the Monthly Mini?</h3></summary><p>$100 for a sedan and $140 for an SUV, truck, or van, each month.</p></details>
+        <details><summary><h3>How long does each visit take?</h3></summary><p>About 60 to 75 minutes.</p></details>
+        <details><summary><h3>What's included?</h3></summary><p>An exterior hand wash, wheel and tire cleaning, glass cleaning, a light interior vacuum and wipe-down, and an SiO2 spray sealant refresh.</p></details>
+        <details><summary><h3>Can I book this as a first-time client?</h3></summary><p>No. Monthly Mini is only for vehicles that had a full detail with us within the last 60 days. Book a <a href="/services/the-works">full detail</a> first, and you can switch to Monthly Mini from there.</p></details>
+        <details><summary><h3>What if it has been more than 60 days?</h3></summary><p>Then the car needs a full detail to reset it before Monthly Mini pricing applies. The same goes if the vehicle has gotten very dirty between visits.</p></details>
+      </section>
 
       <div class="service-actions">
         <a class="btn btn-primary" href="/schedule">Book This Service</a>
@@ -291,7 +364,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -301,7 +374,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -312,7 +385,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>
