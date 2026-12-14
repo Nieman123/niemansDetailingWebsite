@@ -26,9 +26,12 @@ const element = (tag, props = {}, ...children) => {
 };
 
 function total(months) {
-  const sum = { revenueCents: 0, taxCents: 0, jobs: 0, services: new Map() };
+  const sum = { revenueCents: 0, taxCents: 0, jobs: 0, expenseCents: 0, mileageCents: 0, miles: 0, services: new Map() };
   for (const month of months) {
     sum.revenueCents += month.revenueCents;
+    sum.expenseCents += month.expenseCents ?? 0;
+    sum.mileageCents += month.mileageCents ?? 0;
+    sum.miles += month.miles ?? 0;
     sum.taxCents += month.taxCents;
     sum.jobs += month.jobs;
     for (const service of month.services) {
@@ -78,6 +81,12 @@ function renderTiles() {
   setTile("tile-jobs", String(current.jobs), compare(current.jobs, previous.jobs, String));
   setTile("tile-ticket", current.jobs ? money(current.ticketCents) : "None yet", compare(current.ticketCents, previous.ticketCents, money));
   setTile("tile-tax", exact.format(current.taxCents / 100), current.taxCents ? "Owed to the state for this period" : "No taxed work in this period");
+  const costs = current.expenseCents + current.mileageCents;
+  const costLink = element("a", { href: "/admin/expenses", textContent: costs ? `${money(current.expenseCents)} spent, ${Math.round(current.miles).toLocaleString("en-US")} mi driven` : "Add receipts on the Expenses page" });
+  setTile("tile-costs", money(costs), "");
+  byId("tile-costs").querySelector("small").replaceChildren(costLink);
+  const profit = current.revenueCents - costs;
+  setTile("tile-profit", money(profit), current.revenueCents ? `${Math.round(profit / current.revenueCents * 100)}% of revenue` : "");
 
   const list = byId("top-services");
   const top = current.services.slice(0, 6);

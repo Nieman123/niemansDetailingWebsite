@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Expenses | Nieman's Detailing</title>
+  <meta name="theme-color" content="#0a0912">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/quote.css?v=20261206w">
+  <link rel="stylesheet" href="/styles/appointments.css?v=20261206u">
+<link rel="stylesheet" href="/styles/workspace.css?v=20261209a">
+<link rel="stylesheet" href="/styles/admin-health.css?v=20261130">
+<link rel="stylesheet" href="/styles/admin-reports.css?v=20261214">
+<link rel="stylesheet" href="/styles/admin-invoices.css?v=20261206u">
+<link rel="stylesheet" href="/styles/admin-expenses.css?v=20261214a">
+  <link rel="manifest" href="/admin/appointments.webmanifest">
+  <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
+  <script src="/scripts/admin-shell.js?v=20261214"></script>
+</head>
+<body class="quote-page appointment-app owner-app invoices-app expenses-app"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="expenses"></nav><script>NDShell.renderNav()</script></header>
+  <main class="wrap">
+    <div class="work-title"><h1>Expenses</h1><nav class="appointment-actions" aria-label="Workspace account">
+      <button type="button" class="quiet" id="sign-out" hidden>Sign out</button>
+    </nav></div>
+    <p id="auth-status" role="status">Checking admin access…</p>
+    <button class="btn primary" type="button" id="sign-in" hidden>Sign in with Google</button>
+
+    <div id="workspace" hidden>
+      <nav class="work-switch" aria-label="Expense tools"><button type="button" data-view="list" aria-pressed="true">Expenses</button><button type="button" data-view="mileage" aria-pressed="false">Mileage</button><button type="button" data-view="taxes" aria-pressed="false">Taxes</button><button type="button" data-view="settings" aria-pressed="false">Settings</button></nav>
+      <div id="setup-notice" class="expense-callout" hidden></div>
+
+      <section id="view-list" class="panel" aria-labelledby="list-heading">
+        <div class="expense-head">
+          <h2 id="list-heading">Expenses</h2>
+          <label class="field expense-year"><span>Year</span><select class="year-select"></select></label>
+        </div>
+        <div class="expense-add">
+          <label class="btn primary expense-upload">Add receipts<input type="file" id="receipt-files" accept="image/*,application/pdf" multiple></label>
+          <button type="button" class="btn secondary" id="new-expense">Type one in</button>
+        </div>
+        <p class="sub expense-tip" id="add-tip"></p>
+        <p class="expense-progress" id="scan-status" role="status" aria-live="polite"></p>
+        <details class="invoice-section expense-paste">
+          <summary>Paste an order email instead</summary>
+          <label class="field"><span>Order or receipt text</span><textarea id="paste-text" rows="5" maxlength="20000" placeholder="Paste the text of an Amazon order confirmation or any emailed receipt"></textarea></label>
+          <button type="button" class="btn secondary" id="paste-read">Read it</button>
+        </details>
+        <section class="health-tiles report-tiles expense-tiles" aria-label="This year">
+          <div class="health-tile" id="tile-spent"><span>Business spending</span><strong></strong><small></small></div>
+          <div class="health-tile" id="tile-miles"><span>Mileage deduction</span><strong></strong><small></small></div>
+          <div class="health-tile" id="tile-profit"><span>Profit</span><strong></strong><small></small></div>
+        </section>
+        <div class="invoice-tools">
+          <label class="field"><span>Show</span><select id="expense-filter">
+            <option value="all">All</option><option value="review">Needs a check</option><option value="recurring">Repeating</option><option value="personal">Has personal items</option>
+          </select></label>
+          <label class="field"><span>Search</span><input id="expense-search" type="search" maxlength="80" autocomplete="off" placeholder="Store or item"></label>
+        </div>
+        <div id="expense-list"></div>
+
+        <details class="invoice-section" id="recurring-section">
+          <summary>Repeating costs</summary>
+          <p class="sub">Insurance, your phone bill, software. Add each one once and it logs itself every month or year.</p>
+          <ul class="invoice-payments" id="recurring-list"></ul>
+          <form id="recurring-form" class="expense-recurring-form">
+            <div class="appointment-fields">
+              <label class="field"><span>What is it</span><input name="vendor" required maxlength="80" placeholder="Next Insurance"></label>
+              <label class="field"><span>Category</span><select name="category" class="category-select"></select></label>
+            </div>
+            <div class="appointment-fields">
+              <label class="field"><span>Amount</span><input name="amount" required inputmode="decimal" placeholder="$0.00"></label>
+              <label class="field"><span>How often</span><select name="frequency"><option value="monthly">Every month</option><option value="yearly">Every year</option></select></label>
+              <label class="field"><span>First charge</span><input name="startDate" type="date" required></label>
+            </div>
+            <button class="btn secondary" type="submit">Add repeating cost</button>
+            <p role="status" id="recurring-status"></p>
+          </form>
+        </details>
+      </section>
+
+      <section id="view-edit" class="panel" aria-labelledby="edit-heading" hidden>
+        <button type="button" class="back-action link-button" data-back>Back to expenses</button>
+        <h2 id="edit-heading" tabindex="-1">Expense</h2>
+        <div class="expense-callout" id="edit-review" hidden></div>
+        <div class="expense-edit">
+          <figure class="expense-receipt" id="receipt-preview" hidden></figure>
+          <form id="expense-form" novalidate>
+            <div class="appointment-fields">
+              <label class="field"><span>Store</span><input name="vendor" required maxlength="80" autocomplete="off"></label>
+              <label class="field"><span>Date</span><input name="date" type="date" required></label>
+            </div>
+            <fieldset>
+              <legend>Items</legend>
+              <div id="expense-lines"></div>
+              <button class="btn secondary" type="button" id="add-expense-line">Add item</button>
+            </fieldset>
+            <label class="field"><span>Note <small>Optional</small></span><input name="note" maxlength="300" autocomplete="off"></label>
+            <dl class="invoice-totals" id="expense-totals" aria-live="polite"></dl>
+            <div class="appointment-actions">
+              <button class="btn primary" type="submit" id="save-expense">Save</button>
+              <button class="btn secondary" type="button" id="delete-expense">Delete</button>
+            </div>
+            <p role="status" id="edit-status"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="view-mileage" class="panel" aria-labelledby="mileage-heading" hidden>
+        <div class="expense-head">
+          <h2 id="mileage-heading">Mileage</h2>
+          <label class="field expense-year"><span>Year</span><select class="year-select"></select></label>
+        </div>
+        <p class="sub" id="mileage-intro"></p>
+        <div class="expense-callout" id="mileage-callout" hidden></div>
+        <section class="health-tiles report-tiles expense-tiles" aria-label="Mileage this year">
+          <div class="health-tile" id="tile-total-miles"><span>Business miles</span><strong></strong><small></small></div>
+          <div class="health-tile" id="tile-job-miles"><span>To and from jobs</span><strong></strong><small></small></div>
+          <div class="health-tile" id="tile-errand-miles"><span>Supply runs and errands</span><strong></strong><small></small></div>
+        </section>
+        <details class="invoice-section" id="trip-section">
+          <summary>Log a supply run or errand</summary>
+          <form id="trip-form">
+            <div class="appointment-fields">
+              <label class="field"><span>Where did you go</span><input name="destination" required maxlength="200" placeholder="Lowe's, Arden" data-address-autocomplete></label>
+              <label class="field"><span>Date</span><input name="date" type="date" required></label>
+            </div>
+            <div class="appointment-fields">
+              <label class="field"><span>Why <small>Optional</small></span><input name="purpose" maxlength="120" placeholder="Supply run"></label>
+              <label class="field"><span>Miles <small>Leave blank to work it out</small></span><input name="miles" inputmode="decimal" maxlength="7"></label>
+            </div>
+            <label class="appointment-checkbox"><input name="roundTrip" type="checkbox" checked> Round trip from home</label>
+            <button class="btn secondary" type="submit">Log trip</button>
+            <p role="status" id="trip-status"></p>
+          </form>
+        </details>
+        <div id="trip-list"></div>
+      </section>
+
+      <section id="view-taxes" class="panel" aria-labelledby="taxes-heading" hidden>
+        <div class="expense-head">
+          <h2 id="taxes-heading">Year-end summary</h2>
+          <label class="field expense-year"><span>Year</span><select class="year-select"></select></label>
+        </div>
+        <p class="sub">Everything for the year in one place, grouped the way Schedule C (the self-employed part of your tax return) asks for it. It’s an organized summary to work from, not tax advice.</p>
+        <dl class="invoice-totals expense-summary" id="year-summary"></dl>
+        <h3>Schedule C lines</h3>
+        <div class="report-table-scroll"><table class="report-table expense-table">
+          <thead><tr><th scope="col">Line</th><th scope="col">What it covers</th><th scope="col">Amount</th></tr></thead>
+          <tbody id="schedule-rows"></tbody>
+        </table></div>
+        <h3>By category</h3>
+        <div class="report-table-scroll"><table class="report-table expense-table">
+          <thead><tr><th scope="col">Category</th><th scope="col">Spent</th><th scope="col">Counted</th></tr></thead>
+          <tbody id="category-rows"></tbody>
+        </table></div>
+        <div class="tax-actions">
+          <button type="button" class="btn primary" id="print-summary">Print or save as PDF</button>
+          <button type="button" class="btn" id="csv-expenses">Expenses CSV</button>
+          <button type="button" class="btn" id="csv-mileage">Mileage log CSV</button>
+        </div>
+        <p class="sub" id="taxes-note"></p>
+      </section>
+
+      <section id="view-settings" class="panel" aria-labelledby="settings-heading" hidden>
+        <h2 id="settings-heading">Settings</h2>
+        <form id="expense-settings">
+          <fieldset>
+            <legend>Mileage</legend>
+            <label class="field"><span>Home base <small>Where your trips start and end</small></span><input name="homeAddress" maxlength="300" placeholder="Start typing an address" data-address-autocomplete autocomplete="off"></label>
+            <label class="appointment-checkbox"><input name="autoMileage" type="checkbox" checked> Log mileage for finished jobs automatically</label>
+            <label class="field"><span>Mileage rate for <span id="rate-year"></span> <small id="rate-hint"></small></span><input name="rate" inputmode="decimal" maxlength="6"></label>
+            <button class="btn primary" type="submit">Save</button>
+            <p role="status" id="settings-status"></p>
+          </fieldset>
+        </form>
+        <fieldset>
+          <legend>Reading receipts with Claude</legend>
+          <p class="sub" id="ai-status"></p>
+          <form id="ai-form" class="expense-inline-form">
+            <label class="field"><span>Claude API key</span><input name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+            <button class="btn secondary" type="submit">Save key</button>
+            <button class="btn quiet" type="button" id="remove-ai-key" hidden>Remove</button>
+          </form>
+          <p role="status" id="ai-form-status"></p>
+        </fieldset>
+        <fieldset>
+          <legend>Text receipts to your Telegram bot</legend>
+          <p class="sub" id="telegram-status"></p>
+          <button class="btn secondary" type="button" id="connect-telegram">Turn on receipts by text</button>
+          <p role="status" id="telegram-form-status"></p>
+        </fieldset>
+      </section>
+    </div>
+
+    <div class="expense-print" id="print-sheet" aria-hidden="true"></div>
+  </main>
+  <script type="module" src="/scripts/admin-expenses.mjs?v=20261214a"></script>
+<script type="module" src="/scripts/workspace.mjs?v=20261204b"></script>
+<script type="module" src="/scripts/address-autocomplete.mjs?v=20261122"></script>
+</body>
+</html>

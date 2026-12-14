@@ -1,0 +1,86 @@
+/* Expenses and mileage workspace. Builds on appointments.css, workspace.css, admin-invoices.css and the report tiles. */
+.expense-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.expense-head h2 { margin: 0; }
+.expense-year { margin: 0; min-width: 110px; }
+.expenses-app h3 { margin: 22px 0 6px; font: 700 1.05rem/1.3 var(--nd-font-display); }
+
+.expense-add { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 6px; }
+.expense-upload { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.expense-upload::before { content: ""; width: 20px; height: 20px; margin-right: 8px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.expense-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.expense-upload:focus-within { outline: 2px solid var(--nd-focus, #f5f2fb); outline-offset: 2px; }
+.expense-tip { margin: 0 0 4px; }
+.expense-progress { min-height: 1.4em; margin: 4px 0 8px; color: var(--nd-gold); font-weight: 600; }
+.expense-progress:empty { min-height: 0; margin: 0; }
+.expense-paste { margin-bottom: 16px; }
+.expense-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 16px; }
+
+.expense-callout { display: grid; gap: 6px; margin: 12px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(242, 180, 90, .5); background: var(--nd-warning-tint); }
+.expense-callout[hidden] { display: none; }
+.expense-callout strong { color: var(--nd-text); }
+.expense-callout span { color: var(--nd-text-2); }
+.expense-callout .btn { justify-self: start; margin-top: 4px; }
+.expense-callout .link-button { justify-self: start; }
+.expense-review-note { margin: 6px 0 0; color: var(--nd-text-2); }
+
+.expense-row .invoice-row__amount { grid-auto-flow: row; }
+
+.expense-edit { display: grid; gap: 20px; }
+@media (min-width: 900px) {
+  .expense-edit:has(.expense-receipt:not([hidden])) { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; }
+  .expense-receipt { position: sticky; top: 80px; }
+}
+.expense-receipt { margin: 0; padding: 10px; border: 1px solid var(--nd-line); border-radius: 14px; background: var(--nd-bg); }
+.expense-receipt[hidden] { display: none; }
+.expense-receipt img { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 8px; background: #fff; }
+.expense-line { display: grid; grid-template-columns: minmax(0, 1fr) 190px 110px 44px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.expense-line .field { margin: 0; }
+.expense-line .btn.quiet { min-width: 44px; padding: 0; font-size: 1.3rem; }
+@media (max-width: 640px) {
+  .expense-line { grid-template-columns: minmax(0, 1fr) 100px 44px; padding: 10px; border: 1px solid var(--nd-line); border-radius: 12px; }
+  .expense-line > .field:first-child { grid-column: 1 / -1; }
+  .expense-tiles { grid-template-columns: minmax(0, 1fr); }
+  .expense-tiles .health-tile { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .expense-tiles .health-tile small { grid-column: 1 / -1; }
+}
+.expenses-app .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.trip-row { margin-top: 10px; }
+.trip-row > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; min-height: 56px; }
+.trip-row > summary::-webkit-details-marker { display: none; }
+.trip-miles { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.expense-inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.expense-inline-form > .sub { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+.expense-inline-form .field { margin: 0; min-width: 140px; flex: 1 1 160px; }
+.expense-inline-form p[role=status] { flex-basis: 100%; margin: 0; }
+.expense-recurring-form { margin-top: 12px; }
+#recurring-list li > span { min-width: 0; }
+
+.expense-summary { max-width: 520px; margin: 14px 0 6px; }
+.expense-table:has(#schedule-rows) td:nth-child(2) { white-space: normal; text-align: left; }
+.expense-table:has(#schedule-rows) th:nth-child(2) { text-align: left; }
+.expense-table small { font-size: .8rem; }
+#view-taxes .tax-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+.expense-print { display: none; }
+@media print {
+  body.expenses-app > *:not(main), .expenses-app main > *:not(.expense-print) { display: none !important; }
+  .expense-print { display: block !important; color: #000; font: 11pt/1.4 system-ui, sans-serif; }
+  .expense-print h1 { font-size: 16pt; }
+  .expense-print h2 { font-size: 12pt; margin-top: 16pt; }
+  .expense-print table { width: 100%; border-collapse: collapse; }
+  .expense-print th, .expense-print td { padding: 4pt; border-bottom: 1px solid #ccc; text-align: left; color: #000; }
+  .expense-print dl { display: grid; grid-template-columns: auto auto; gap: 2pt 24pt; justify-content: start; }
+  .expense-print dt, .expense-print dd { margin: 0; color: #000; }
+  .expense-print .sub, .expense-print small { color: #444; }
+}
+
+/* Four tabs fit on one row on a phone. */
+@media (max-width: 800px) { .owner-app.expenses-app .work-switch { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.expense-year span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.expense-head { align-items: center; }
+.expense-year select { min-height: 44px; padding-block: 6px; }
+#edit-heading:focus { outline: none; }
+@media (max-width: 899px) { .expense-receipt img { max-height: 42vh; } }

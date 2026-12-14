@@ -184,7 +184,13 @@ async function businessReport(db, now = Date.now()) {
         ...appointments.docs.map(doc => appointmentJob(doc.data())),
         ...invoices.docs.map(doc => invoiceJob(doc.data())),
     ].filter((job) => job !== null);
-    const summary = summarizeJobs(jobs, months);
+    // Expenses and mileage, so the Dashboard can show profit. A problem there never hides the revenue report.
+    const { monthlyCosts } = await Promise.resolve().then(() => __importStar(require("./expense-mileage")));
+    const costs = await monthlyCosts(db, months[0]).catch(error => {
+        firebase_functions_1.logger.error("Expenses left out of the report", { message: error instanceof Error ? error.message : String(error) });
+        return {};
+    });
+    const summary = summarizeJobs(jobs, months).map(row => ({ ...row, expenseCents: costs[row.month]?.expenseCents ?? 0, mileageCents: costs[row.month]?.mileageCents ?? 0, miles: costs[row.month]?.miles ?? 0 }));
     const frequency = filing.frequency ?? "quarterly";
     return {
         generatedAt: now, currentMonth: months[months.length - 1], months: summary,

@@ -64,6 +64,36 @@ export const invoiceReminders = onSchedule({
   logger.info("Invoice reminders finished", { sent });
 });
 
+// Expenses: posts recurring costs and works through any job days still waiting for their mileage, once a day at
+// 6 AM Eastern. Expenses work whether or not online booking is on.
+export const expenseMaintenance = onSchedule({
+  schedule: "0 6 * * *", timeZone: "America/New_York", region: "us-east1", timeoutSeconds: 300, maxInstances: 1, concurrency: 1,
+}, async () => {
+  const { postRecurring } = await import("./expenses");
+  const { drainMileageQueue } = await import("./expense-mileage");
+  const posted = await postRecurring(db);
+  const routed = await drainMileageQueue(db, 60);
+  logger.info("Expense maintenance finished", { posted, routed });
+});
+
+// When a job is finished (or a finished job moves or changes address), that day's mileage is worked out again.
+export const mileageForFinishedJobs = onDocumentWritten({
+  document: "appointments/{appointmentId}", region: "us-east1", retry: false, maxInstances: 3,
+}, async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  const counts = (data: typeof before) => data?.status === "completed" && typeof data.start === "number";
+  if (!counts(before) && !counts(after)) return;
+  if (counts(before) && counts(after) && before!.start === after!.start && before!.address === after!.address && before!.name === after!.name) return;
+  const { easternDate } = await import("./appointment-booking");
+  const days = new Set([before, after].filter(counts).map(data => easternDate(data!.start)));
+  const batch = db.batch();
+  for (const day of days) batch.set(db.collection("mileageQueue").doc(day), { date: day, queuedAt: Date.now() });
+  await batch.commit();
+  const { drainMileageQueue } = await import("./expense-mileage");
+  await drainMileageQueue(db, 5);
+});
+
 type Vehicle = "sedan" | "suv_truck" | "van_3row";
 type Service = "quick" | "full" | "interior_only" | "other" | "ceramic";
 type CoatingPackage = "single_step" | "two_step" | "recommend";
@@ -330,7 +360,7 @@ export const notifyLeadAddonUpdate = onDocumentUpdated({
   await receipt.set({ event_id: event.id, sent_at: FieldValue.serverTimestamp() });
 });
 
-export const api = onRequest({ region: "us-east1" }, async (req, res) => {
+export const api = onRequest({ region: "us-east1", timeoutSeconds: 120 }, async (req, res) => {
   const HOSTING_ORIGIN = HOSTING_ORIGIN_PARAM.value();
   const ALLOWED_ORIGINS = new Set([
     HOSTING_ORIGIN,
@@ -386,6 +416,13 @@ export const api = onRequest({ region: "us-east1" }, async (req, res) => {
     if (origin && !allowOrigin) { res.status(403).json({ ok: false, error: "access_denied" }); return; }
     const { handleInvoices } = await import("./invoices");
     await handleInvoices(db, admin.auth(), req, res, path.slice("/api/invoices/".length));
+    return;
+  }
+  // Owner-only expenses and mileage, plus the Telegram webhook that logs receipt photos.
+  if (path.startsWith("/api/expenses/")) {
+    if (origin && !allowOrigin) { res.status(403).json({ ok: false, error: "access_denied" }); return; }
+    const { handleExpenses } = await import("./expenses");
+    await handleExpenses(db, admin.auth(), req, res, path.slice("/api/expenses/".length));
     return;
   }
   // The customer invoice pay page. Links carry their own token, so no sign-in.

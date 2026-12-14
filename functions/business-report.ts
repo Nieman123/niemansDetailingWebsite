@@ -166,7 +166,13 @@ export async function businessReport(db: Firestore, now = Date.now()) {
     ...appointments.docs.map(doc => appointmentJob(doc.data())),
     ...invoices.docs.map(doc => invoiceJob(doc.data() as InvoiceRecord)),
   ].filter((job): job is ReportJob => job !== null);
-  const summary = summarizeJobs(jobs, months);
+  // Expenses and mileage, so the Dashboard can show profit. A problem there never hides the revenue report.
+  const { monthlyCosts } = await import("./expense-mileage");
+  const costs = await monthlyCosts(db, months[0]).catch(error => {
+    logger.error("Expenses left out of the report", { message: error instanceof Error ? error.message : String(error) });
+    return {} as Awaited<ReturnType<typeof monthlyCosts>>;
+  });
+  const summary = summarizeJobs(jobs, months).map(row => ({ ...row, expenseCents: costs[row.month]?.expenseCents ?? 0, mileageCents: costs[row.month]?.mileageCents ?? 0, miles: costs[row.month]?.miles ?? 0 }));
   const frequency = filing.frequency ?? "quarterly";
   return {
     generatedAt: now, currentMonth: months[months.length - 1], months: summary,

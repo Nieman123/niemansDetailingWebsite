@@ -14,10 +14,10 @@
   <link rel="stylesheet" href="/styles/appointments.css?v=20261206u">
 <link rel="stylesheet" href="/styles/workspace.css?v=20261209a">
 <link rel="stylesheet" href="/styles/admin-health.css?v=20261130">
-<link rel="stylesheet" href="/styles/admin-reports.css">
+<link rel="stylesheet" href="/styles/admin-reports.css?v=20261214">
   <link rel="manifest" href="/admin/appointments.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
-  <script src="/scripts/admin-shell.js?v=20261204"></script>
+  <script src="/scripts/admin-shell.js?v=20261214"></script>
 </head>
 <body class="quote-page appointment-app owner-app"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="dashboard"></nav><script>NDShell.renderNav()</script></header>
   <main class="wrap health">
@@ -44,6 +44,8 @@
         <div class="health-tile" id="tile-jobs"><span>Jobs finished</span><strong></strong><small></small></div>
         <div class="health-tile" id="tile-ticket"><span>Average ticket</span><strong></strong><small></small></div>
         <div class="health-tile" id="tile-tax"><span>Sales tax collected</span><strong></strong><small></small></div>
+        <div class="health-tile" id="tile-costs"><span>Expenses and mileage</span><strong></strong><small></small></div>
+        <div class="health-tile" id="tile-profit"><span>Profit</span><strong></strong><small></small></div>
       </section>
       <section class="panel" aria-labelledby="chart-heading">
         <h2 id="chart-heading">Revenue by month</h2>
@@ -120,7 +122,7 @@
     </div>
   </main>
   <script type="module" src="/scripts/admin-health.mjs"></script>
-  <script type="module" src="/scripts/admin-reports.mjs"></script>
+  <script type="module" src="/scripts/admin-reports.mjs?v=20261214"></script>
 <script type="module" src="/scripts/workspace.mjs?v=20261204b"></script>
 </body>
 </html>
