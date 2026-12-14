@@ -29,6 +29,8 @@ jobs:
       # Appointments stay off in production until this environment variable is set to true. When on,
       # production takes live Stripe payments and emails customers (APPOINTMENTS_MODE=live).
       ENABLE_APPOINTMENTS: ${{ vars.ENABLE_APPOINTMENTS == 'true' && 'true' || 'false' }}
+      # The Claude connector deploys only after its service account and database exist (docs/claude-connector.md).
+      ENABLE_MCP_CONNECTOR: ${{ vars.ENABLE_MCP_CONNECTOR == 'true' && 'true' || 'false' }}
       CI: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +81,7 @@ jobs:
           node scripts/test-gift-cards.mjs
           node scripts/test-business-report.mjs
           node scripts/test-expenses.mjs
+          node scripts/test-mcp-connector.mjs
 
       - name: Install Firebase CLI
         run: npm install --global "firebase-tools@$FIREBASE_CLI_VERSION"
@@ -168,6 +171,9 @@ jobs:
             if [ "$ENABLE_APPOINTMENTS" = true ]; then
               printf 'APPOINTMENT_INTEGRATIONS_PROJECT=%s\n' "$FIREBASE_PROJECT_ID"
               printf 'APPOINTMENTS_MODE=live\n'
+            elif [ "$ENABLE_MCP_CONNECTOR" = true ]; then
+              # The connector reads MCP_CONNECTOR_CONFIG from Secret Manager in this project.
+              printf 'APPOINTMENT_INTEGRATIONS_PROJECT=%s\n' "$FIREBASE_PROJECT_ID"
             fi
           } > functions/.env
 
@@ -177,6 +183,7 @@ jobs:
           # The reconciliation job runs every 5 minutes, and job photos need Storage rules, so both
           # deploy only once appointments are on.
           if [ "$ENABLE_APPOINTMENTS" = true ]; then targets="$targets,functions:appointmentMaintenance,functions:sendQueuedEmail,storage"; fi
+          if [ "$ENABLE_MCP_CONNECTOR" = true ]; then targets="$targets,functions:mcp"; fi
           # --force accepts the retry policy on notifyLeadAddonUpdate, which the CLI otherwise refuses
           # without a prompt. With --only it never deletes functions outside the listed targets.
           firebase deploy --non-interactive --force --config "${FIREBASE_DEPLOY_CONFIG:-firebase.json}" --project "$FIREBASE_PROJECT_ID" --only "$targets"

@@ -25,6 +25,8 @@ jobs:
       STAGING_FIREBASE_WEB_CONFIG: ${{ vars.STAGING_FIREBASE_WEB_CONFIG }}
       FIREBASE_CLI_VERSION: 15.32.0
       CI: 'true'
+      # The Claude connector deploys only after its service account and database exist (docs/claude-connector.md).
+      ENABLE_MCP_CONNECTOR: ${{ vars.ENABLE_MCP_CONNECTOR == 'true' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,6 +57,7 @@ jobs:
           node scripts/test-business-report.mjs
           node scripts/test-gift-cards.mjs
           node scripts/test-expenses.mjs
+          node scripts/test-mcp-connector.mjs
 
       - name: Install Firebase CLI
         run: npm install --global "firebase-tools@$FIREBASE_CLI_VERSION"
@@ -113,9 +116,10 @@ jobs:
       - name: Deploy staging backend and rules
         run: |
           # Telegram delivery is disabled in staging, so omit its Firestore trigger.
+          targets=functions:api,functions:appointmentMaintenance,functions:sendQueuedEmail,firestore:rules,firestore:indexes,storage
+          if [ "$ENABLE_MCP_CONNECTOR" = true ]; then targets="$targets,functions:mcp"; fi
           firebase deploy --non-interactive --config firebase.staging.generated.json \
-            --project "$STAGING_FIREBASE_PROJECT_ID" \
-            --only functions:api,functions:appointmentMaintenance,functions:sendQueuedEmail,firestore:rules,firestore:indexes,storage
+            --project "$STAGING_FIREBASE_PROJECT_ID" --only "$targets"
 
       # Job photo thumbnails download with getBlob(), which needs the bucket's CORS setting.
       - name: Apply Storage CORS

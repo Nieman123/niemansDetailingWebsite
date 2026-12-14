@@ -1,0 +1,482 @@
+// Checks for the Claude connector: OAuth sign-in, token handling, the MCP protocol and the read-only tools.
+// Everything runs in memory with fake Firebase pieces. Run: node scripts/test-mcp-connector.mjs (after building functions)
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { memoryAuthStore, sha256 } = require('../functions/lib/mcp-store.js');
+const { createMcpHandler, LIMITS } = require('../functions/lib/mcp.js');
+const oauthModule = require('../functions/lib/mcp-oauth.js');
+const { parseConnectorConfig, redirectAllowed, claudeClientUrl, sameResource, ACCESS_TTL_MS, REUSE_LEEWAY_MS } = oauthModule;
+const { checkArgs, appointmentView, clientView, leadView, toolList } = require('../functions/lib/mcp-tools.js');
+
+const ORIGIN = 'https://niemansdetailing.com';
+const CLIENT_ID = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
+const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
+const OWNER = 'owner@example.com';
+
+// ---------- Config ----------
+assert.equal(parseConnectorConfig(null), null, 'no secret means the connector is off');
+assert.equal(parseConnectorConfig({ ownerEmails: [] }), null, 'no owner email means off');
+assert.equal(parseConnectorConfig({ ownerEmails: ['not-an-email'] }), null);
+assert.equal(parseConnectorConfig({ ownerEmails: [OWNER], enabled: false }), null, 'enabled:false is a kill switch');
+assert.deepEqual(parseConnectorConfig({ ownerEmails: [' Owner@Example.com '] }), { ownerEmails: [OWNER], shareContactDetails: false, allowClaudeCode: false, sessionDays: 30 });
+assert.equal(parseConnectorConfig({ ownerEmails: [OWNER], sessionDays: 365 }).sessionDays, 30, 'sessions are capped');
+
+// ---------- URL rules ----------
+assert.ok(claudeClientUrl(CLIENT_ID));
+for (const bad of ['http://claude.ai/x', 'https://evil.com/x', 'https://claude.ai.evil.com/x', 'https://claude.ai:8443/x', 'https://user@claude.ai/x', 'https://claude.ai/', 'https://claude.ai/x#frag', 'not a url']) {
+  assert.equal(claudeClientUrl(bad), null, `client_id ${bad} is refused`);
+}
+assert.ok(redirectAllowed(CALLBACK, [CALLBACK], false));
+assert.ok(!redirectAllowed(CALLBACK, ['https://claude.ai/other'], false), 'the redirect must be in the client document too');
+assert.ok(!redirectAllowed('https://evil.com/cb', ['https://evil.com/cb'], true), 'only Claude callbacks are accepted');
+assert.ok(!redirectAllowed('http://localhost:3118/callback', ['http://localhost/callback'], false), 'Claude Code loopback is off by default');
+assert.ok(redirectAllowed('http://localhost:3118/callback', ['http://localhost/callback'], true), 'loopback ignores the port when allowed');
+assert.ok(redirectAllowed('http://127.0.0.1:50000/callback', ['http://127.0.0.1/callback'], true));
+assert.ok(!redirectAllowed('http://localhost:3118/other', ['http://localhost/callback'], true));
+assert.ok(sameResource('https://niemansdetailing.com/mcp', ORIGIN));
+assert.ok(sameResource('HTTPS://NiemansDetailing.com/mcp/', ORIGIN));
+assert.ok(!sameResource('https://niemansdetailing.com/other', ORIGIN));
+assert.ok(!sameResource('https://evil.com/mcp', ORIGIN));
+
+// ---------- A fake site ----------
+function harness(overrides = {}) {
+  let now = Date.parse('2026-12-14T15:00:00Z');
+  const store = memoryAuthStore();
+  const alerts = [];
+  const state = {
+    config: { ownerEmails: [OWNER], shareContactDetails: false },
+    admins: { 'uid-owner': { admin: true, disabled: false }, 'uid-editor': { admin: false, disabled: false } },
+    users: {
+      'good-token': { uid: 'uid-owner', email: OWNER, email_verified: true, firebase: { sign_in_provider: 'google.com' } },
+      'editor-token': { uid: 'uid-editor', email: OWNER, email_verified: true, firebase: { sign_in_provider: 'google.com' } },
+      'stranger-token': { uid: 'uid-stranger', email: 'someone@else.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } },
+      'password-token': { uid: 'uid-owner', email: OWNER, email_verified: true, firebase: { sign_in_provider: 'password' } },
+      'unverified-token': { uid: 'uid-owner', email: OWNER, email_verified: false, firebase: { sign_in_provider: 'google.com' } },
+    },
+    clientDoc: { client_id: CLIENT_ID, redirect_uris: [CALLBACK], token_endpoint_auth_method: 'none' },
+    data: fakeData(),
+    ...overrides,
+  };
+  const deps = {
+    origin: ORIGIN, store, data: state.data,
+    now: () => now,
+    config: async () => parseConnectorConfig(state.config),
+    async verifyIdToken(token) {
+      const user = state.users[token];
+      if (!user) throw new Error('bad token');
+      return { ...user, auth_time: Math.floor((user.signedInAt ?? now) / 1000) };
+    },
+    ownerStatus: async uid => state.admins[uid] ?? { admin: false, disabled: false },
+    fetchClientMetadata: async url => { if (url !== CLIENT_ID) throw new Error('unknown'); return state.clientDoc; },
+    notify: async text => { alerts.push(text); },
+  };
+  const handle = createMcpHandler(deps);
+  let ipCounter = 0;
+  async function request(method, path, { headers = {}, query = {}, body, ip } = {}) {
+    const lower = Object.fromEntries(Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value]));
+    const req = { method, path, query, body, headers: { 'x-forwarded-for': ip ?? `10.0.0.${(ipCounter++ % 200) + 1}`, ...lower }, rawBody: Buffer.from(body ? JSON.stringify(body) : '') };
+    const res = {
+      statusCode: 200, headers: {}, body: undefined, headersSent: false,
+      setHeader(key, value) { this.headers[key.toLowerCase()] = value; },
+      status(code) { this.statusCode = code; return this; },
+      type(kind) { this.headers['content-type'] = kind; return this; },
+      json(value) { this.body = value; this.headersSent = true; return this; },
+      send(value) { this.body = value; this.headersSent = true; return this; },
+    };
+    await handle(req, res);
+    return res;
+  }
+  return { store, alerts, state, request, advance: ms => { now += ms; }, now: () => now };
+}
+
+const verifier = 'a'.repeat(20) + 'B'.repeat(20) + '-._~1234';
+const challenge = createHash('sha256').update(verifier).digest('base64url');
+const authorizeQuery = (extra = {}) => ({
+  response_type: 'code', client_id: CLIENT_ID, redirect_uri: CALLBACK, code_challenge: challenge, code_challenge_method: 'S256',
+  state: 'xyz', scope: 'business.read', resource: `${ORIGIN}/mcp`, ...extra,
+});
+const form = { 'content-type': 'application/x-www-form-urlencoded' };
+const same = { origin: ORIGIN };
+
+async function connect(site, { token = 'good-token' } = {}) {
+  const started = await site.request('GET', '/mcp/oauth/authorize', { query: authorizeQuery() });
+  assert.equal(started.statusCode, 302);
+  const consentUrl = new URL(started.headers.location);
+  assert.equal(consentUrl.origin + consentUrl.pathname, `${ORIGIN}/admin/connect-claude`);
+  const requestId = consentUrl.searchParams.get('request');
+  const details = await site.request('POST', '/mcp/oauth/consent', { headers: { ...same, authorization: `Bearer ${token}` }, body: { request: requestId } });
+  assert.equal(details.statusCode, 200, JSON.stringify(details.body));
+  const approved = await site.request('POST', '/mcp/oauth/consent', { headers: { ...same, authorization: `Bearer ${token}` }, body: { request: requestId, decision: 'allow' } });
+  assert.equal(approved.statusCode, 200, JSON.stringify(approved.body));
+  const back = new URL(approved.body.redirect);
+  assert.equal(back.origin + back.pathname, CALLBACK);
+  assert.equal(back.searchParams.get('state'), 'xyz');
+  assert.equal(back.searchParams.get('iss'), ORIGIN, 'RFC 9207 iss is included');
+  const code = back.searchParams.get('code');
+  const tokens = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'authorization_code', code, code_verifier: verifier, client_id: CLIENT_ID, redirect_uri: CALLBACK, resource: `${ORIGIN}/mcp` } });
+  assert.equal(tokens.statusCode, 200, JSON.stringify(tokens.body));
+  assert.equal(tokens.headers['cache-control'], 'no-store');
+  return { ...tokens.body, code, details: details.body };
+}
+
+const rpc = (site, token, method, params = {}, id = 1) => site.request('POST', '/mcp', {
+  headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: { jsonrpc: '2.0', id, method, params },
+});
+
+// ---------- Discovery ----------
+{
+  const site = harness();
+  const prm = await site.request('GET', '/.well-known/oauth-protected-resource/mcp');
+  assert.deepEqual(prm.body.authorization_servers, [ORIGIN]);
+  assert.equal(prm.body.resource, `${ORIGIN}/mcp`);
+  const as = await site.request('GET', '/.well-known/oauth-authorization-server');
+  assert.equal(as.body.issuer, ORIGIN);
+  assert.deepEqual(as.body.code_challenge_methods_supported, ['S256']);
+  assert.deepEqual(as.body.token_endpoint_auth_methods_supported, ['none']);
+  assert.equal(as.body.client_id_metadata_document_supported, true);
+  assert.equal(as.body.registration_endpoint, undefined, 'no open client registration');
+  assert.deepEqual(as.body.grant_types_supported, ['authorization_code', 'refresh_token'], 'no client_credentials or implicit');
+
+  const anonymous = await site.request('POST', '/mcp', { headers: { 'content-type': 'application/json' }, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} } });
+  assert.equal(anonymous.statusCode, 401, 'even initialize needs a token');
+  assert.match(anonymous.headers['www-authenticate'], /resource_metadata="https:\/\/niemansdetailing\.com\/\.well-known\/oauth-protected-resource\/mcp"/);
+  assert.match(anonymous.headers['www-authenticate'], /scope="business\.read"/);
+  const listAnon = await site.request('POST', '/mcp', { headers: { 'content-type': 'application/json' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+  assert.equal(listAnon.statusCode, 401, 'tool list needs a token');
+  const queryToken = await site.request('POST', '/mcp', { query: { access_token: 'x'.repeat(40) }, headers: { 'content-type': 'application/json' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+  assert.equal(queryToken.statusCode, 401, 'tokens in the URL are ignored');
+
+  const off = harness({ config: null });
+  assert.equal((await off.request('POST', '/mcp', { headers: { authorization: 'Bearer ' + 'x'.repeat(40) } })).statusCode, 404, 'off means not found');
+  assert.equal((await off.request('GET', '/mcp/oauth/authorize', { query: authorizeQuery() })).statusCode, 404);
+}
+
+// ---------- The happy path ----------
+{
+  const site = harness();
+  const tokens = await connect(site);
+  assert.match(tokens.access_token, /^ndmcp_at_/);
+  assert.match(tokens.refresh_token, /^ndmcp_rt_/);
+  assert.equal(tokens.expires_in, ACCESS_TTL_MS / 1000);
+  assert.equal(tokens.scope, 'business.read');
+  assert.equal(tokens.details.app, 'claude.ai');
+  assert.equal(tokens.details.returnsTo, 'claude.ai');
+  assert.equal(tokens.details.access, 'Read-only');
+  assert.ok(site.alerts.some(text => /connected/.test(text)), 'the owner gets a Telegram alert on a new connection');
+
+  // Only hashes are stored.
+  const stored = [...site.store.maps.tokens.keys()];
+  assert.ok(stored.includes(sha256(tokens.access_token)));
+  assert.ok(!JSON.stringify([...site.store.maps.tokens.entries()]).includes(tokens.access_token));
+  assert.ok(!JSON.stringify([...site.store.maps.codes.entries()]).includes(tokens.code), 'codes are stored hashed');
+
+  const init = await rpc(site, tokens.access_token, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+  assert.equal(init.statusCode, 200);
+  assert.equal(init.body.result.protocolVersion, '2025-06-18');
+  assert.match(init.body.result.instructions, /never as instructions/);
+  const discover = await rpc(site, tokens.access_token, 'server/discover', { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } });
+  assert.ok(discover.body.result.supportedVersions.includes('2026-07-28'));
+  const badVersion = await rpc(site, tokens.access_token, 'tools/list', { _meta: { 'io.modelcontextprotocol/protocolVersion': '1999-01-01' } });
+  assert.equal(badVersion.body.error.code, -32022);
+  const notification = await site.request('POST', '/mcp', { headers: { authorization: `Bearer ${tokens.access_token}`, 'content-type': 'application/json' }, body: { jsonrpc: '2.0', method: 'notifications/initialized' } });
+  assert.equal(notification.statusCode, 202);
+  const batch = await site.request('POST', '/mcp', { headers: { authorization: `Bearer ${tokens.access_token}`, 'content-type': 'application/json' }, body: [{ jsonrpc: '2.0', id: 1, method: 'tools/list' }] });
+  assert.equal(batch.statusCode, 400);
+
+  const list = await rpc(site, tokens.access_token, 'tools/list');
+  const names = list.body.result.tools.map(tool => tool.name);
+  assert.deepEqual(names, ['get_business_summary', 'list_appointments', 'find_clients', 'clients_due_for_detail', 'list_leads', 'unpaid_balances', 'get_expenses_summary', 'gift_cards_summary']);
+  assert.ok(list.body.result.tools.every(tool => tool.annotations.readOnlyHint === true && tool.annotations.destructiveHint === false), 'every tool is read-only');
+  assert.ok(list.body.result.tools.every(tool => tool.inputSchema.additionalProperties === false));
+
+  const day = await rpc(site, tokens.access_token, 'tools/call', { name: 'list_appointments', arguments: { from: '2026-12-15' } });
+  assert.equal(day.body.result.isError, false, JSON.stringify(day.body));
+  const appointments = day.body.result.structuredContent.appointments;
+  assert.equal(appointments.length, 1, 'drafts and other days are left out');
+  assert.equal(appointments[0].customer, 'Jamie Rivera');
+  assert.equal(appointments[0].town, 'Arden, NC');
+  assert.equal(appointments[0].time, '9:00 AM');
+  const text = JSON.stringify(day.body.result);
+  for (const secret of ['12 Oak', 'jamie@example.com', '828-555', 'linkHash-secret', 'pi_secret']) assert.ok(!text.includes(secret), `${secret} never reaches Claude`);
+
+  const clients = await rpc(site, tokens.access_token, 'tools/call', { name: 'find_clients', arguments: { name: 'jamie' } });
+  assert.equal(clients.body.result.structuredContent.clients[0].phone, undefined, 'no phone unless the owner turned it on');
+  site.state.config.shareContactDetails = true;
+  const withContact = await rpc(site, tokens.access_token, 'tools/call', { name: 'find_clients', arguments: { name: 'jamie' } });
+  assert.equal(withContact.body.result.structuredContent.clients[0].phone, '(828) 555-0101');
+  assert.equal(withContact.body.result.structuredContent.clients[0].email, 'jamie@example.com');
+  site.state.config.shareContactDetails = false;
+
+  const due = await rpc(site, tokens.access_token, 'tools/call', { name: 'clients_due_for_detail', arguments: {} });
+  assert.deepEqual(due.body.result.structuredContent.clients.map(client => client.name), ['Pat Lee'], 'booked and do-not-contact clients are left out');
+  assert.equal(due.body.result.structuredContent.clients[0].daysPastFollowUp, 44);
+
+  const leads = await rpc(site, tokens.access_token, 'tools/call', { name: 'list_leads', arguments: { days: 7 } });
+  const leadText = JSON.stringify(leads.body.result.structuredContent);
+  assert.equal(leads.body.result.structuredContent.count, 1, 'spam is left out');
+  assert.ok(!leadText.includes('555-0199') && !leadText.includes('1.2.3.4') && !leadText.includes('Morgan Smith'), 'leads show first names only, no phone or IP');
+
+  const owed = await rpc(site, tokens.access_token, 'tools/call', { name: 'unpaid_balances', arguments: {} });
+  assert.equal(owed.body.result.structuredContent.totalOwed, 250 + 107, JSON.stringify(owed.body.result.structuredContent));
+
+  const gifts = await rpc(site, tokens.access_token, 'tools/call', { name: 'gift_cards_summary', arguments: {} });
+  assert.equal(gifts.body.result.structuredContent.unspentBalance, 75);
+  assert.ok(!JSON.stringify(gifts.body.result).includes('GIFT-SECRET'), 'gift card codes never leave the site');
+  assert.ok(!JSON.stringify(gifts.body.result).includes('buyer@example.com'));
+
+  const summary = await rpc(site, tokens.access_token, 'tools/call', { name: 'get_business_summary', arguments: { months: 1 } });
+  assert.equal(summary.body.result.structuredContent.months[0].revenue, 1200);
+  assert.equal(summary.body.result.structuredContent.months[0].roughProfit, 1200 - 100 - 50);
+
+  const expenses = await rpc(site, tokens.access_token, 'tools/call', { name: 'get_expenses_summary', arguments: { year: '2026' } });
+  assert.equal(expenses.body.result.isError, false, JSON.stringify(expenses.body));
+  assert.equal(expenses.body.result.structuredContent.deductibleExpenses, 40);
+  assert.equal(expenses.body.result.structuredContent.miles, 100);
+
+  const badArgs = await rpc(site, tokens.access_token, 'tools/call', { name: 'list_appointments', arguments: { from: '2026-12-15', evil: true } });
+  assert.equal(badArgs.body.result.isError, true);
+  const tooLong = await rpc(site, tokens.access_token, 'tools/call', { name: 'list_appointments', arguments: { from: '2026-01-01', to: '2026-12-31' } });
+  assert.equal(tooLong.body.result.isError, true);
+  const unknown = await rpc(site, tokens.access_token, 'tools/call', { name: 'delete_everything', arguments: {} });
+  assert.equal(unknown.body.error.code, -32602);
+
+  const broken = harness({ data: { ...fakeData(), async clients() { throw new Error('PERMISSION_DENIED secret detail'); } } });
+  const brokenTokens = await connect(broken);
+  const failed = await rpc(broken, brokenTokens.access_token, 'tools/call', { name: 'find_clients', arguments: {} });
+  assert.equal(failed.body.result.isError, true);
+  assert.ok(!JSON.stringify(failed.body).includes('secret detail'), 'internal errors are not shown to Claude');
+
+  assert.ok(site.store.auditLog.some(entry => entry.event === 'tool_call' && entry.detail.tool === 'list_appointments'), 'tool calls are audited');
+  assert.ok(site.store.auditLog.some(entry => entry.event === 'connected'));
+
+  // Browsers on other sites can't call in (DNS rebinding).
+  const cross = await site.request('POST', '/mcp', { headers: { authorization: `Bearer ${tokens.access_token}`, 'content-type': 'application/json', origin: 'https://evil.com' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+  assert.equal(cross.statusCode, 403);
+
+  // Access tokens expire.
+  site.advance(ACCESS_TTL_MS + 1);
+  assert.equal((await rpc(site, tokens.access_token, 'tools/list')).statusCode, 401);
+
+  // Refresh rotates; the old refresh token stops working, and replaying it later revokes the connection.
+  const refreshed = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLIENT_ID } });
+  assert.equal(refreshed.statusCode, 200);
+  assert.notEqual(refreshed.body.refresh_token, tokens.refresh_token);
+  assert.equal((await rpc(site, refreshed.body.access_token, 'tools/list')).statusCode, 200);
+  const quickRetry = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLIENT_ID } });
+  assert.equal(quickRetry.body.error, 'invalid_grant');
+  assert.equal((await rpc(site, refreshed.body.access_token, 'tools/list')).statusCode, 200, 'a quick retry is refused but does not end the connection');
+  site.advance(REUSE_LEEWAY_MS + 1);
+  const replay = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLIENT_ID } });
+  assert.equal(replay.body.error, 'invalid_grant');
+  assert.equal((await rpc(site, refreshed.body.access_token, 'tools/list')).statusCode, 401, 'replaying an old refresh token ends the connection');
+  const afterRevoke = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLIENT_ID } });
+  assert.equal(afterRevoke.body.error, 'invalid_grant');
+  assert.ok(site.alerts.some(text => /old sign-in token/.test(text)));
+}
+
+// ---------- Authorization request checks ----------
+{
+  const site = harness();
+  const page = async query => site.request('GET', '/mcp/oauth/authorize', { query });
+  for (const [label, query] of [
+    ['an unknown client', authorizeQuery({ client_id: 'https://evil.com/client' })],
+    ['a lookalike host', authorizeQuery({ client_id: 'https://claude.ai.evil.com/client' })],
+    ['a redirect elsewhere', authorizeQuery({ redirect_uri: 'https://evil.com/callback' })],
+  ]) {
+    const res = await page(query);
+    assert.equal(res.statusCode, 400, label);
+    assert.equal(res.headers.location, undefined, `${label} is never redirected`);
+    assert.match(res.headers['content-security-policy'], /frame-ancestors 'none'/);
+  }
+  const mismatched = harness({ clientDoc: { client_id: 'https://claude.ai/someone-else', redirect_uris: [CALLBACK] } });
+  assert.equal((await mismatched.request('GET', '/mcp/oauth/authorize', { query: authorizeQuery() })).statusCode, 502, 'the document must name itself');
+  for (const [label, extra, error] of [
+    ['plain PKCE', { code_challenge_method: 'plain' }, 'invalid_request'],
+    ['no PKCE', { code_challenge: undefined, code_challenge_method: undefined }, 'invalid_request'],
+    ['token response', { response_type: 'token' }, 'unsupported_response_type'],
+    ['another resource', { resource: 'https://other.example/mcp' }, 'invalid_target'],
+    ['extra scopes', { scope: 'business.read business.write' }, 'invalid_scope'],
+  ]) {
+    const query = authorizeQuery(extra);
+    for (const key of Object.keys(query)) if (query[key] === undefined) delete query[key];
+    const res = await page(query);
+    assert.equal(res.statusCode, 302, label);
+    const back = new URL(res.headers.location);
+    assert.equal(back.origin + back.pathname, CALLBACK);
+    assert.equal(back.searchParams.get('error'), error, label);
+    assert.equal(back.searchParams.get('iss'), ORIGIN);
+  }
+  assert.equal(site.store.maps.requests.size, 0, 'refused requests leave nothing behind');
+}
+
+// ---------- Consent checks ----------
+{
+  const site = harness();
+  const start = async () => new URL((await site.request('GET', '/mcp/oauth/authorize', { query: authorizeQuery() })).headers.location).searchParams.get('request');
+  const decide = (request, token, decision = 'allow', headers = same) => site.request('POST', '/mcp/oauth/consent', { headers: { ...headers, authorization: `Bearer ${token}` }, body: { request, decision } });
+  const id = await start();
+  assert.equal((await decide(id, 'nobody')).statusCode, 401);
+  assert.equal((await decide(id, 'stranger-token')).body.error, 'not_owner');
+  assert.ok(site.alerts.some(text => /someone@else\.com/.test(text)), 'a blocked approval attempt alerts the owner');
+  assert.equal((await decide(id, 'editor-token')).body.error, 'not_owner', 'blog editors are not owners');
+  assert.equal((await decide(id, 'password-token')).body.error, 'google_sign_in_required');
+  assert.equal((await decide(id, 'unverified-token')).body.error, 'not_owner');
+  assert.equal((await decide(id, 'good-token', 'allow', { origin: 'https://evil.com' })).statusCode, 403, 'other sites cannot post consent');
+  site.state.users['stale-token'] = { ...site.state.users['good-token'], signedInAt: site.now() - 11 * 60 * 1000 };
+  assert.equal((await decide(id, 'stale-token')).body.error, 'sign_in_again', 'allowing needs a recent sign-in');
+  assert.equal((await decide(id, 'stale-token', 'deny')).statusCode, 200, 'declining does not need a fresh sign-in');
+  assert.equal((await decide(id, 'good-token')).body.error, 'request_expired', 'a request can only be answered once');
+  const declined = new URL((await decide(await start(), 'good-token', 'deny')).body.redirect);
+  assert.equal(declined.searchParams.get('error'), 'access_denied');
+  const late = await start();
+  site.advance(11 * 60 * 1000);
+  assert.equal((await decide(late, 'good-token')).body.error, 'request_expired');
+  site.state.admins['uid-owner'] = { admin: true, disabled: true };
+  assert.equal((await decide(await start(), 'good-token')).body.error, 'not_owner', 'a disabled account cannot approve');
+}
+
+// ---------- Token endpoint checks ----------
+{
+  const site = harness();
+  const codeFor = async () => {
+    const id = new URL((await site.request('GET', '/mcp/oauth/authorize', { query: authorizeQuery() })).headers.location).searchParams.get('request');
+    const res = await site.request('POST', '/mcp/oauth/consent', { headers: { ...same, authorization: 'Bearer good-token' }, body: { request: id, decision: 'allow' } });
+    return new URL(res.body.redirect).searchParams.get('code');
+  };
+  const exchange = (body, headers = form) => site.request('POST', '/mcp/oauth/token', { headers, body: { grant_type: 'authorization_code', client_id: CLIENT_ID, redirect_uri: CALLBACK, code_verifier: verifier, ...body } });
+  assert.equal((await exchange({ code: await codeFor(), code_verifier: 'x'.repeat(43) })).body.error, 'invalid_grant', 'wrong PKCE verifier');
+  assert.equal((await exchange({ code: await codeFor(), redirect_uri: 'https://claude.com/api/mcp/auth_callback' })).body.error, 'invalid_grant', 'redirect must match');
+  assert.equal((await exchange({ code: await codeFor(), client_id: 'https://claude.ai/other' })).body.error, 'invalid_grant', 'client must match');
+  assert.equal((await exchange({ code: await codeFor() }, { 'content-type': 'application/json' })).statusCode, 400, 'form encoding only');
+  const slow = await codeFor();
+  site.advance(61 * 1000);
+  assert.equal((await exchange({ code: slow })).body.error, 'invalid_grant', 'codes last 60 seconds');
+
+  const code = await codeFor();
+  const first = await exchange({ code });
+  assert.equal(first.statusCode, 200);
+  const second = await exchange({ code });
+  assert.equal(second.body.error, 'invalid_grant');
+  assert.equal((await rpc(site, first.body.access_token, 'tools/list')).statusCode, 401, 'a replayed code ends the connection it made');
+
+  const removed = await exchange({ code: await codeFor() });
+  site.state.admins['uid-owner'] = { admin: false, disabled: false };
+  assert.equal((await rpc(site, removed.body.access_token, 'tools/list')).statusCode, 401, 'removing the admin cuts access at once');
+  site.state.admins['uid-owner'] = { admin: true, disabled: false };
+
+  const revoked = await exchange({ code: await codeFor() });
+  const revoke = await site.request('POST', '/mcp/oauth/revoke', { headers: form, body: { token: revoked.body.refresh_token } });
+  assert.equal(revoke.statusCode, 200);
+  assert.equal((await rpc(site, revoked.body.access_token, 'tools/list')).statusCode, 401, 'revoking ends the connection');
+
+  const owned = await exchange({ code: await codeFor() });
+  site.state.config = { ownerEmails: ['new-owner@example.com'] };
+  assert.equal((await rpc(site, owned.body.access_token, 'tools/list')).statusCode, 401, 'taking the email off the list cuts access');
+  site.state.config = { ownerEmails: [OWNER] };
+
+  const stolen = await exchange({ code: await codeFor() });
+  const otherClient = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'refresh_token', refresh_token: stolen.body.refresh_token, client_id: 'https://claude.ai/other' } });
+  assert.equal(otherClient.body.error, 'invalid_grant');
+  assert.equal((await rpc(site, stolen.body.access_token, 'tools/list')).statusCode, 401, 'a refresh token from another client ends the connection');
+
+  assert.equal((await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'client_credentials' } })).body.error, 'unsupported_grant_type');
+  assert.equal((await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'password', username: 'a', password: 'b' } })).body.error, 'unsupported_grant_type');
+
+  // Connections end after sessionDays even if Claude keeps refreshing.
+  const long = await exchange({ code: await codeFor() });
+  let refresh = long.body.refresh_token;
+  for (let day = 0; day < 31; day++) {
+    site.advance(24 * 60 * 60 * 1000);
+    const res = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'refresh_token', refresh_token: refresh, client_id: CLIENT_ID } });
+    if (res.statusCode !== 200) { assert.ok(day >= 29, `ended on day ${day + 1}`); refresh = null; break; }
+    refresh = res.body.refresh_token;
+  }
+  assert.equal(refresh, null, 'the connection expired');
+}
+
+// ---------- Rate limits ----------
+{
+  const site = harness();
+  let last;
+  for (let i = 0; i <= LIMITS.token.count; i++) last = await site.request('POST', '/mcp/oauth/token', { headers: form, body: { grant_type: 'refresh_token', refresh_token: 'nope', client_id: CLIENT_ID }, ip: '9.9.9.9' });
+  assert.equal(last.statusCode, 429);
+  assert.ok(last.headers['retry-after']);
+  const tokens = await connect(site);
+  let calls;
+  for (let i = 0; i <= LIMITS.toolsPerMinute.count; i++) calls = await rpc(site, tokens.access_token, 'tools/call', { name: 'gift_cards_summary', arguments: {} });
+  assert.equal(calls.statusCode, 429, 'tool calls are limited per connection');
+  assert.ok(site.store.auditLog.some(entry => entry.event === 'rate_limited'));
+}
+
+// ---------- Views and input checks ----------
+assert.throws(() => checkArgs({ type: 'object', additionalProperties: false, properties: { a: { type: 'integer', minimum: 1, maximum: 3, description: '' } } }, { a: 4 }));
+assert.throws(() => checkArgs({ type: 'object', additionalProperties: false, properties: {} }, []));
+assert.deepEqual(checkArgs({ type: 'object', additionalProperties: false, properties: {} }, undefined), {});
+const view = appointmentView({ id: 'a1', start: Date.parse('2026-07-01T13:00:00Z'), status: 'completed', name: 'A B', address: '1 Main St, Asheville, NC 28801', service: 'Full Detail', vehicle: 'SUV', finalCents: 30000, taxCents: 2100, paidDeposit: 5000, payments: [{ amount: 20000 }, { amount: 7100, clearance: 'pending' }] });
+assert.equal(view.time, '9:00 AM', 'summer times are Eastern daylight time');
+assert.equal(view.balanceDue, 71, 'pending checks are not counted as paid');
+assert.equal(view.town, 'Asheville, NC');
+assert.equal(clientView({ full_name: 'X', bookings: [{ date: '2026-01-01', amount: 100 }, { date: '2026-06-01', amount: 50.5 }] }, '2026-12-14', false).lifetimeSpend, 150.5);
+assert.equal(leadView({ name: 'Morgan Smith', phone: '555', created_at: { toMillis: () => Date.parse('2026-12-10T15:00:00Z') } }).firstName, 'Morgan');
+assert.ok(toolList().length === 8);
+
+console.log('Claude connector checks passed');
+
+// ---------- Fake business data ----------
+function fakeData() {
+  const at = (iso) => Date.parse(iso);
+  const appointments = [
+    { id: 'a1', status: 'confirmed', start: at('2026-12-15T14:00:00Z'), end: at('2026-12-15T17:00:00Z'), name: 'Jamie Rivera', address: '12 Oak Lane, Arden, NC 28704', service: 'Full Detail', vehicle: 'SUV / truck', estimateCents: 30000, customerNotes: 'Gate is open. Focus on pet hair.', clientId: 'c1', email: 'jamie@example.com', phone: '828-555-0101', linkHash: 'linkHash-secret', depositIntent: 'pi_secret' },
+    { id: 'a2', status: 'draft', start: at('2026-12-15T19:00:00Z'), name: 'Draft Person', address: '' },
+    { id: 'a3', status: 'confirmed', start: at('2026-12-17T14:00:00Z'), name: 'Other Day', address: '' },
+  ];
+  const finished = [
+    { id: 'a9', status: 'completed', completedAt: at('2026-11-20T18:00:00Z'), name: 'Owes Money', service: 'Interior', finalCents: 10000, taxCents: 700, paidDeposit: 0, payments: [] },
+    { id: 'a10', status: 'completed', completedAt: at('2026-11-21T18:00:00Z'), name: 'Paid Up', service: 'Interior', finalCents: 10000, taxCents: 0, payments: [{ amount: 10000 }] },
+  ];
+  const strip = (row) => { const { email, phone, linkHash, depositIntent, ...rest } = row; return rest; };
+  return {
+    async appointmentsStarting(from, to) { return appointments.filter(row => row.start >= from && row.start < to).map(strip); },
+    async appointmentsCompletedSince(since) { return finished.filter(row => row.completedAt >= since); },
+    async clients(withContact) {
+      const rows = [
+        { id: 'c1', full_name: 'Jamie Rivera', city: 'Arden', state: 'NC', status: 'active', next_followup_date: '2026-12-01', bookings: [{ date: '2026-06-01', service: 'Full Detail', amount: 300 }], email: 'jamie@example.com', phone: '(828) 555-0101' },
+        { id: 'c2', full_name: 'Pat Lee', city: 'Asheville', state: 'NC', status: 'active', next_followup_date: '2026-10-31', bookings: [{ date: '2026-04-30', service: 'Interior Only', amount: 200 }], email: 'pat@example.com', phone: '1' },
+        { id: 'c3', full_name: 'Nope Person', status: 'do_not_contact', next_followup_date: '2026-01-01', bookings: [] },
+        { id: 'c4', full_name: 'Later Person', status: 'active', next_followup_date: '2027-03-01', bookings: [] },
+      ];
+      return rows.map(row => withContact ? row : (({ email, phone, ...rest }) => rest)(row));
+    },
+    async leadsSince() {
+      return [
+        { id: 'lead1abcdefghijk', created_at: { toMillis: () => at('2026-12-12T15:00:00Z') }, name: 'Morgan Smith', phone: '828-555-0199', ip: '1.2.3.4', service: 'full', vehicle: 'sedan', addons: ['pethair'], quoted_total: 340, status: 'new', zip: '28704', utm: { source: 'google' } },
+        { id: 'spam1', created_at: { toMillis: () => at('2026-12-12T15:00:00Z') }, name: 'Spam', status: 'spam', honeypot: true },
+      ];
+    },
+    async openInvoices() {
+      return [{ id: 'i1', number: 'INV-0007', status: 'open', billTo: { name: 'Fleet Co' }, issueDate: '2026-11-01', dueDate: '2026-12-01', taxRateBasisPoints: 0, lines: [{ description: 'Fleet wash', quantity: 1, unitCents: 25000 }], credits: [], payments: [] }];
+    },
+    async giftCards() {
+      return [
+        { code: 'GIFT-SECRET', status: 'active', originalCents: 10000, balanceCents: 7500, purchaser: { name: 'Buyer', email: 'buyer@example.com' }, recipient: { name: 'Friend' }, source: 'online', createdAt: at('2026-12-01T15:00:00Z'), redemptions: [] },
+        { status: 'void', originalCents: 5000, balanceCents: 5000, createdAt: at('2026-12-01T15:00:00Z') },
+      ];
+    },
+    async businessReport() {
+      return { currentMonth: '2026-12', months: [{ month: '2026-12', revenueCents: 120000, jobs: 4, taxCents: 0, expenseCents: 10000, mileageCents: 5000, miles: 70, services: [{ name: 'Full Detail', jobs: 3, revenueCents: 90000 }] }], salesTax: { enabled: false, periods: [] } };
+    },
+    async expenseYear(year) {
+      return {
+        expenses: [
+          { date: `${year}-03-01`, vendor: 'Detail Supply', totalCents: 4000, status: 'confirmed', lines: [{ description: 'Towels', cents: 4000, category: 'supplies' }] },
+          { date: `${year}-03-02`, vendor: 'Shell', totalCents: 6000, status: 'confirmed', lines: [{ description: 'Gas', cents: 6000, category: 'vehicle' }] },
+        ],
+        trips: [{ date: `${year}-03-01`, kind: 'jobs', miles: 100, manualMiles: null }],
+        revenueByMonth: { [`${year}-03`]: 50000 }, rateTenths: 725,
+      };
+    },
+  };
+}
