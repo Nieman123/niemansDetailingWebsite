@@ -216,7 +216,8 @@ export function renderRichText(content) {
 
     const headingMatch = trimmed.match(/^(#{1,6})\s+(.*)$/);
     if (headingMatch) {
-      const level = headingMatch[1].length;
+      // Posts already have the page title as their H1, so content headings start at H2.
+      const level = Math.max(2, headingMatch[1].length);
       blocks.push(`<h${level}>${renderInline(headingMatch[2])}</h${level}>`);
       idx += 1;
       continue;

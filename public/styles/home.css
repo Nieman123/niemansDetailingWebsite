@@ -178,6 +178,17 @@
   white-space: nowrap;
 }
 
+.price-table-wrap { overflow-x: auto; border: 1px solid var(--nd-line); border-radius: var(--nd-radius-lg); }
+.price-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; }
+.price-table th, .price-table td { padding: 14px 16px; border-bottom: 1px solid var(--nd-line); text-align: left; }
+.price-table tbody tr:last-child > * { border-bottom: 0; }
+.price-table thead th { color: var(--nd-muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.price-table tbody th { font-weight: 600; }
+.price-table tbody th a { color: var(--nd-text); text-decoration: none; }
+.price-table tbody th a:hover { color: var(--nd-gold); }
+.price-table tbody th span { display: block; margin-top: 2px; color: var(--nd-muted); font-size: 13px; font-weight: 400; }
+.price-table td { color: var(--nd-gold); font-family: var(--nd-font-display); font-weight: 700; white-space: nowrap; }
+
 @media (max-width: 960px) {
   .service-feature-grid { grid-template-columns: 1fr 1fr; }
   .service-feature--top { grid-column: 1 / -1; flex-direction: row; }
@@ -189,6 +200,10 @@
   .service-feature--top { flex-direction: column; }
   .service-feature--top img { width: 100%; aspect-ratio: 4 / 3; }
   .service-list { grid-template-columns: 1fr; }
+  .price-table { min-width: 0; font-size: 14px; }
+  .price-table th, .price-table td { padding: 12px 8px; }
+  .price-table thead th { font-size: 11px; letter-spacing: 0; }
+  .price-table tbody th { width: 40%; }
 }
 
 /* ---------- Steps ---------- */

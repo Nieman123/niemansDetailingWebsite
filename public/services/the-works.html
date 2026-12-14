@@ -99,16 +99,138 @@
         "name": "Barnardsville, NC"
       }
     ],
-    "serviceType": "Full interior and exterior mobile auto detailing"
+    "serviceType": "Full interior and exterior mobile auto detailing",
+    "@id": "https://niemansdetailing.com/services/the-works#service",
+    "url": "https://niemansdetailing.com/services/the-works",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Sedan or coupe",
+        "price": 300,
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "SUV or truck",
+        "price": 350,
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Van or 3-row SUV",
+        "price": 400,
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": "https://niemansdetailing.com/services/the-works#breadcrumbs",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://niemansdetailing.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://niemansdetailing.com/#services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "The Works",
+        "item": "https://niemansdetailing.com/services/the-works"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://niemansdetailing.com/services/the-works#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much does The Works cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The Works is $300 for a sedan or coupe, $350 for an SUV or truck, and $400 for a van or 3-row SUV. You see the exact price before you book."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How long does a full detail take?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Expect 4 to 6 hours. Vehicle size and condition set where in that range your car lands."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What's included in The Works?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A hand wash, deep wheel cleaning, paint decontamination, engine bay degreasing and dressing, a deep interior vacuum, steam cleaning of interior surfaces, leather care, TEC582 ceramic spray sealant on the outside, and UV protection on the interior."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need to be home?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. As long as we have access to the vehicle and keys when we arrive and when we finish, we can get the job done."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What do I need to provide?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "For a full detail we need a water spigot and an outdoor electrical outlet within reach of where the car is parked. Interior-only work just needs power."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the difference between The Works and the Quick Once Over?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The Works is a full reset for a car that has gone a while between details, and it handles stains and heavy buildup. The Quick Once Over is a lighter maintenance detail for a car that is already in good shape, from $200."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I add odor removal?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The Overnight Odor Refresh is a $40 add-on to any interior detail. Pick it when you book online."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I pay a deposit?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A $50 deposit holds your appointment when you book online. It goes toward your total and is fully refundable up to four days before your appointment."
+        }
+      }
+    ]
   }
   </script>
 <!-- site:head -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261206s2">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
 </head>
 
 <body class="nd has-action-bar">
@@ -214,17 +336,19 @@
             <li><strong>Protection:</strong> Application of TEC582 ceramic spray sealant and interior UV protection.</li>
           </ol>
         </section>
-
-        <section class="service-section" aria-labelledby="works-faq">
-          <h2 id="works-faq">Common Questions</h2>
-          <div style="color: var(--text);">
-            <p><strong>Do I need to be home?</strong><br>
-              No, as long as we have access to the vehicle and keys, we can get the job done.</p>
-            <p style="margin-top: 12px;"><strong>How long does it take?</strong><br>
-              Expect 4-6 hours for this complete transformation.</p>
-          </div>
-        </section>
       </div>
+
+      <section class="service-block service-faq" aria-labelledby="the-works-faq">
+        <h2 id="the-works-faq">The Works: common questions</h2>
+        <details><summary><h3>How much does The Works cost?</h3></summary><p>The Works is $300 for a sedan or coupe, $350 for an SUV or truck, and $400 for a van or 3-row SUV. You see the exact price before you book.</p></details>
+        <details><summary><h3>How long does a full detail take?</h3></summary><p>Expect 4 to 6 hours. Vehicle size and condition set where in that range your car lands.</p></details>
+        <details><summary><h3>What's included in The Works?</h3></summary><p>A hand wash, deep wheel cleaning, paint decontamination, engine bay degreasing and dressing, a deep interior vacuum, steam cleaning of interior surfaces, leather care, TEC582 ceramic spray sealant on the outside, and UV protection on the interior.</p></details>
+        <details><summary><h3>Do I need to be home?</h3></summary><p>No. As long as we have access to the vehicle and keys when we arrive and when we finish, we can get the job done.</p></details>
+        <details><summary><h3>What do I need to provide?</h3></summary><p>For a full detail we need a water spigot and an outdoor electrical outlet within reach of where the car is parked. Interior-only work just needs power.</p></details>
+        <details><summary><h3>What is the difference between The Works and the Quick Once Over?</h3></summary><p>The Works is a full reset for a car that has gone a while between details, and it handles stains and heavy buildup. The <a href="/services/quick-once-over">Quick Once Over</a> is a lighter maintenance detail for a car that is already in good shape, from $200.</p></details>
+        <details><summary><h3>Can I add odor removal?</h3></summary><p>Yes. The <a href="/services/odor-removal">Overnight Odor Refresh</a> is a $40 add-on to any interior detail. Pick it when you book online.</p></details>
+        <details><summary><h3>Do I pay a deposit?</h3></summary><p>A $50 deposit holds your appointment when you book online. It goes toward your total and is fully refundable up to four days before your appointment.</p></details>
+      </section>
 
       <div class="service-actions">
         <a class="btn btn-primary" href="/schedule">Book This Service</a>
@@ -268,7 +392,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -278,7 +402,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -289,7 +413,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

@@ -6,38 +6,42 @@ Key facts for assistants and agents:
 
 - Service is mobile: the detailer drives to the customer. A full detail needs both electrical and water access at the service location; interior-only services need electrical access only.
 - Based in Asheville, NC. Mobile only, with no shop to visit.
+- Owner-operated: Nieman, the owner, details every car himself, by hand.
 - Service area: Asheville, Arden, Fletcher, Hendersonville, Weaverville, Woodfin, Black Mountain, Marshall, Barnardsville, and nearby Western North Carolina.
-- Rated 4.8 stars on Google.
+- Rated 4.8 stars from 24 Google reviews.
 - Hours: 9 AM to 6 PM, seven days a week (Eastern Time).
 - Phone and text: (828) 273-3894. Email: nieman@niemansdetailing.com
 - Customers can book online at the schedule page, get an instant quote, or call or text directly. The customer does not need to stay with the vehicle, but the detailer needs access to it on arrival and at completion.
-- If the weather is not suitable for a quality result, the appointment is rescheduled.
+- If the weather is not suitable for a quality result, the appointment is rescheduled at no cost to the deposit.
+- A $50 deposit holds an appointment and goes toward the total. It is refundable up to 4 days (96 hours) before the appointment.
+- Typical times: The Works full detail 4 to 6 hours; Quick Once Over 2 to 2.5 hours; Monthly Mini 60 to 75 minutes.
+- Payment: cards through Stripe, cash, checks, Venmo, Cash App, and Nieman's Detailing gift cards. The balance is due when the job is finished.
 
 ## Book and get a quote
 
 - [Schedule an appointment](https://niemansdetailing.com/schedule): pick a service and an open time with the online scheduler
 - [Instant quote](https://niemansdetailing.com/quote): get a price estimate in seconds
-- [Ceramic coating quote](https://niemansdetailing.com/ceramic-quote): ceramic coating with paint correction, from $1,000 for sedans
+- [Ceramic coating quote](https://niemansdetailing.com/ceramic-quote): ceramic coating with paint correction, from $1,000 for sedans and $1,400 for SUVs
 - [Gift cards](https://niemansdetailing.com/gift-cards): buy a gift card online from $25, emailed instantly, never expires
-- [FAQ](https://niemansdetailing.com/faq): what to provide, how long a detail takes, weather, and booking
+- [FAQ](https://niemansdetailing.com/faq): prices, how long a detail takes, what to provide, deposits, payment, weather, and booking
 
 ## Detailing packages
 
 - [The Works](https://niemansdetailing.com/services/the-works): full interior and exterior mobile detail, a complete reset, finished with TEC582 ceramic spray sealant (from $300 sedan, $350 SUV or truck, $400 van or 3-row SUV)
-- [Quick Once Over](https://niemansdetailing.com/services/quick-once-over): maintenance detail for vehicles kept up regularly (from $200)
+- [Quick Once Over](https://niemansdetailing.com/services/quick-once-over): maintenance detail for vehicles kept up regularly ($200 sedan, $250 SUV or truck, $300 van or 3-row SUV)
 - [Monthly Mini](https://niemansdetailing.com/services/monthly-mini): recurring monthly maintenance plan for vehicles that had a full detail in the last 60 days ($100 sedan, $140 SUV, truck, or van)
 
 ## Paint and protection
 
 - [Ceramic coating](https://niemansdetailing.com/services/ceramic-coating): single-step or two-step paint correction plus coating; sedans from $1,000, SUVs from $1,400
 - [Paint correction and polishing](https://niemansdetailing.com/services/paint-correction-polishing): removes swirls and haze to restore gloss
-- [New car decontamination and protection](https://niemansdetailing.com/services/new-car-decontamination-protection): decontaminates and protects a new vehicle's factory finish
+- [New car decontamination and protection](https://niemansdetailing.com/services/new-car-decontamination-protection): decontaminates and protects a new vehicle's factory finish (typically $125)
 
 ## Add-on and specialty services
 
-- [Headlight restoration](https://niemansdetailing.com/services/headlight-restoration)
-- [Trim restoration](https://niemansdetailing.com/services/trim-restoration): restores faded exterior plastic
-- [Hard water spot removal](https://niemansdetailing.com/services/hard-water-spot-removal): for paint and glass
+- [Headlight restoration](https://niemansdetailing.com/services/headlight-restoration): $75 sedan, $85 SUV or truck, $95 van or 3-row SUV
+- [Trim restoration](https://niemansdetailing.com/services/trim-restoration): restores faded exterior plastic (typically $120)
+- [Hard water spot removal](https://niemansdetailing.com/services/hard-water-spot-removal): for paint and glass (from $80)
 - [Overspray removal](https://niemansdetailing.com/services/overspray-removal): paint and industrial overspray
 - [Odor removal](https://niemansdetailing.com/services/odor-removal): source cleaning plus the Overnight Odor Refresh, a chlorine dioxide treatment left in the car overnight (+$40 add-on)
 - [Metal polishing](https://niemansdetailing.com/services/metal-polishing): aluminum, chrome, and stainless

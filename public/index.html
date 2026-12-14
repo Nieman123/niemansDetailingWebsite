@@ -58,11 +58,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
 
   <link rel="preload" as="image" href="/images/carpics/srv_pics/rx7-foam-1024.webp" imagesrcset="/images/carpics/srv_pics/rx7-foam-640.webp 640w, /images/carpics/srv_pics/rx7-foam-1024.webp 1024w, /images/carpics/srv_pics/rx7-foam-1375.webp 1375w" imagesizes="(max-width: 900px) 100vw, 560px" fetchpriority="high">
-  <link rel="stylesheet" href="/styles/home.css?v=20261213a">
+  <link rel="stylesheet" href="/styles/home.css?v=20261214seo">
   <link rel="stylesheet" href="/styles/vacation-notice.css?v=20261130">
 
   <script type="application/ld+json">
@@ -262,6 +262,25 @@
           }
         }
       ]
+    },
+    "founder": {
+      "@type": "Person",
+      "@id": "https://niemansdetailing.com/#nieman",
+      "name": "Nieman",
+      "jobTitle": "Owner and detailer",
+      "url": "https://niemansdetailing.com/#about",
+      "image": "https://niemansdetailing.com/images/profile/nieman-800.webp",
+      "description": "Owner-operator of Nieman's Detailing in Asheville, NC. Details every car himself, by hand, at the customer's home or work.",
+      "worksFor": {
+        "@id": "https://niemansdetailing.com/#business"
+      },
+      "knowsAbout": [
+        "Mobile car detailing",
+        "Paint correction",
+        "Ceramic coating",
+        "Interior detailing",
+        "Odor removal"
+      ]
     }
   }
   </script>
@@ -337,7 +356,7 @@
             <a class="btn btn-ghost btn-lg" href="/quote" data-track="Hero Quote">Get my price</a>
           </div>
           <ul class="hero__proof" aria-label="Why customers book">
-            <li><span class="stars" aria-hidden="true">★★★★★</span> Five-star rated on Google</li>
+            <li><span class="stars" aria-hidden="true">★★★★★</span> 4.8 stars from 24 Google reviews</li>
             <li><svg aria-hidden="true"><use href="#i-pin"/></svg> Comes to you</li>
           </ul>
         </div>
@@ -415,6 +434,22 @@
           </article>
         </div>
 
+        <h3 class="service-list-title">Prices by vehicle size</h3>
+        <div class="price-table-wrap">
+          <table class="price-table">
+            <caption class="sr-only">Detailing package prices by vehicle size</caption>
+            <thead>
+              <tr><th scope="col">Package</th><th scope="col">Sedan or coupe</th><th scope="col">SUV or truck</th><th scope="col">Van or 3-row SUV</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><a href="/services/the-works">The Works</a><span>Full detail, 4 to 6 hours</span></th><td>$300</td><td>$350</td><td>$400</td></tr>
+              <tr><th scope="row"><a href="/services/quick-once-over">Quick Once Over</a><span>Maintenance, 2 to 2.5 hours</span></th><td>$200</td><td>$250</td><td>$300</td></tr>
+              <tr><th scope="row"><a href="/services/monthly-mini">Monthly Mini</a><span>Monthly, after a full detail</span></th><td>$100</td><td>$140</td><td>$140</td></tr>
+              <tr><th scope="row"><a href="/services/headlight-restoration">Headlight restoration</a><span>Restores cloudy lenses</span></th><td>$75</td><td>$85</td><td>$95</td></tr>
+            </tbody>
+          </table>
+        </div>
+
         <h3 class="service-list-title">Specialty services</h3>
         <ul class="service-list">
           <li><a href="/services/headlight-restoration"><span>Headlight restoration</span><span class="service-list__price">$75–$95</span></a></li>
@@ -423,7 +458,7 @@
           <li><a href="/services/monthly-mini"><span>Monthly Mini maintenance</span><span class="service-list__price">$100–$140</span></a></li>
           <li><a href="/services/new-car-decontamination-protection"><span>New car decontamination</span><span class="service-list__price">$125</span></a></li>
           <li><a href="/services/hard-water-spot-removal"><span>Hard water spot removal</span><span class="service-list__price">From $80</span></a></li>
-          <li><a href="/services/odor-removal"><span>Odor removal</span><span class="service-list__price">Quote</span></a></li>
+          <li><a href="/services/odor-removal"><span>Odor removal</span><span class="service-list__price">+$40 add-on</span></a></li>
           <li><a href="/services/overspray-removal"><span>Overspray removal</span><span class="service-list__price">Quote</span></a></li>
           <li><a href="/services/metal-polishing"><span>Metal polishing</span><span class="service-list__price">Quote</span></a></li>
         </ul>
@@ -511,7 +546,7 @@
             <p class="eyebrow">Reviews</p>
             <h2 id="reviews-heading" class="h-section">Neighbors who'd book again</h2>
           </div>
-          <p class="reviews-score"><span class="stars" aria-hidden="true">★★★★★</span><span>Five-star rated on Google</span></p>
+          <p class="reviews-score"><span class="stars" aria-hidden="true">★★★★★</span><span>4.8 stars from 24 Google reviews</span></p>
         </div>
         <div class="testimonial-list">
           <blockquote>
@@ -651,7 +686,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -661,7 +696,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -672,7 +707,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

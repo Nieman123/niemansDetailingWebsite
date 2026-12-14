@@ -60,6 +60,7 @@
 .ceramic-faq details { border-top: 1px solid #3d3555; }
 .ceramic-faq details:last-child { border-bottom: 1px solid #3d3555; }
 .ceramic-faq summary { padding: 20px 26px 20px 0; font-weight: 600; cursor: pointer; line-height: 1.5; }
+.ceramic-faq summary h3 { display: inline; margin: 0; font: inherit; color: inherit; }
 .ceramic-faq details p { margin-top: 0; font-size: .93rem; }
 .ceramic-final { text-align: center; padding: 50px 24px; border-radius: 14px; background: var(--nd-surface, #16132a); border: 1px solid var(--nd-line-strong, #3d3555); }
 .ceramic-final span { display: block; margin-top: 16px; font-size: .78rem; color: #a7a2bc; }

@@ -99,16 +99,94 @@
         "name": "Barnardsville, NC"
       }
     ],
-    "serviceType": "New vehicle decontamination and paint protection"
+    "serviceType": "New vehicle decontamination and paint protection",
+    "@id": "https://niemansdetailing.com/services/new-car-decontamination-protection#service",
+    "url": "https://niemansdetailing.com/services/new-car-decontamination-protection",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Typical price",
+        "price": 125,
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": "https://niemansdetailing.com/services/new-car-decontamination-protection#breadcrumbs",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://niemansdetailing.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://niemansdetailing.com/#services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "New Car Decontamination and Protection",
+        "item": "https://niemansdetailing.com/services/new-car-decontamination-protection"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://niemansdetailing.com/services/new-car-decontamination-protection#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much is new car decontamination and protection?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The typical price is $125."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "My car is brand new, does it really need this?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Factory protection is minimal, and rail dust from transport is very common and can rust if left on the paint."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "When should I book it?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "As soon as you can after you take delivery, before contamination has time to bond and before the first wash adds swirls."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is this a ceramic coating?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "This package includes a sealant. For ceramic protection with paint correction, compare our ceramic coating packages and get a personal coating quote."
+        }
+      }
+    ]
   }
   </script>
 <!-- site:head -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261206s2">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
 </head>
 
 <body class="nd has-action-bar">
@@ -213,20 +291,15 @@
             <li><strong>Sealant:</strong> Application of long-term synthetic protection.</li>
           </ol>
         </section>
-
-        <section class="service-section" aria-labelledby="newcar-faq">
-          <h2 id="newcar-faq">Common Questions</h2>
-          <div style="color: var(--text);">
-            <p><strong>My car is brand new, does it really need this?</strong><br>
-              Yes! Factory protection is minimal, and rail dust from transport is very common and can rust if left on
-              the paint.</p>
-            <p style="margin-top: 12px;"><strong>Is this a ceramic coating?</strong><br>
-              This package includes a sealant. For ceramic protection with paint correction, compare our
-              <a href="/services/ceramic-coating">ceramic coating packages</a> and
-              <a href="/ceramic-quote">get a personal coating quote</a>. We’ll confirm the product, lifespan, and care requirements with your quote.</p>
-          </div>
-        </section>
       </div>
+
+      <section class="service-block service-faq" aria-labelledby="new-car-decontamination-protection-faq">
+        <h2 id="new-car-decontamination-protection-faq">New car protection: common questions</h2>
+        <details><summary><h3>How much is new car decontamination and protection?</h3></summary><p>The typical price is $125.</p></details>
+        <details><summary><h3>My car is brand new, does it really need this?</h3></summary><p>Yes. Factory protection is minimal, and rail dust from transport is very common and can rust if left on the paint.</p></details>
+        <details><summary><h3>When should I book it?</h3></summary><p>As soon as you can after you take delivery, before contamination has time to bond and before the first wash adds swirls.</p></details>
+        <details><summary><h3>Is this a ceramic coating?</h3></summary><p>This package includes a sealant. For ceramic protection with paint correction, compare our <a href="/services/ceramic-coating">ceramic coating packages</a> and <a href="/ceramic-quote">get a personal coating quote</a>.</p></details>
+      </section>
 
       <div class="service-actions">
         <a class="btn btn-primary" href="/schedule">Book This Service</a>
@@ -271,7 +344,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -281,7 +354,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -292,7 +365,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

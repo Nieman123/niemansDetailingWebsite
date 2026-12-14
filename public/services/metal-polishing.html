@@ -99,16 +99,86 @@
         "name": "Barnardsville, NC"
       }
     ],
-    "serviceType": "Aluminum, chrome, and stainless metal polishing"
+    "serviceType": "Aluminum, chrome, and stainless metal polishing",
+    "@id": "https://niemansdetailing.com/services/metal-polishing#service",
+    "url": "https://niemansdetailing.com/services/metal-polishing"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": "https://niemansdetailing.com/services/metal-polishing#breadcrumbs",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://niemansdetailing.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://niemansdetailing.com/#services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Metal Polishing",
+        "item": "https://niemansdetailing.com/services/metal-polishing"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://niemansdetailing.com/services/metal-polishing#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much does metal polishing cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Metal polishing is quoted per job because it depends on how much metal there is and its condition. Call or text (828) 273-3894 with a photo for a quote."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What metals can you polish?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Aluminum, chrome, and stainless steel, such as Airstream panels, truck wheels, and marine or trailer parts. The process is adjusted to the alloy and its condition."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can you fix dents?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No, we strictly restore the surface finish. Dents require professional metal work."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How long does the shine last?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It depends on storage and exposure. A sealed finish typically lasts 6 to 12 months; unsealed metal can oxidize faster."
+        }
+      }
+    ]
   }
   </script>
 <!-- site:head -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261206s2">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
 </head>
 
 <body class="nd has-action-bar">
@@ -214,18 +284,15 @@
             <li><strong>Protection:</strong> We apply a sealant to protect the raw metal from future oxidation.</li>
           </ol>
         </section>
-
-        <section class="service-section" aria-labelledby="metal-faq">
-          <h2 id="metal-faq">Common Questions</h2>
-          <div style="color: var(--text);">
-            <p><strong>Can you fix dents?</strong><br>
-              No, we strictly restore the surface finish. Dents require professional metal work.</p>
-            <p style="margin-top: 12px;"><strong>How long does the shine last?</strong><br>
-              It depends on storage and exposure. A sealed finish typically lasts 6-12 months; unsealed metal can
-              oxidize faster.</p>
-          </div>
-        </section>
       </div>
+
+      <section class="service-block service-faq" aria-labelledby="metal-polishing-faq">
+        <h2 id="metal-polishing-faq">Metal polishing: common questions</h2>
+        <details><summary><h3>How much does metal polishing cost?</h3></summary><p>Metal polishing is quoted per job because it depends on how much metal there is and its condition. Call or text (828) 273-3894 with a photo for a quote.</p></details>
+        <details><summary><h3>What metals can you polish?</h3></summary><p>Aluminum, chrome, and stainless steel, such as Airstream panels, truck wheels, and marine or trailer parts. The process is adjusted to the alloy and its condition.</p></details>
+        <details><summary><h3>Can you fix dents?</h3></summary><p>No, we strictly restore the surface finish. Dents require professional metal work.</p></details>
+        <details><summary><h3>How long does the shine last?</h3></summary><p>It depends on storage and exposure. A sealed finish typically lasts 6 to 12 months; unsealed metal can oxidize faster.</p></details>
+      </section>
 
       <div class="service-actions">
         <a class="btn btn-primary" href="/schedule">Book This Service</a>
@@ -269,7 +336,7 @@
           <p>Owner-operated mobile detailing serving Asheville and Western North Carolina.</p>
         </div>
         <div>
-          <h3>Services</h3>
+          <p class="site-footer__heading">Services</p>
           <ul>
             <li><a href="/services/the-works">The Works</a></li>
             <li><a href="/services/quick-once-over">Quick Once Over</a></li>
@@ -279,7 +346,7 @@
           </ul>
         </div>
         <div>
-          <h3>Areas</h3>
+          <p class="site-footer__heading">Areas</p>
           <ul>
             <li><a href="/asheville-detailing">Asheville</a></li>
             <li><a href="/weaverville-detailing">Weaverville</a></li>
@@ -290,7 +357,7 @@
           </ul>
         </div>
         <div>
-          <h3>Contact</h3>
+          <p class="site-footer__heading">Contact</p>
           <ul>
             <li><a href="tel:+18282733894">(828) 273-3894</a></li>
             <li><a href="mailto:nieman@niemansdetailing.com">Email Nieman</a></li>

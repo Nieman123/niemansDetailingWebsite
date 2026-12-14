@@ -50,6 +50,7 @@
 .state[data-type="error"] { color: var(--nd-danger); }
 .article-inner > h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 700; line-height: 1.06; letter-spacing: -.025em; }
 .excerpt { margin-top: 16px !important; color: var(--nd-text-2); font-size: clamp(18px, 1.8vw, 20px); line-height: 1.55; }
+.nd .meta .byline a { color: inherit; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 18px 0 14px; color: var(--nd-gold); font-size: 14px; font-weight: 600; }
 .post-cover-wrap {
   margin: 28px 0;
@@ -80,3 +81,8 @@
 .related li { padding: 16px 18px; border: 1px solid var(--nd-line); border-radius: var(--nd-radius); background: var(--nd-bg-raised); }
 .related li a { font-weight: 600; }
 .related li p { margin-top: 6px; color: var(--nd-text-2); font-size: 15px; }
+
+.author-box { display: flex; gap: 16px; align-items: flex-start; margin: 40px 0 8px; padding: 20px; border: 1px solid var(--nd-line); border-radius: 16px; background: var(--nd-surface); }
+.author-box img { flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.author-box p { margin: 0 0 6px; color: var(--nd-text-2); font-size: 15px; }
+.author-box .author-box__name { color: var(--nd-text); font-weight: 700; font-size: 16px; }
