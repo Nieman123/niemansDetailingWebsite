@@ -122,41 +122,6 @@
         ]
       },
       {
-        "source": "/mcp",
-        "function": {
-          "functionId": "mcp",
-          "region": "us-east1"
-        }
-      },
-      {
-        "source": "/mcp/**",
-        "function": {
-          "functionId": "mcp",
-          "region": "us-east1"
-        }
-      },
-      {
-        "source": "/.well-known/oauth-protected-resource",
-        "function": {
-          "functionId": "mcp",
-          "region": "us-east1"
-        }
-      },
-      {
-        "source": "/.well-known/oauth-protected-resource/mcp",
-        "function": {
-          "functionId": "mcp",
-          "region": "us-east1"
-        }
-      },
-      {
-        "source": "/.well-known/oauth-authorization-server",
-        "function": {
-          "functionId": "mcp",
-          "region": "us-east1"
-        }
-      },
-      {
         "source": "/.well-known/ard.json",
         "headers": [
           { "key": "Content-Type", "value": "application/json; charset=utf-8" },

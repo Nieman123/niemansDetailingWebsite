@@ -25,6 +25,8 @@ jobs:
       FIREBASE_PROJECT_ID: niemansdetailing
       FIREBASE_CLI_VERSION: 15.32.0
       ENABLE_APPOINTMENTS: ${{ vars.ENABLE_APPOINTMENTS == 'true' && 'true' || 'false' }}
+      # Keeps the Claude connector's Hosting routes when this workflow republishes Hosting.
+      ENABLE_MCP_CONNECTOR: ${{ vars.ENABLE_MCP_CONNECTOR == 'true' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
