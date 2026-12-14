@@ -31,8 +31,12 @@ const withConnector = addConnectorRewrites(structuredClone(hosting));
 for (const source of CONNECTOR_ROUTES) {
   const index = withConnector.rewrites.findIndex(rule => rule.source === source);
   assert.equal(withConnector.rewrites[index]?.function?.functionId, 'mcp', `${source} goes to the mcp function`);
-  assert.ok(index < withConnector.rewrites.findIndex(rule => rule.source === '**'), `${source} comes before the catch-all`);
+  const catchAll = withConnector.rewrites.findIndex(rule => rule.source === '**');
+  assert.ok(catchAll === -1 || index < catchAll, `${source} comes before any catch-all`);
 }
+// With a catch-all rewrite, the connector routes must still come first.
+const withCatchAll = addConnectorRewrites({ ...structuredClone(hosting), rewrites: [...structuredClone(hosting.rewrites), { source: '**', destination: '/index.html' }] });
+assert.ok(withCatchAll.rewrites.findIndex(rule => rule.source === '/mcp') < withCatchAll.rewrites.findIndex(rule => rule.source === '**'), 'connector routes go before a catch-all');
 assert.deepEqual(withConnector.headers, hosting.headers, 'turning the connector on leaves headers alone');
 
 // ---------- Config ----------
