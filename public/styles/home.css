@@ -287,6 +287,7 @@
   font-weight: 600;
 }
 .reviews-score .stars { color: var(--nd-gold); letter-spacing: 2px; }
+.nd .reviews-score a { color: inherit; text-underline-offset: 3px; }
 .testimonial-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
