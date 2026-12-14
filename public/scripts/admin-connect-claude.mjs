@@ -61,6 +61,18 @@ async function show() {
     byId("returns-to").textContent = details.returnsTo;
     byId("session-days").textContent = `${details.sessionDays} days`;
     byId("contact-note").textContent = details.contactDetails ? ", phone and email" : "";
+    // Adding appointments is a separate permission, asked for only when Claude requests it.
+    const writes = details.canAddAppointments === true;
+    if (writes) {
+      const strong = document.createElement("strong");
+      strong.textContent = "add appointments";
+      byId("access-line").replaceChildren("to read your business data and ", strong);
+    }
+    byId("write-item").hidden = !writes;
+    byId("fine-print").textContent = writes
+      ? "Apart from adding an appointment you’ve approved, Claude can’t change, cancel, send or delete anything. No street addresses, card numbers or sign-in details are shared."
+      : "Claude can’t change, book, send or delete anything. No street addresses, card numbers or sign-in details are shared.";
+    allowButton.textContent = writes ? "Allow access" : "Allow read-only access";
     status.hidden = true;
     consent.hidden = false;
   } catch (error) {

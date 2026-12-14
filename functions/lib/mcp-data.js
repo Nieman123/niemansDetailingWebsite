@@ -67,6 +67,15 @@ function firestoreBusinessData(db) {
             const { businessReport } = await Promise.resolve().then(() => __importStar(require("./business-report")));
             return businessReport(db, now);
         },
+        async bookingServices() {
+            const settings = await db.collection("appointmentSettings").doc("booking").get();
+            const services = settings.get("services");
+            return Array.isArray(services) ? services : [];
+        },
+        async checkAppointment(input, now) {
+            const { checkConnectorAppointment } = await Promise.resolve().then(() => __importStar(require("./appointments")));
+            return checkConnectorAppointment(db, input, now);
+        },
         async expenseYear(year) {
             const [{ yearRecords, revenueByMonth }, { getExpenseSettings }, { mileageRate }] = await Promise.all([
                 Promise.resolve().then(() => __importStar(require("./expenses"))),

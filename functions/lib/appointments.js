@@ -34,6 +34,8 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.jobWorkedMs = jobWorkedMs;
+exports.checkConnectorAppointment = checkConnectorAppointment;
+exports.createConnectorAppointment = createConnectorAppointment;
 exports.handleReceiptDownload = handleReceiptDownload;
 exports.depositWaived = depositWaived;
 exports.applyStripeSession = applyStripeSession;
@@ -469,6 +471,50 @@ async function createAppointment(db, uid, body) {
         }
         return adminDetails(id, appointment);
     });
+}
+// ---------- Claude connector ----------
+// Claude can add an appointment through the connector (mcp-appointments.ts). It goes through the same rules as the
+// admin form: the client or lead fills in what the owner didn't say, buildAppointment checks it, and
+// createAppointment saves it with the same calendar and overlap checks. Claude can never book over another job.
+const CONNECTOR_FIELDS = ["clientId", "leadId", "name", "email", "phone", "address", "vehicle", "service", "preparation", "start", "durationMinutes", "estimateCents", "deposit"];
+async function connectorBody(db, input) {
+    const given = Object.fromEntries(CONNECTOR_FIELDS.filter(key => input[key] !== undefined && input[key] !== null && input[key] !== "").map(key => [key, input[key]]));
+    const context = given.clientId || given.leadId ? await appointmentContext(db, given) : {};
+    const body = { ...context, ...given };
+    body.deposit ?? (body.deposit = "required");
+    return body;
+}
+function connectorView(appointment) {
+    const { name, email, phone, address, vehicle, service, preparation, start, end, estimateCents, depositCents, status, clientId, leadId } = appointment;
+    return { ok: true, appointment: { name, email, phone, address, vehicle, service, preparation, start, end, estimateCents, depositCents, status, clientId, leadId } };
+}
+const connectorFailure = (error) => {
+    if (error instanceof AppointmentError)
+        return { ok: false, code: error.code };
+    throw error;
+};
+// Checks an appointment without saving it, for the preview Claude shows the owner.
+async function checkConnectorAppointment(db, input, now) {
+    try {
+        return connectorView(buildAppointment(await connectorBody(db, input), "preview", now));
+    }
+    catch (error) {
+        return connectorFailure(error);
+    }
+}
+// Saves it, as the owner. The same requestId always gives the same appointment, so a retry can't book twice.
+async function createConnectorAppointment(db, uid, input, requestId) {
+    try {
+        const body = await connectorBody(db, input);
+        const saved = await createAppointment(db, uid, { ...body, requestId, allowOverlap: false, useCalendarSlot: false, saveClientDefault: false });
+        const appointment = await readAppointment(db, saved.id);
+        if (!appointment)
+            return { ok: false, code: "server_error" };
+        return { ...connectorView(appointment), id: saved.id };
+    }
+    catch (error) {
+        return connectorFailure(error);
+    }
 }
 const RECEIPT_LINK_LIFETIME = 400 * DAY;
 // A private link that downloads the receipt PDF as it stands when opened. Only its hash is kept.

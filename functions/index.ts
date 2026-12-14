@@ -94,7 +94,7 @@ export const mileageForFinishedJobs = onDocumentWritten({
   await drainMileageQueue(db, 5);
 });
 
-// The Claude connector: a read-only MCP server with its own OAuth sign-in, reached through Hosting at /mcp.
+// The Claude connector: an MCP server with its own OAuth sign-in, reached through Hosting at /mcp.
 // It runs as its own service account (mcp-connector@), which can read business data but write only to the
 // separate "mcp-auth" database. Deployed only when ENABLE_MCP_CONNECTOR is on; see docs/claude-connector.md.
 export const mcp = onRequest({
@@ -102,6 +102,26 @@ export const mcp = onRequest({
 }, async (req, res) => {
   const { handleMcp } = await import("./mcp");
   await handleMcp(req, res);
+});
+
+// Saves an appointment the owner confirmed in Claude. The connector only marks its draft "queued" in the mcp-auth
+// database; this runs as the site, checks the connection again and saves it like the admin form does.
+export const mcpSaveAppointment = onDocumentUpdated({
+  document: "mcpAppointmentDrafts/{draftId}", database: "mcp-auth", region: "us-east1", retry: false, maxInstances: 2, timeoutSeconds: 60,
+}, async (event) => {
+  if (event.data?.before.get("state") !== "previewed" || event.data?.after.get("state") !== "queued") return;
+  const { getFirestore } = await import("firebase-admin/firestore");
+  const { saveQueuedAppointment } = await import("./mcp-appointment-saver");
+  const { createConnectorAppointment } = await import("./appointments");
+  const { sendTelegramMessage, telegramConfigured } = await import("./telegram");
+  await saveQueuedAppointment({
+    businessDb: db, authDb: getFirestore(admin.app(), "mcp-auth"),
+    origin: (process.env.HOSTING_ORIGIN || "https://niemansdetailing.com").replace(/\/+$/, ""),
+    now: () => Date.now(),
+    appointmentsOn: process.env.ENABLE_APPOINTMENTS === "true" || process.env.FUNCTIONS_EMULATOR === "true",
+    create: (uid, input, requestId) => createConnectorAppointment(db, uid, input, requestId),
+    notify: async text => { if (telegramConfigured()) await sendTelegramMessage(text); },
+  }, event.params.draftId);
 });
 
 type Vehicle = "sedan" | "suv_truck" | "van_3row";

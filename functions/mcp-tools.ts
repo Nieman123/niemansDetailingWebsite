@@ -1,4 +1,4 @@
-// The connector's tools. All of them only read. Each one returns the smallest view that answers its question:
+// The connector's read tools (the tools that add appointments are in mcp-appointments.ts). These only read. Each one returns the smallest view that answers its question:
 // names and towns, never street addresses, and phone or email only when the owner turned on shareContactDetails.
 // Amounts are US dollars.
 import { easternDate, eastDateTime } from "./appointment-booking";
@@ -6,15 +6,20 @@ import { splitAddress } from "./appointment-clients";
 import { yearSummary, type ExpenseRecord, type MileageTrip } from "./expense-model";
 import { invoiceTotals, type InvoiceRecord } from "./invoice-model";
 import type { BusinessData, Row } from "./mcp-data";
+import type { AppointmentWrites } from "./mcp-appointments";
 
 export class ToolInputError extends Error {}
 
-type Schema = {
+export type Schema = {
   type: "object"; additionalProperties: false; required?: string[];
-  properties: Record<string, { type: "string" | "integer"; description: string; enum?: string[]; pattern?: string; maxLength?: number; minimum?: number; maximum?: number }>;
+  properties: Record<string, { type: "string" | "integer" | "number"; description: string; enum?: string[]; pattern?: string; maxLength?: number; minimum?: number; maximum?: number }>;
 };
-export type ToolContext = { data: BusinessData; now: number; shareContactDetails: boolean };
-type Tool = { name: string; title: string; description: string; inputSchema: Schema; run: (args: Record<string, unknown>, context: ToolContext) => Promise<unknown> };
+export type ToolContext = { data: BusinessData; now: number; shareContactDetails: boolean; write?: AppointmentWrites };
+export type Annotations = { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
+export type Tool = {
+  name: string; title: string; description: string; inputSchema: Schema; annotations?: Annotations;
+  run: (args: Record<string, unknown>, context: ToolContext) => Promise<unknown>;
+};
 
 const DATE = "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -58,6 +63,10 @@ export function checkArgs(schema: Schema, input: unknown): Record<string, unknow
       if (typeof value !== "string" || value.length > (rule.maxLength ?? 100)) throw new ToolInputError(`${key} must be text up to ${rule.maxLength ?? 100} characters.`);
       if (rule.enum && !rule.enum.includes(value)) throw new ToolInputError(`${key} must be one of: ${rule.enum.join(", ")}`);
       if (rule.pattern && !new RegExp(rule.pattern).test(value)) throw new ToolInputError(`${key} isn't in the right format.`);
+    } else if (rule.type === "number") {
+      if (typeof value !== "number" || !Number.isFinite(value) || (rule.minimum !== undefined && value < rule.minimum) || (rule.maximum !== undefined && value > rule.maximum)) {
+        throw new ToolInputError(`${key} must be a number from ${rule.minimum} to ${rule.maximum}.`);
+      }
     } else if (!Number.isInteger(value) || (rule.minimum !== undefined && (value as number) < rule.minimum) || (rule.maximum !== undefined && (value as number) > rule.maximum)) {
       throw new ToolInputError(`${key} must be a whole number from ${rule.minimum} to ${rule.maximum}.`);
     }
@@ -367,15 +376,17 @@ const tools: Tool[] = [
 
 export const TOOLS = tools;
 
-export function toolList() {
-  return tools.map(tool => ({
+const READ_ONLY: Annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+export function toolList(list: Tool[] = tools) {
+  return list.map(tool => ({
     name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema,
-    annotations: { title: tool.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: tool.title, ...(tool.annotations ?? READ_ONLY) },
   }));
 }
 
-export async function callTool(name: string, args: unknown, context: ToolContext) {
-  const tool = tools.find(item => item.name === name);
+export async function callTool(name: string, args: unknown, context: ToolContext, list: Tool[] = tools) {
+  const tool = list.find(item => item.name === name);
   if (!tool) return null;
   return tool.run(checkArgs(tool.inputSchema, args), context);
 }

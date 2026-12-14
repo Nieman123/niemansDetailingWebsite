@@ -18,7 +18,10 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { randomToken, sha256, type AuthStore, type Grant, type PendingRequest } from "./mcp-store";
 
 export const SCOPE = "business.read";
-const ACCEPTED_SCOPES = new Set([SCOPE, "offline_access"]);
+// Adding appointments is a separate permission. A connection made before it existed has to be approved again
+// (Claude asks when a tool answers 403 insufficient_scope), so a write always rests on the owner's own consent.
+export const CREATE_SCOPE = "appointments.create";
+const ACCEPTED_SCOPES = new Set([SCOPE, CREATE_SCOPE, "offline_access"]);
 export const ACCESS_TTL_MS = 15 * 60 * 1000;
 export const REFRESH_IDLE_MS = 14 * 24 * 60 * 60 * 1000;
 export const CODE_TTL_MS = 60 * 1000;
@@ -42,6 +45,8 @@ export type ConnectorConfig = {
   // Claude Code signs in through a loopback redirect on the owner's computer. Off unless asked for.
   allowClaudeCode: boolean;
   sessionDays: number;
+  // Lets Claude add appointments (preview first, then save after the owner says yes). On unless set to false.
+  allowCreateAppointments: boolean;
 };
 
 // MCP_CONNECTOR_CONFIG in Secret Manager. No secret, or no owner email, means the connector is off.
@@ -55,6 +60,7 @@ export function parseConnectorConfig(raw: unknown): ConnectorConfig | null {
   return {
     ownerEmails, shareContactDetails: value.shareContactDetails === true, allowClaudeCode: value.allowClaudeCode === true,
     sessionDays: Number.isInteger(days) && days >= 1 && days <= 90 ? days : 30,
+    allowCreateAppointments: value.allowCreateAppointments !== false,
   };
 }
 
@@ -85,9 +91,9 @@ export function protectedResourceMetadata(origin: string) {
   return {
     resource: resourceUrl(origin),
     authorization_servers: [origin],
-    scopes_supported: [SCOPE],
+    scopes_supported: [SCOPE, CREATE_SCOPE],
     bearer_methods_supported: ["header"],
-    resource_name: "Nieman's Detailing business data (read-only)",
+    resource_name: "Nieman's Detailing business data",
   };
 }
 
@@ -103,14 +109,18 @@ export function authorizationServerMetadata(origin: string) {
     token_endpoint_auth_methods_supported: ["none"],
     revocation_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
-    scopes_supported: [SCOPE],
+    scopes_supported: [SCOPE, CREATE_SCOPE],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
   };
 }
 
-export function bearerChallenge(origin: string, error?: string) {
-  return `Bearer ${error ? `error="${error}", ` : ""}resource_metadata="${resourceMetadataUrl(origin)}", scope="${SCOPE}"`;
+// The scopes a new connection asks for: reading, plus adding appointments when the owner has that turned on.
+export const connectionScope = (config: ConnectorConfig | null) => config?.allowCreateAppointments ? `${SCOPE} ${CREATE_SCOPE}` : SCOPE;
+export const hasScope = (grant: Pick<Grant, "scope">, scope: string) => grant.scope.split(" ").includes(scope);
+
+export function bearerChallenge(origin: string, error?: string, scope = SCOPE) {
+  return `Bearer ${error ? `error="${error}", ` : ""}resource_metadata="${resourceMetadataUrl(origin)}", scope="${scope}"`;
 }
 
 const str = (value: unknown) => typeof value === "string" ? value : "";
@@ -235,8 +245,10 @@ export function createOAuth(deps: OAuthDeps) {
     if (scopes.some(scope => !ACCEPTED_SCOPES.has(scope))) return fail("invalid_scope", "scope");
     const now = deps.now();
     const id = randomToken("", 24);
+    // Reading is always included. Adding appointments only when Claude asked for it and the owner allows it.
+    const scope = scopes.includes(CREATE_SCOPE) && config.allowCreateAppointments ? `${SCOPE} ${CREATE_SCOPE}` : SCOPE;
     await store.putRequest(id, {
-      clientId, clientHost: clientUrl.hostname, redirectUri, state, codeChallenge, scope: SCOPE, resource: resourceUrl(origin),
+      clientId, clientHost: clientUrl.hostname, redirectUri, state, codeChallenge, scope, resource: resourceUrl(origin),
       createdAt: now, expiresAt: now + REQUEST_TTL_MS,
     });
     await audit("authorize_started", true, { clientId, redirectHost: new URL(redirectUri).host, ip });
@@ -270,7 +282,7 @@ export function createOAuth(deps: OAuthDeps) {
     if (!request || request.expiresAt <= deps.now()) return { status: 410, json: { error: "request_expired" } };
     return { status: 200, json: {
       app: request.clientHost, returnsTo: new URL(request.redirectUri).host, account: owner.email,
-      access: "Read-only", expiresAt: request.expiresAt, sessionDays: config.sessionDays, contactDetails: config.shareContactDetails,
+      access: hasScope(request, CREATE_SCOPE) ? "Read, and add appointments" : "Read-only", canAddAppointments: hasScope(request, CREATE_SCOPE), expiresAt: request.expiresAt, sessionDays: config.sessionDays, contactDetails: config.shareContactDetails,
     } };
   }
 
@@ -346,7 +358,7 @@ export function createOAuth(deps: OAuthDeps) {
       await store.putGrant(grantId, grant);
       await store.setCodeGrant(sha256(code), grantId);
       await audit("connected", true, { grantId, email: record.email, clientId: request.clientId, ip });
-      await notify(`Claude connector: Claude was connected to your business data (read-only) by ${record.email}. If that wasn't you, remove the connector in Claude and turn it off in Secret Manager.`);
+      await notify(`Claude connector: Claude was connected to your business data (${hasScope(grant, CREATE_SCOPE) ? "read, and add appointments" : "read-only"}) by ${record.email}. If that wasn't you, remove the connector in Claude and turn it off in Secret Manager.`);
       return issue(grantId, grant, now);
     }
     if (grantType === "refresh_token") {
@@ -403,11 +415,11 @@ export function createOAuth(deps: OAuthDeps) {
     const record = await store.getToken(sha256(match[1]));
     if (!record || record.kind !== "access" || record.expiresAt <= now) return { ok: false, error: "invalid_token" };
     const grant = await store.getGrant(record.grantId);
-    if (!grantActive(grant, now) || grant.resource !== resourceUrl(origin) || !grant.scope.split(" ").includes(SCOPE)) return { ok: false, error: "invalid_token" };
+    if (!grantActive(grant, now) || grant.resource !== resourceUrl(origin) || !hasScope(grant, SCOPE)) return { ok: false, error: "invalid_token" };
     if (!await ownerAllowed(grant.uid, grant.email, config)) return { ok: false, error: "invalid_token" };
     if (now - grant.lastUsedAt > LAST_USED_EVERY_MS) await store.updateGrant(record.grantId, { lastUsedAt: now }).catch(() => undefined);
     return { ok: true, grantId: record.grantId, grant, config };
   }
 
-  return { authorize, consentDetails, decide, token, revoke, authenticate, audit };
+  return { authorize, consentDetails, decide, token, revoke, authenticate, audit, notify };
 }
