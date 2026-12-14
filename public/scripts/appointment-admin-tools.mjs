@@ -46,7 +46,7 @@ export function jobWorkspace(record, request, refresh, report) {
   directions.target = "_blank";
   directions.rel = "noopener noreferrer";
   const contact = elm("div", "", "appointment-actions");
-  contact.append(directions);
+  if (!record.dropOff) contact.append(directions);
   if (record.phone) {
     for (const [label, scheme] of [["Call", "tel"], ["Text", "sms"]]) {
       const link = elm("a", label);
@@ -54,7 +54,7 @@ export function jobWorkspace(record, request, refresh, report) {
       contact.append(link);
     }
   }
-  area.append(contact, elm("p", `Service address: ${record.address}`));
+  area.append(contact, elm("p", record.dropOff ? "Drop-off at your place" : `Service address: ${record.address}`));
   if (record.vehicle) area.append(elm("p", record.vehicle));
 
   const form = elm("form", "");
@@ -449,6 +449,7 @@ export function jobScreen(record, request, refresh, report) {
     hero.append(row);
   } else hero.append(clock);
   hero.append(elm("p", [record.vehicle, record.service].filter(Boolean).join(" · "), "job-vehicle"));
+  if (record.dropOff) hero.append(elm("p", "Drop-off · at your place", "job-dropoff"));
   // The customer's "Customize your detail" picks, where Nieman can't miss them on site.
   const picks = detailOptionPicks(record);
   if (picks) {
@@ -470,7 +471,7 @@ export function jobScreen(record, request, refresh, report) {
     if (external) Object.assign(anchor, { target: "_blank", rel: "noopener noreferrer" });
     contact.append(anchor);
   };
-  if (record.address) link("Directions", "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(record.address), true);
+  if (record.address && !record.dropOff) link("Directions", "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(record.address), true);
   if (record.phone) { link("Call", "tel:" + record.phone); link("Text", "sms:" + record.phone); }
   if (contact.childElementCount) hero.append(contact);
   screen.append(hero);

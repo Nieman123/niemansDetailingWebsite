@@ -49,16 +49,16 @@ export async function routeMeters(addresses: string[]): Promise<number> {
   return meters;
 }
 
-type AppointmentForTrip = { status?: string; start?: number; address?: string; name?: string };
+type AppointmentForTrip = { status?: string; start?: number; address?: string; name?: string; dropOff?: boolean };
 
-// The finished jobs on an Eastern date, in the order they started.
+// The finished jobs on an Eastern date, in the order they started. Drop-offs are left out: no driving.
 async function jobsOn(db: Firestore, date: string): Promise<TripStop[]> {
   const from = eastDateTime(date, "00:00");
   const next = new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   const rows = await db.collection("appointments").where("start", ">=", from).where("start", "<", eastDateTime(next, "00:00")).limit(50).get();
   return rows.docs
     .map(doc => ({ id: doc.id, data: doc.data() as AppointmentForTrip }))
-    .filter(row => row.data.status === "completed" && typeof row.data.address === "string" && row.data.address.trim())
+    .filter(row => row.data.status === "completed" && !row.data.dropOff && typeof row.data.address === "string" && row.data.address.trim())
     .sort((a, b) => (a.data.start ?? 0) - (b.data.start ?? 0))
     .map(row => ({ appointmentId: row.id, name: String(row.data.name ?? "").trim().slice(0, 80) || "Customer", address: row.data.address!.trim().slice(0, 300) }));
 }

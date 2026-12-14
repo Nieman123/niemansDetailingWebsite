@@ -131,7 +131,8 @@ async function invoiceContext(db, body) {
         draft.billTo = { name: appointment.name ?? "", attention: "", address: String(appointment.address ?? "").split(/,\s*(?=[^,]+,\s*[A-Z]{2}\b)/).join("\n"),
             email: appointment.email ?? "", phone: appointment.phone ?? "" };
         draft.serviceDate = typeof appointment.start === "number" ? easternDay(appointment.start) : "";
-        draft.serviceDetail = [[appointment.service, VEHICLES[appointment.vehicle] ?? appointment.vehicle].filter(Boolean).join(" · "), appointment.address].filter(Boolean).join("\n");
+        draft.serviceDetail = [[appointment.service, VEHICLES[appointment.vehicle] ?? appointment.vehicle].filter(Boolean).join(" · "),
+            appointment.dropOff ? "Drop-off" : appointment.address].filter(Boolean).join("\n");
         const lines = Array.isArray(appointment.invoiceLines) && appointment.invoiceLines.length
             ? appointment.invoiceLines.map((line) => ({ description: line.description, quantity: 1, unitCents: line.cents }))
             : bookedLines(appointment) ?? [{ description: appointment.service || "Detailing service", quantity: 1, unitCents: appointment.finalCents ?? appointment.estimateCents ?? 0 }];

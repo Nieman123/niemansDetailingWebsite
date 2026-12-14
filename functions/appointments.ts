@@ -60,7 +60,12 @@ type Appointment = {
   name: string;
   email: string;
   phone: string;
+  // The customer's own address. A drop-off keeps it here and does the work at Nieman's home base instead.
   address: string;
+  // The customer brings the vehicle to Nieman's home base instead of Nieman driving to them.
+  dropOff?: boolean;
+  // The home base address at the time the booking was marked drop-off, shown to the customer as where to bring it.
+  dropOffAddress?: string;
   service: string;
   vehicle: string;
   // The services on this booking, each for one vehicle. Older appointments have none: see itemsOf.
@@ -213,6 +218,17 @@ function appointmentContact(body: Record<string, unknown>, requirePhone: boolean
   return { name, email, address, phone: digits ? "+1" + digits.slice(-10) : "", vehicle: text(body.vehicle, 150) };
 }
 
+// Where the work happens: the customer's address, or Nieman's home base for a drop-off.
+export function serviceAddress(appointment: Pick<Appointment, "address" | "dropOff" | "dropOffAddress">) {
+  return appointment.dropOff ? appointment.dropOffAddress ?? "" : appointment.address;
+}
+
+// The home base from Expenses > Settings, saved on a booking when it's marked drop-off.
+async function homeBase(db: Firestore) {
+  const { getExpenseSettings } = await import("./expense-mileage");
+  return (await getExpenseSettings(db)).homeAddress.trim().slice(0, 400);
+}
+
 function buildAppointment(body: Record<string, unknown>, uid: string, now: number, requirePhone = false): Appointment {
   const start = body.start;
   const minutes = body.durationMinutes;
@@ -233,7 +249,7 @@ function buildAppointment(body: Record<string, unknown>, uid: string, now: numbe
   const summary = items ? itemSummary(items) : null;
   return {
     clientId: identifier(body.clientId, true), leadId: identifier(body.leadId, true),
-    ...contact, service: summary?.service ?? service, ...(summary ? { vehicle: summary.vehicle || contact.vehicle, items } : {}),
+    ...contact, ...(body.dropOff === true ? { dropOff: true } : {}), service: summary?.service ?? service, ...(summary ? { vehicle: summary.vehicle || contact.vehicle, items } : {}),
     preparation: text(body.preparation, 1500),
     start, end: start + minutes * 60_000, estimateCents: estimate,
     depositCents: waived ? 0 : DEPOSIT_CENTS, status: waived ? "confirmed" : "draft",
@@ -283,9 +299,9 @@ async function assertCalendarOpen(appointment: Pick<Appointment, "start" | "end"
 }
 
 function customerDetails(appointment: Appointment) {
-  const { service, vehicle, address, preparation, start, end, estimateCents, depositCents, status } = appointment;
+  const { service, vehicle, preparation, start, end, estimateCents, depositCents, status } = appointment;
   const paidDeposit = appointment.refund?.state === "succeeded" ? 0 : appointment.paidDeposit ?? 0;
-  return { service, vehicle, address, preparation, start, end, estimateCents, depositCents, status, paidDeposit, hasEmail: !!appointment.email,
+  return { service, vehicle, address: serviceAddress(appointment), dropOff: !!appointment.dropOff, preparation, start, end, estimateCents, depositCents, status, paidDeposit, hasEmail: !!appointment.email,
     items: itemsOf(appointment),
     ...optionsView(appointment),
     refundState: appointment.refund?.state ?? null,
@@ -322,6 +338,8 @@ export function jobWorkedMs(startedAt: number, pauses: JobPause[] = [], until: n
 function adminDetails(id: string, appointment: Appointment) {
   const { name, email, phone, clientId, leadId, createdAt } = appointment;
   return { ...customerDetails(appointment), id, name, email, phone, clientId, leadId, createdAt,
+    // The owner sees the customer's own address; the drop-off spot is separate.
+    address: appointment.address, dropOffAddress: appointment.dropOff ? appointment.dropOffAddress ?? "" : "",
     workNotes: appointment.workNotes ?? "", scopeChanges: appointment.scopeChanges ?? "", payments: appointment.payments ?? [],
     rescheduleRequest: appointment.rescheduleRequest ?? null, checkoutActive: !!appointment.checkout,
     calendarFailed: !!appointment.calendarFailure, calendarPending: !!appointment.calendarDueAt,
@@ -507,6 +525,7 @@ async function createAppointment(db: Firestore, uid: string, body: Record<string
   if (previous) return adminDetails(id, previous);
   const bufferMinutes = body.useCalendarSlot === true ? (await getSettings(db)).bufferMinutes : undefined;
   const salesTax = await getTaxSettings(db);
+  const dropOffAddress = body.dropOff === true ? await homeBase(db) : "";
   const requested = buildAppointment(body, uid, Date.now());
   const allowOverlap = body.allowOverlap === true;
   if (bufferMinutes !== undefined) requested.bufferMinutes = bufferMinutes;
@@ -519,6 +538,7 @@ async function createAppointment(db: Firestore, uid: string, body: Record<string
     if (bufferMinutes !== undefined) appointment.bufferMinutes = bufferMinutes;
     if (allowOverlap) appointment.overlapApproved = true;
     if (salesTax.enabled) appointment.taxRateBasisPoints = salesTax.rateBasisPoints;
+    if (appointment.dropOff) appointment.dropOffAddress = dropOffAddress;
     const client = appointment.clientId ? db.collection("clients").doc(appointment.clientId) : null;
     const lead = appointment.leadId ? db.collection("leads").doc(appointment.leadId) : null;
     if ((client && !(await tx.get(client)).exists) || (lead && !(await tx.get(lead)).exists)) {
@@ -699,6 +719,7 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
   }
   // Adding or removing services can change how long the appointment runs; a longer one is checked for conflicts.
   let serviceChange: { items: AppointmentItem[]; end: number; estimateCents: number | null } | undefined;
+  const dropOffHome = action === "update-contact" && body.dropOff === true ? await homeBase(db) : undefined;
   if (action === "update-services") {
     const items = readItems(() => parseOwnerItems(body.items));
     const minutes = body.durationMinutes ?? itemSummary(items).minutes;
@@ -718,15 +739,21 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
     if (action === "update-contact") {
       const contact = appointmentContact(body, false);
       const expected = body.expected as Record<string, unknown> | undefined;
-      if (!expected || Object.keys(contact).some(key => expected[key] !== appointment[key as keyof typeof contact])) {
+      if (!expected || Object.keys(contact).some(key => expected[key] !== appointment[key as keyof typeof contact]) ||
+          (typeof expected.dropOff === "boolean" && expected.dropOff !== !!appointment.dropOff)) {
         throw new AppointmentError(409, "status_changed");
       }
+      // Older screens send no dropOff, which leaves it as it is.
+      const dropOff = typeof body.dropOff === "boolean" ? body.dropOff : !!appointment.dropOff;
+      // Turning drop-off on saves the home base; one saved before a home base was set picks it up now.
+      const place = dropOff ? (appointment.dropOff && appointment.dropOffAddress ? {} : { dropOff: true, dropOffAddress: dropOffHome ?? "" })
+        : appointment.dropOff ? { dropOff: FieldValue.delete(), dropOffAddress: FieldValue.delete() } : {};
       // With one vehicle on the booking, its items follow the edited vehicle description.
       const items = appointment.items && new Set(appointment.items.map(item => item.vehicleIndex)).size === 1 && contact.vehicle !== appointment.vehicle
         ? appointment.items.map(item => ({ ...item, vehicle: contact.vehicle })) : undefined;
       const change = { ...contact, ...(items ? { items, service: itemSummary(items).service } : {}) };
-      tx.update(ref, { ...change, ...calendarUpdate(now) });
-      return adminDetails(id, { ...appointment, ...change });
+      tx.update(ref, { ...change, ...place, ...calendarUpdate(now) });
+      return adminDetails(id, { ...appointment, ...change, dropOff, dropOffAddress: dropOff ? (place as { dropOffAddress?: string }).dropOffAddress ?? appointment.dropOffAddress : undefined });
     }
     if (action === "update-services") {
       if (!["draft", "awaiting_deposit", "pending_approval", "confirmed", "in_progress"].includes(appointment.status) ||
@@ -800,7 +827,7 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
       tx.update(ref, update);
       queueAppointmentEmail(db, tx, `approved-${id}`, appointment.email, "Your detailing appointment is confirmed", {
           eyebrow: "Confirmed", heading: "You're on the schedule",
-          paragraphs: ["Your detail is confirmed. I come to you, so just make sure the vehicle is accessible.", LINK_HINT],
+          paragraphs: [confirmedLine(appointment), LINK_HINT],
           details: emailFacts(appointment), ...preparationNote(appointment),
         });
       return adminDetails(id, { ...appointment, ...update });
@@ -1547,13 +1574,18 @@ const emailWhenFormat = new Intl.DateTimeFormat("en-US", {
 });
 const emailMoney = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const LINK_HINT = "Use the appointment link from your booking email to see everything, add it to your calendar, or request a change.";
-const preparationNote = (appointment: Appointment) => appointment.preparation ? { note: `Before I arrive: ${appointment.preparation}` } : {};
+const preparationNote = (appointment: Appointment) => appointment.preparation
+  ? { note: `${appointment.dropOff ? "Before you drop it off" : "Before I arrive"}: ${appointment.preparation}` } : {};
+const confirmedLine = (appointment: Appointment) => appointment.dropOff
+  ? "Your detail is confirmed. Bring the vehicle to my place at the appointment time. The address is below."
+  : "Your detail is confirmed. I come to you, so just make sure the vehicle is accessible.";
 
 // The appointment at a glance, for the details card in customer emails.
 function emailFacts(appointment: Appointment, start = appointment.start): Array<[string, string]> {
   const facts: Array<[string, string]> = [
     ["Service", appointment.service], ["When", emailWhenFormat.format(start)],
-    ["Vehicle", appointment.vehicle], ["Address", appointment.address],
+    ["Vehicle", appointment.vehicle],
+    appointment.dropOff ? ["Drop-off at", appointment.dropOffAddress || "My place (I'll text you the address)"] : ["Address", appointment.address],
   ];
   // Before the job is done, say tax will be added when the booking captured a rate.
   if (appointment.finalCents === undefined && appointment.taxRateBasisPoints) {
@@ -1758,8 +1790,11 @@ async function sendFollowUps(db: Firestore, now: number) {
         tx.update(doc.ref, { reminderSentFor: latest.start, reminderSentAt: now });
         queueAppointmentEmail(db, tx, `reminder-${doc.id}-${latest.start}`, latest.email, `Reminder: your detail is ${day} at ${time}`, {
           eyebrow: "Appointment reminder", heading: `See you ${day} at ${time}`,
-          paragraphs: [`Hi ${latest.name.split(" ")[0] || "there"}, this is a reminder that I'll be detailing your ${latest.vehicle || "vehicle"} ${day} at ${time}.`,
-            "If anything has changed, like the address, how to get in, or the time, text or call me before then.", LINK_HINT],
+          paragraphs: latest.dropOff
+            ? [`Hi ${latest.name.split(" ")[0] || "there"}, this is a reminder to drop off your ${latest.vehicle || "vehicle"} at my place ${day} at ${time}.`,
+              "If anything has changed, like the time, text or call me before then.", LINK_HINT]
+            : [`Hi ${latest.name.split(" ")[0] || "there"}, this is a reminder that I'll be detailing your ${latest.vehicle || "vehicle"} ${day} at ${time}.`,
+              "If anything has changed, like the address, how to get in, or the time, text or call me before then.", LINK_HINT],
           details: emailFacts(latest), ...preparationNote(latest),
         });
       });

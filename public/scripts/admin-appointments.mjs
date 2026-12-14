@@ -6,7 +6,7 @@ import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsTex
 import { servicePicker } from "./service-picker.mjs";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261209a";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261214d";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -232,6 +232,7 @@ function syncDeposit() {
 function fillForm(prefill) {
   context = prefill;
   for (const key of ["name", "email", "phone", "address", "vehicle"]) fields[key].value = prefill[key] ?? "";
+  fields.dropOff.checked = false;
   if (prefill.service && ![...fields.service.options].some(option => option.value === prefill.service)) {
     fields.service.add(new Option(prefill.service, prefill.service));
   }
@@ -289,20 +290,44 @@ function shareActions(record, url) {
 const contactKeys = ["name", "phone", "email", "vehicle", "address"];
 function contactEditor(record) {
   const panel = document.createElement("details");
-  const title = Object.assign(document.createElement("summary"), {textContent:"Customer and service address"});
+  const title = Object.assign(document.createElement("summary"), {textContent:"Customer and service location"});
   const editor = document.createElement("form");
   editor.className = "appointment-fields";
-  const expected = {};
+  const expected = {dropOff: !!record.dropOff};
+  // Where the work happens. A drop-off keeps the customer's address as it is, so their client record stays right.
+  const place = Object.assign(document.createElement("fieldset"), {className: "service-place"});
+  place.append(Object.assign(document.createElement("legend"), {textContent: "Where"}));
+  for (const [value, text, hint] of [["mobile", "Mobile", "I go to the customer"], ["dropoff", "Drop-off", "They bring it to my place"]]) {
+    const option = Object.assign(document.createElement("label"), {className: "service-place__option"});
+    const radio = Object.assign(document.createElement("input"), {type: "radio", name: "place", value, checked: (value === "dropoff") === !!record.dropOff});
+    option.append(radio, Object.assign(document.createElement("strong"), {textContent: text}), Object.assign(document.createElement("small"), {textContent: hint}));
+    place.append(option);
+  }
+  const placeNote = Object.assign(document.createElement("p"), {className: "sub service-place__note"});
+  place.append(placeNote);
+  editor.append(place);
+  let addressCaption;
+  const syncPlace = () => {
+    const dropOff = editor.elements.place.value === "dropoff";
+    placeNote.textContent = dropOff
+      ? "Leave the address below as the customer’s own. Emails and the calendar show your home base from Expenses › Settings, and no mileage is logged."
+      : "";
+    placeNote.hidden = !dropOff;
+    if (addressCaption) addressCaption.textContent = dropOff ? "Customer’s home address" : "Service address and ZIP";
+  };
+  place.addEventListener("change", syncPlace);
   for (const key of contactKeys) {
     const label = document.createElement("label");
     label.className = "field";
     const caption = Object.assign(document.createElement("span"), {textContent: key === "address" ? "Service address and ZIP" : key[0].toUpperCase() + key.slice(1)});
+    if (key === "address") addressCaption = caption;
     expected[key] = record[key] ?? "";
     const input = Object.assign(document.createElement("input"), {name:key, value:expected[key], required:key === "name", type:key === "email" ? "email" : key === "phone" ? "tel" : "text"});
     input.maxLength = ({name:150,phone:48,email:250,vehicle:150,address:400})[key];
     if (key === "address") input.dataset.addressAutocomplete = "";
     label.append(caption,input); editor.append(label);
   }
+  syncPlace();
   const save = Object.assign(document.createElement("button"), {type:"submit", className:"btn primary", textContent:"Save customer details"});
   const feedback = document.createElement("p");
   feedback.setAttribute("role","status");
@@ -311,7 +336,8 @@ function contactEditor(record) {
     event.preventDefault();
     save.disabled = true;
     try {
-      await ownerRequest("update-contact",{id:record.id, expected, ...Object.fromEntries(new FormData(editor))});
+      const {place: where, ...contact} = Object.fromEntries(new FormData(editor));
+      await ownerRequest("update-contact",{id:record.id, expected, ...contact, dropOff: where === "dropoff"});
       await refreshList(); detailStatus.textContent = "Customer details saved.";
     } catch (error) {feedback.textContent = explain(error);}
     finally {save.disabled = false;}
@@ -527,7 +553,7 @@ function renderDetail(record) {
 
   // Quick contact and navigation
   const quick = Object.assign(document.createElement("div"), { className: "quick-actions" });
-  if (record.address) {
+  if (record.address && !record.dropOff) {
     quick.append(quickLink("Directions", `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(record.address)}`, "map", true));
   }
   if (record.phone) quick.append(quickLink("Call", "tel:" + record.phone, "phone"), quickLink("Text", "sms:" + record.phone, "chat"));
@@ -542,12 +568,13 @@ function renderDetail(record) {
     if (value == null || value === "") return;
     facts.append(Object.assign(document.createElement("dt"), { textContent: label }), Object.assign(document.createElement("dd"), { textContent: value }));
   };
+  if (record.dropOff) fact("Where", "Drop-off at your place" + (record.dropOffAddress ? "" : " (add your home base in Expenses › Settings)"));
   if (record.address) {
     const dd = document.createElement("dd");
     dd.append(Object.assign(document.createElement("a"), {
       href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(record.address)}`, target: "_blank", rel: "noopener noreferrer", textContent: record.address,
     }));
-    facts.append(Object.assign(document.createElement("dt"), { textContent: "Address" }), dd);
+    facts.append(Object.assign(document.createElement("dt"), { textContent: record.dropOff ? "Customer address" : "Address" }), dd);
   }
   fact("Customer notes", record.customerNotes);
   if (record.items?.length > 1) fact("Services", itemLines(record.items).join("\n"));
@@ -765,7 +792,7 @@ form.addEventListener("submit", async event => {
       ...payload, vehicle: payload.vehicle || vehicleLabels[payload.vehicleType] || "", start, useCalendarSlot: selectedSlot === start, durationMinutes: Number(payload.durationMinutes),
       allowOverlap: overlapping && fields.allowOverlap.checked,
       estimateCents: payload.estimate ? Math.round(Number(payload.estimate) * 100) : null,
-      saveClientDefault: !!context.clientId && fields.saveClientDefault.checked,
+      saveClientDefault: !!context.clientId && fields.saveClientDefault.checked, dropOff: fields.dropOff.checked,
       clientId: context.clientId, leadId: context.leadId, requestId, ...(items ? { items } : {}),
     });
     if (session !== scope) return;

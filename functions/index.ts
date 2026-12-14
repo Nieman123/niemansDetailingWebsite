@@ -76,7 +76,7 @@ export const expenseMaintenance = onSchedule({
   logger.info("Expense maintenance finished", { posted, routed });
 });
 
-// When a job is finished (or a finished job moves or changes address), that day's mileage is worked out again.
+// When a job is finished (or a finished job moves, changes address or becomes a drop-off), that day's mileage is worked out again.
 export const mileageForFinishedJobs = onDocumentWritten({
   document: "appointments/{appointmentId}", region: "us-east1", retry: false, maxInstances: 3,
 }, async (event) => {
@@ -84,7 +84,7 @@ export const mileageForFinishedJobs = onDocumentWritten({
   const after = event.data?.after.data();
   const counts = (data: typeof before) => data?.status === "completed" && typeof data.start === "number";
   if (!counts(before) && !counts(after)) return;
-  if (counts(before) && counts(after) && before!.start === after!.start && before!.address === after!.address && before!.name === after!.name) return;
+  if (counts(before) && counts(after) && before!.start === after!.start && before!.address === after!.address && !!before!.dropOff === !!after!.dropOff && before!.name === after!.name) return;
   const { easternDate } = await import("./appointment-booking");
   const days = new Set([before, after].filter(counts).map(data => easternDate(data!.start)));
   const batch = db.batch();

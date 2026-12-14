@@ -12,7 +12,7 @@ type CalendarEvent = {
 };
 type AppointmentEvent = {
   start: number; end: number; service: string; status: string;
-  name?: string; phone?: string; email?: string; address?: string; vehicle?: string; preparation?: string; customerNotes?: string;
+  name?: string; phone?: string; email?: string; address?: string; dropOff?: boolean; dropOffAddress?: string; vehicle?: string; preparation?: string; customerNotes?: string;
   estimateCents?: number | null; finalCents?: number; depositCents?: number; paidDeposit?: number;
   workNotes?: string; scopeChanges?: string; preapproved?: boolean;
   taxCents?: number; taxRateBasisPoints?: number;
@@ -28,16 +28,19 @@ const money = (cents: number) => "$" + (cents / 100).toFixed(2).replace(/\.00$/,
 export function eventDetails(id: string, appointment: AppointmentEvent, origin = process.env.HOSTING_ORIGIN ?? "") {
   const prefix = appointment.status === "awaiting_deposit" ? "Awaiting deposit: " : appointment.status === "pending_approval" ? "Pending approval: " : "";
   const who = appointment.name?.trim();
-  const summary = `${prefix}${appointment.service}${who ? " · " + who : ""}`;
+  const summary = `${prefix}${appointment.dropOff ? "Drop-off: " : ""}${appointment.service}${who ? " · " + who : ""}`;
   const address = appointment.address?.trim() ?? "";
+  // A drop-off happens at home base: no directions, and the customer's address is only for reference.
+  const location = appointment.dropOff ? appointment.dropOffAddress?.trim() ?? "" : address;
   const lines: string[] = [];
   const add = (label: string, value: string | undefined | null) => { if (value && value.trim()) lines.push(`${label}: ${value.trim()}`); };
   add("Status", statusNames[appointment.status] ?? appointment.status);
   add("Customer", who);
   add("Phone", appointment.phone);
   add("Email", appointment.email);
-  add("Address", address);
-  if (address) lines.push("Directions: https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(address));
+  if (appointment.dropOff) add("Where", "Drop-off at home base");
+  add(appointment.dropOff ? "Customer address" : "Address", address);
+  if (address && !appointment.dropOff) lines.push("Directions: https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(address));
   add("Vehicle", appointment.vehicle);
   add("Service", appointment.service);
   add("Customized", optionsSummary(appointment.detailOptions));
@@ -59,7 +62,7 @@ export function eventDetails(id: string, appointment: AppointmentEvent, origin =
   add("Scope changes", appointment.scopeChanges);
   add("Job notes", appointment.workNotes);
   if (origin) lines.push("", "Open in admin: " + origin.replace(/\/$/, "") + "/admin/appointments?appointment=" + encodeURIComponent(id));
-  return { summary, location: address, description: lines.join("\n") };
+  return { summary, location, description: lines.join("\n") };
 }
 
 let access: { token: string; until: number; refreshToken: string } | undefined;
