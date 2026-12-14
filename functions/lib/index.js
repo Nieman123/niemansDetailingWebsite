@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.api = exports.notifyLeadAddonUpdate = exports.notifyAppointmentBooked = exports.invoiceReminders = exports.salesTaxReminders = exports.sendQueuedEmail = exports.appointmentMaintenance = void 0;
+exports.api = exports.notifyLeadAddonUpdate = exports.notifyAppointmentBooked = exports.mileageForFinishedJobs = exports.expenseMaintenance = exports.invoiceReminders = exports.salesTaxReminders = exports.sendQueuedEmail = exports.appointmentMaintenance = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const firestore_1 = require("firebase-functions/v2/firestore");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
@@ -97,6 +97,37 @@ exports.invoiceReminders = (0, scheduler_1.onSchedule)({
     const { sendInvoiceReminders } = await Promise.resolve().then(() => __importStar(require("./invoice-payments")));
     const { sent } = await sendInvoiceReminders(db);
     firebase_functions_1.logger.info("Invoice reminders finished", { sent });
+});
+// Expenses: posts recurring costs and works through any job days still waiting for their mileage, once a day at
+// 6 AM Eastern. Expenses work whether or not online booking is on.
+exports.expenseMaintenance = (0, scheduler_1.onSchedule)({
+    schedule: "0 6 * * *", timeZone: "America/New_York", region: "us-east1", timeoutSeconds: 300, maxInstances: 1, concurrency: 1,
+}, async () => {
+    const { postRecurring } = await Promise.resolve().then(() => __importStar(require("./expenses")));
+    const { drainMileageQueue } = await Promise.resolve().then(() => __importStar(require("./expense-mileage")));
+    const posted = await postRecurring(db);
+    const routed = await drainMileageQueue(db, 60);
+    firebase_functions_1.logger.info("Expense maintenance finished", { posted, routed });
+});
+// When a job is finished (or a finished job moves or changes address), that day's mileage is worked out again.
+exports.mileageForFinishedJobs = (0, firestore_1.onDocumentWritten)({
+    document: "appointments/{appointmentId}", region: "us-east1", retry: false, maxInstances: 3,
+}, async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    const counts = (data) => data?.status === "completed" && typeof data.start === "number";
+    if (!counts(before) && !counts(after))
+        return;
+    if (counts(before) && counts(after) && before.start === after.start && before.address === after.address && before.name === after.name)
+        return;
+    const { easternDate } = await Promise.resolve().then(() => __importStar(require("./appointment-booking")));
+    const days = new Set([before, after].filter(counts).map(data => easternDate(data.start)));
+    const batch = db.batch();
+    for (const day of days)
+        batch.set(db.collection("mileageQueue").doc(day), { date: day, queuedAt: Date.now() });
+    await batch.commit();
+    const { drainMileageQueue } = await Promise.resolve().then(() => __importStar(require("./expense-mileage")));
+    await drainMileageQueue(db, 5);
 });
 const COATING_LABELS = {
     single_step: "Single-step correction + coating", two_step: "Two-step correction + coating", recommend: "Help me choose",
@@ -360,7 +391,7 @@ exports.notifyLeadAddonUpdate = (0, firestore_1.onDocumentUpdated)({
     await sendTelegramMessage(text);
     await receipt.set({ event_id: event.id, sent_at: firestore_2.FieldValue.serverTimestamp() });
 });
-exports.api = (0, https_1.onRequest)({ region: "us-east1" }, async (req, res) => {
+exports.api = (0, https_1.onRequest)({ region: "us-east1", timeoutSeconds: 120 }, async (req, res) => {
     const HOSTING_ORIGIN = HOSTING_ORIGIN_PARAM.value();
     const ALLOWED_ORIGINS = new Set([
         HOSTING_ORIGIN,
@@ -422,6 +453,16 @@ exports.api = (0, https_1.onRequest)({ region: "us-east1" }, async (req, res) =>
         }
         const { handleInvoices } = await Promise.resolve().then(() => __importStar(require("./invoices")));
         await handleInvoices(db, admin.auth(), req, res, path.slice("/api/invoices/".length));
+        return;
+    }
+    // Owner-only expenses and mileage, plus the Telegram webhook that logs receipt photos.
+    if (path.startsWith("/api/expenses/")) {
+        if (origin && !allowOrigin) {
+            res.status(403).json({ ok: false, error: "access_denied" });
+            return;
+        }
+        const { handleExpenses } = await Promise.resolve().then(() => __importStar(require("./expenses")));
+        await handleExpenses(db, admin.auth(), req, res, path.slice("/api/expenses/".length));
         return;
     }
     // The customer invoice pay page. Links carry their own token, so no sign-in.

@@ -9,6 +9,7 @@
     { key: "index", href: "/admin", label: "Leads", icon: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l2 3h4l2-3h5"/>' },
     { key: "clients", href: "/admin/clients", label: "Clients", icon: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m4-1v-1a6 6 0 0 0-3-5m0-9a3 3 0 0 1 0 6"/>' },
     { key: "invoices", href: "/admin/invoices", label: "Invoices", icon: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h5"/>' },
+    { key: "expenses", href: "/admin/expenses", label: "Expenses", icon: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/>' },
     { key: "gift-cards", href: "/admin/gift-cards", label: "Gift cards", short: "Gifts", icon: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-3-6-3.5-6-1s3 1 6 1c3 0 6 1.5 6-1s-4.5-2-6 1"/>' },
     { key: "content", href: "/admin/content", label: "Publishing", stage: true, also: ["blog"], icon: '<path d="M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h4"/>' },
     { key: "dashboard", href: "/admin/dashboard", label: "Dashboard", stage: true, also: ["health"], icon: '<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>' },
@@ -24,7 +25,7 @@
   };
   const tabIndex = url => sections.findIndex(section => section.href === normalize(url.pathname));
   // A URL that opens one record (or a form for one) is a level below its section's list.
-  const DETAIL_PARAMS = ["appointment", "id", "client", "lead", "fromLead", "invoice", "card"];
+  const DETAIL_PARAMS = ["appointment", "id", "client", "lead", "fromLead", "invoice", "card", "trip"];
   const depth = url => DETAIL_PARAMS.some(param => url.searchParams.has(param)) ? 1 : 0;
 
   function classify(from, to) {

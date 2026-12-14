@@ -14,7 +14,9 @@
 }
 .report-chip:hover { border-color: var(--nd-line-hover); color: var(--nd-text); }
 .report-chip[aria-pressed="true"] { border-color: var(--nd-purple); background: var(--nd-purple); color: #fff; }
+#reports .report-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .report-tiles .health-tile strong { color: var(--nd-text); font-size: 1.7rem; overflow-wrap: anywhere; }
+.report-tiles .health-tile small a { color: var(--nd-purple-text); }
 .report-tiles .health-tile small { color: var(--nd-muted); font-size: .8rem; }
 
 .revenue-chart { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; align-items: end; height: 200px; padding-top: 1.5rem; border-bottom: 1px solid var(--nd-line-strong); }
@@ -77,3 +79,4 @@
   .tax-actions .btn { flex: 1 1 100%; }
   .tax-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 700px) { #reports .report-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
