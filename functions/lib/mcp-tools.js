@@ -9,7 +9,7 @@ exports.clientView = clientView;
 exports.leadView = leadView;
 exports.toolList = toolList;
 exports.callTool = callTool;
-// The connector's tools. All of them only read. Each one returns the smallest view that answers its question:
+// The connector's read tools (the tools that add appointments are in mcp-appointments.ts). These only read. Each one returns the smallest view that answers its question:
 // names and towns, never street addresses, and phone or email only when the owner turned on shareContactDetails.
 // Amounts are US dollars.
 const appointment_booking_1 = require("./appointment-booking");
@@ -63,13 +63,28 @@ function checkArgs(schema, input) {
         const value = args[key];
         if (value === undefined)
             continue;
-        if (rule.type === "string") {
+        if (rule.type === "array") {
+            if (!Array.isArray(value) || !value.length || value.length > rule.maxItems)
+                throw new ToolInputError(`${key} must be a list of 1 to ${rule.maxItems} items.`);
+            out[key] = value.map(item => checkArgs(rule.items, item));
+            continue;
+        }
+        if (rule.type === "boolean") {
+            if (typeof value !== "boolean")
+                throw new ToolInputError(`${key} must be true or false.`);
+        }
+        else if (rule.type === "string") {
             if (typeof value !== "string" || value.length > (rule.maxLength ?? 100))
                 throw new ToolInputError(`${key} must be text up to ${rule.maxLength ?? 100} characters.`);
             if (rule.enum && !rule.enum.includes(value))
                 throw new ToolInputError(`${key} must be one of: ${rule.enum.join(", ")}`);
             if (rule.pattern && !new RegExp(rule.pattern).test(value))
                 throw new ToolInputError(`${key} isn't in the right format.`);
+        }
+        else if (rule.type === "number") {
+            if (typeof value !== "number" || !Number.isFinite(value) || (rule.minimum !== undefined && value < rule.minimum) || (rule.maximum !== undefined && value > rule.maximum)) {
+                throw new ToolInputError(`${key} must be a number from ${rule.minimum} to ${rule.maximum}.`);
+            }
         }
         else if (!Number.isInteger(value) || (rule.minimum !== undefined && value < rule.minimum) || (rule.maximum !== undefined && value > rule.maximum)) {
             throw new ToolInputError(`${key} must be a whole number from ${rule.minimum} to ${rule.maximum}.`);
@@ -373,14 +388,15 @@ const tools = [
     },
 ];
 exports.TOOLS = tools;
-function toolList() {
-    return tools.map(tool => ({
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+function toolList(list = tools) {
+    return list.map(tool => ({
         name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema,
-        annotations: { title: tool.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        annotations: { title: tool.title, ...(tool.annotations ?? READ_ONLY) },
     }));
 }
-async function callTool(name, args, context) {
-    const tool = tools.find(item => item.name === name);
+async function callTool(name, args, context, list = tools) {
+    const tool = list.find(item => item.name === name);
     if (!tool)
         return null;
     return tool.run(checkArgs(tool.inputSchema, args), context);

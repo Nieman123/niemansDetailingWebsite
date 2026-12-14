@@ -21,14 +21,18 @@
     <button class="btn btn-primary connect-wide" type="button" id="sign-in" hidden>Sign in with Google</button>
 
     <section id="consent" hidden>
-      <p class="connect-lead"><strong id="app-name">claude.ai</strong> wants <strong>read-only</strong> access to your business data.</p>
-      <ul class="connect-list" aria-label="What Claude will be able to see">
+      <p class="connect-lead"><strong id="app-name">claude.ai</strong> wants <span id="access-line"><strong>read-only</strong> access to your business data</span>.</p>
+      <ul class="connect-list" aria-label="What Claude will be able to do">
         <li>Appointments, services, prices and balances</li>
         <li>Clients: names, towns, job history<span id="contact-note"></span></li>
         <li>Quote leads, revenue, expenses and mileage</li>
         <li>Gift card totals (never the codes)</li>
       </ul>
-      <p class="connect-fine">Claude can’t change, book, send or delete anything. No street addresses, card numbers or sign-in details are shared.</p>
+      <section id="changes" class="connect-changes" hidden>
+        <p class="connect-lead">It can also make these changes. Claude shows you the details first and saves only after you say yes:</p>
+        <ul class="connect-list" id="change-list" aria-label="Changes Claude can make"></ul>
+      </section>
+      <p class="connect-fine" id="fine-print">Claude can’t change, book, send or delete anything. No street addresses, card numbers or sign-in details are shared.</p>
       <dl class="connect-facts">
         <div><dt>Signed in as</dt><dd id="account"></dd></div>
         <div><dt>Sends you back to</dt><dd id="returns-to"></dd></div>
@@ -42,6 +46,6 @@
     </section>
     <button class="connect-link" type="button" id="sign-out" hidden>Use a different account</button>
   </main>
-  <script type="module" src="/scripts/admin-connect-claude.mjs?v=20261214"></script>
+  <script type="module" src="/scripts/admin-connect-claude.mjs?v=20261214c"></script>
 </body>
 </html>

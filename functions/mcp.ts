@@ -3,16 +3,19 @@
 //
 // Security layers, outermost first: Hosting's HTTPS and headers; per-IP rate limits in memory; the Origin check on
 // MCP and consent calls; a bearer token checked on every MCP request (no anonymous methods at all); per-connection
-// rate limits in Firestore; read-only tools that load only the fields they need; and an audit log of every
-// sign-in step and tool call.
+// rate limits in Firestore; read tools that load only the fields they need; each kind of change needs its own
+// permission and a preview the owner confirms, and is made by the site rather than by this function
+// (mcp-changes.ts); and an audit log of every sign-in step and tool call.
 import type { Request } from "firebase-functions/v2/https";
 import type { Response } from "express";
 import { logger } from "firebase-functions";
 import {
-  authorizationServerMetadata, bearerChallenge, createOAuth, errorPage, parseConnectorConfig, protectedResourceMetadata,
+  SCOPE, authorizationServerMetadata, bearerChallenge, connectionScope, createOAuth, errorPage, grantedWrites, parseConnectorConfig, protectedResourceMetadata,
   type ConnectorConfig, type IdentityClaims, type OAuthDeps, type OwnerStatus, type Reply,
 } from "./mcp-oauth";
 import { handleRpc } from "./mcp-protocol";
+import { TOOLS } from "./mcp-tools";
+import { siteTools, toolsFor } from "./mcp-changes";
 import type { BusinessData } from "./mcp-data";
 import type { AuthStore } from "./mcp-store";
 
@@ -27,7 +30,7 @@ export const LIMITS = {
   toolsPerDay: { count: 2000, windowMs: 24 * 60 * MINUTE },
 };
 
-export type HandlerDeps = OAuthDeps & { data: BusinessData };
+export type HandlerDeps = OAuthDeps & { data: BusinessData; sleep?: (ms: number) => Promise<void> };
 
 // Per-instance counters for traffic that hasn't proven who it is, so floods never reach Firestore.
 export function memoryLimiter() {
@@ -137,15 +140,32 @@ export function createMcpHandler(deps: HandlerDeps) {
         const auth = await oauth.authenticate(String(req.headers.authorization ?? ""));
         if (!auth.ok) {
           if (auth.error === "connector_off") { send(res, { status: 404, json: { error: "not_found" } }); return; }
+          const scope = connectionScope(await deps.config().catch(() => null));
           send(res, {
             status: 401, json: { error: "invalid_token", error_description: "Sign in to connect Claude." },
-            headers: { "WWW-Authenticate": bearerChallenge(origin, auth.error === "invalid_token" ? "invalid_token" : undefined) },
+            headers: { "WWW-Authenticate": bearerChallenge(origin, auth.error === "invalid_token" ? "invalid_token" : undefined, scope) },
           });
           return;
         }
         if (req.method !== "POST") { send(res, { status: 405, json: { error: "method_not_allowed" }, headers: { Allow: "POST" } }); return; }
         if (!String(req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) { send(res, { status: 415, json: { error: "use application/json" } }); return; }
-        const isToolCall = (req.body as { method?: unknown } | undefined)?.method === "tools/call";
+        const rpc = req.body as { method?: unknown; params?: { name?: unknown } } | undefined;
+        const isToolCall = rpc?.method === "tools/call";
+        // Changes the site has turned on, and the ones this connection was approved for.
+        const enabled = auth.config.writeScopes;
+        const granted = grantedWrites(auth.grant).filter(scope => enabled.includes(scope));
+        const tools = [...TOOLS, ...toolsFor(enabled)];
+        const wanted = siteTools.find(tool => tool.name === String(rpc?.params?.name ?? ""));
+        const needs = wanted?.name === "confirm_change" ? (granted.length ? null : enabled[0]) : wanted?.scope;
+        // A connection approved before this kind of change existed: Claude asks the owner to approve it again.
+        if (isToolCall && needs && needs !== SCOPE && (enabled as string[]).includes(needs) && !(granted as string[]).includes(needs)) {
+          await oauth.audit("step_up_required", false, { grantId: auth.grantId, ip, scope: needs });
+          send(res, {
+            status: 403, json: { error: "insufficient_scope", error_description: "Approve this in Claude to use it." },
+            headers: { "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${connectionScope(auth.config)}", resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"` },
+          });
+          return;
+        }
         if (isToolCall) {
           const minute = await store.hit(`tools:${auth.grantId}`, LIMITS.toolsPerMinute.count, LIMITS.toolsPerMinute.windowMs, now);
           const day = minute && await store.hit(`tools-day:${auth.grantId}`, LIMITS.toolsPerDay.count, LIMITS.toolsPerDay.windowMs, now);
@@ -155,9 +175,13 @@ export function createMcpHandler(deps: HandlerDeps) {
             return;
           }
         }
+        const site = {
+          grantId: auth.grantId, uid: auth.grant.uid, origin, store, scopes: [SCOPE, ...granted],
+          sleep: deps.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))),
+        };
         const reply = await handleRpc(req.body, String(req.headers["mcp-protocol-version"] ?? ""),
-          { data: deps.data, now, shareContactDetails: auth.config.shareContactDetails },
-          (tool, ok, detail) => oauth.audit("tool_call", ok, { tool, grantId: auth.grantId, ip, ...detail }));
+          { data: deps.data, now, shareContactDetails: auth.config.shareContactDetails, site },
+          (tool, ok, detail) => oauth.audit("tool_call", ok, { tool, grantId: auth.grantId, ip, ...detail }), tools);
         send(res, { status: reply.status, json: reply.body });
         return;
       }

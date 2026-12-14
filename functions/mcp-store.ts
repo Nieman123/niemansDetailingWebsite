@@ -27,6 +27,21 @@ export type TokenRecord = {
   kind: "access" | "refresh"; grantId: string; createdAt: number; expiresAt: number;
   usedAt?: number | null;
 };
+// Work the connector hands to the site. A change Claude previewed for the owner starts "previewed": Claude gets a
+// one-time confirmation code, and only its hash is the document ID. Confirming makes it "queued". A lookup that
+// needs the site's own access (open times, which read the owner's Google Calendar) starts "queued". The
+// mcpSiteRequest function, running as the site rather than the connector, does it and writes back the result.
+// The connector itself can't write business data.
+export type RequestKind = "appointment" | "deposit_link" | "expense" | "trip" | "client_followup" | "invoice" | "open_times";
+export type DraftState = "previewed" | "queued" | "saved" | "failed";
+export type AppointmentDraft = {
+  kind: RequestKind;
+  grantId: string; uid: string; input: Record<string, unknown>;
+  createdAt: number; expiresAt: number; state: DraftState;
+  queuedAt?: number | null; finishedAt?: number | null;
+  result?: Record<string, unknown> | null; error?: string | null;
+};
+export type QueueResult = { status: "missing" | "expired" | "wrong_connection" } | { status: "queued" | "already"; draft: AppointmentDraft };
 export type AuditEntry = { at: number; event: string; ok: boolean; detail?: Record<string, unknown> };
 
 export type Taken<T> = { status: "ok"; value: T } | { status: "used"; value: T; usedAt: number } | { status: "missing" };
@@ -47,6 +62,10 @@ export interface AuthStore {
   getToken(hash: string): Promise<TokenRecord | null>;
   takeToken(hash: string, now: number): Promise<Taken<TokenRecord>>;
   audit(entry: AuditEntry): Promise<void>;
+  putDraft(hash: string, value: AppointmentDraft): Promise<void>;
+  getDraft(hash: string): Promise<AppointmentDraft | null>;
+  // Moves a previewed draft to "queued" once. Only the connection that previewed it can confirm it.
+  queueDraft(hash: string, grantId: string, now: number): Promise<QueueResult>;
   // Counts a hit against a fixed window and says whether it's still under the limit.
   hit(key: string, limit: number, windowMs: number, now: number): Promise<boolean>;
 }
@@ -63,6 +82,7 @@ export function firestoreAuthStore(db: Firestore): AuthStore {
   const codes = db.collection("mcpCodes");
   const grants = db.collection("mcpGrants");
   const tokens = db.collection("mcpTokens");
+  const drafts = db.collection(DRAFTS);
   const take = async <T extends { usedAt?: number | null }>(ref: FirebaseFirestore.DocumentReference, now: number): Promise<Taken<T>> =>
     db.runTransaction(async tx => {
       const snap = await tx.get(ref);
@@ -102,6 +122,18 @@ export function firestoreAuthStore(db: Firestore): AuthStore {
       return data ? strip<TokenRecord>(data) : null;
     },
     takeToken: (hash, now) => take<TokenRecord>(tokens.doc(hash), now).then(result => result.status === "missing" ? result : { ...result, value: strip<TokenRecord>(result.value) }),
+    async putDraft(hash, value) { await drafts.doc(hash).create({ ...value, expireAt: ttl(value.expiresAt + DRAFT_KEEP_MS) }); },
+    async getDraft(hash) {
+      const data = (await drafts.doc(hash).get()).data();
+      return data ? strip<AppointmentDraft>(data) : null;
+    },
+    queueDraft: (hash, grantId, now) => db.runTransaction(async tx => {
+      const ref = drafts.doc(hash);
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { status: "missing" } as const;
+      const draft = strip<AppointmentDraft>(snap.data()!);
+      return queueStep(draft, grantId, now, () => tx.update(ref, { state: "queued", queuedAt: now }));
+    }),
     async audit(entry) { await db.collection("mcpAudit").add({ ...entry, expireAt: new Date(entry.at + AUDIT_KEEP_MS) }); },
     async hit(key, limit, windowMs, now) {
       const window = Math.floor(now / windowMs);
@@ -116,6 +148,18 @@ export function firestoreAuthStore(db: Firestore): AuthStore {
   };
 }
 
+export const DRAFTS = "mcpSiteRequests";
+// Drafts are kept a week past their expiry so the result can still be looked up, then TTL deletes them.
+const DRAFT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+function queueStep(draft: AppointmentDraft, grantId: string, now: number, queue: () => void): QueueResult {
+  if (draft.grantId !== grantId) return { status: "wrong_connection" };
+  if (draft.state !== "previewed") return { status: "already", draft };
+  if (draft.expiresAt <= now) return { status: "expired" };
+  queue();
+  return { status: "queued", draft: { ...draft, state: "queued", queuedAt: now } };
+}
+
 function strip<T>(data: FirebaseFirestore.DocumentData): T {
   const { expireAt: _expireAt, ...rest } = data;
   return rest as T;
@@ -123,7 +167,7 @@ function strip<T>(data: FirebaseFirestore.DocumentData): T {
 
 // The same store in memory, for tests.
 export function memoryAuthStore() {
-  const maps = { requests: new Map<string, PendingRequest>(), codes: new Map<string, CodeRecord>(), grants: new Map<string, Grant>(), tokens: new Map<string, TokenRecord>(), rate: new Map<string, number>() };
+  const maps = { requests: new Map<string, PendingRequest>(), codes: new Map<string, CodeRecord>(), grants: new Map<string, Grant>(), tokens: new Map<string, TokenRecord>(), drafts: new Map<string, AppointmentDraft>(), rate: new Map<string, number>() };
   const auditLog: AuditEntry[] = [];
   const copy = <T>(value: T): T => structuredClone(value);
   const take = <T extends { usedAt?: number | null }>(map: Map<string, T>, key: string, now: number): Taken<T> => {
@@ -151,6 +195,13 @@ export function memoryAuthStore() {
     async putToken(hash, value) { create(maps.tokens, hash, value); },
     async getToken(hash) { const value = maps.tokens.get(hash); return value ? copy(value) : null; },
     async takeToken(hash, now) { return take(maps.tokens, hash, now); },
+    async putDraft(hash, value) { create(maps.drafts, hash, value); },
+    async getDraft(hash) { const value = maps.drafts.get(hash); return value ? copy(value) : null; },
+    async queueDraft(hash, grantId, now) {
+      const draft = maps.drafts.get(hash);
+      if (!draft) return { status: "missing" };
+      return copy(queueStep(copy(draft), grantId, now, () => Object.assign(draft, { state: "queued", queuedAt: now })));
+    },
     async audit(entry) { auditLog.push(copy(entry)); },
     async hit(key, limit, windowMs, now) {
       const bucket = `${key}:${windowMs}:${Math.floor(now / windowMs)}`;

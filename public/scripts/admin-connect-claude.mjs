@@ -61,6 +61,16 @@ async function show() {
     byId("returns-to").textContent = details.returnsTo;
     byId("session-days").textContent = `${details.sessionDays} days`;
     byId("contact-note").textContent = details.contactDetails ? ", phone and email" : "";
+    // Each kind of change is a separate permission, asked for only when Claude requests it.
+    const changes = Array.isArray(details.changes) ? details.changes : [];
+    const writes = changes.length > 0;
+    byId("change-list").replaceChildren(...changes.map(label => Object.assign(document.createElement("li"), { textContent: label })));
+    byId("changes").hidden = !writes;
+    if (writes) byId("access-line").textContent = "access to your business data";
+    byId("fine-print").textContent = writes
+      ? "Apart from the changes above, each one approved by you first, Claude can’t change, cancel, send or delete anything. Nothing is ever sent to your customers. No street addresses, card numbers or sign-in details are shared."
+      : "Claude can’t change, book, send or delete anything. No street addresses, card numbers or sign-in details are shared.";
+    allowButton.textContent = writes ? "Allow access" : "Allow read-only access";
     status.hidden = true;
     consent.hidden = false;
   } catch (error) {

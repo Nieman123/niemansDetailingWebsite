@@ -94,7 +94,7 @@ export const mileageForFinishedJobs = onDocumentWritten({
   await drainMileageQueue(db, 5);
 });
 
-// The Claude connector: a read-only MCP server with its own OAuth sign-in, reached through Hosting at /mcp.
+// The Claude connector: an MCP server with its own OAuth sign-in, reached through Hosting at /mcp.
 // It runs as its own service account (mcp-connector@), which can read business data but write only to the
 // separate "mcp-auth" database. Deployed only when ENABLE_MCP_CONNECTOR is on; see docs/claude-connector.md.
 export const mcp = onRequest({
@@ -102,6 +102,30 @@ export const mcp = onRequest({
 }, async (req, res) => {
   const { handleMcp } = await import("./mcp");
   await handleMcp(req, res);
+});
+
+// Does the work the Claude connector hands to the site: a change the owner confirmed in Claude, or a lookup that
+// needs the site's own access (open times read the owner's Google Calendar). The connector only writes a request
+// to the mcp-auth database; this runs as the site, checks the connection again and uses the admin app's own code.
+export const mcpSiteRequest = onDocumentWritten({
+  document: "mcpSiteRequests/{requestId}", database: "mcp-auth", region: "us-east1", retry: false, maxInstances: 3, timeoutSeconds: 60,
+}, async (event) => {
+  if (event.data?.after.get("state") !== "queued" || event.data?.before.get("state") === "queued") return;
+  const { getFirestore } = await import("firebase-admin/firestore");
+  const { runSiteRequest, siteActions } = await import("./mcp-site-requests");
+  const { sendTelegramMessage, telegramConfigured } = await import("./telegram");
+  const origin = (process.env.HOSTING_ORIGIN || "https://niemansdetailing.com").replace(/\/+$/, "");
+  await runSiteRequest({
+    authDb: getFirestore(admin.app(), "mcp-auth"),
+    async isOwner(uid) {
+      const owner = await db.collection("adminUsers").doc(uid).get();
+      return owner.exists && owner.get("role") !== "editor";
+    },
+    now: () => Date.now(),
+    appointmentsOn: process.env.ENABLE_APPOINTMENTS === "true" || process.env.FUNCTIONS_EMULATOR === "true",
+    actions: siteActions(db, origin),
+    notify: async text => { if (telegramConfigured()) await sendTelegramMessage(text); },
+  }, event.params.requestId);
 });
 
 type Vehicle = "sedan" | "suv_truck" | "van_3row";

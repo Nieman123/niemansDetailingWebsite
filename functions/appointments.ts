@@ -534,6 +534,79 @@ async function createAppointment(db: Firestore, uid: string, body: Record<string
   });
 }
 
+// ---------- Claude connector ----------
+// Claude can add an appointment through the connector (mcp-appointments.ts). It goes through the same rules as the
+// admin form: the client or lead fills in what the owner didn't say, buildAppointment checks it, and
+// createAppointment saves it with the same calendar and overlap checks. Claude can never book over another job.
+const CONNECTOR_FIELDS = ["clientId", "leadId", "name", "email", "phone", "address", "vehicle", "service", "preparation", "start", "durationMinutes", "estimateCents", "deposit"];
+export type ConnectorAppointmentResult =
+  | { ok: true; appointment: Pick<Appointment, "name" | "email" | "phone" | "address" | "vehicle" | "service" | "preparation" | "start" | "end" | "estimateCents" | "depositCents" | "status" | "clientId" | "leadId"> }
+  | { ok: false; code: string };
+
+async function connectorBody(db: Firestore, input: Record<string, unknown>) {
+  const given = Object.fromEntries(CONNECTOR_FIELDS.filter(key => input[key] !== undefined && input[key] !== null && input[key] !== "").map(key => [key, input[key]]));
+  const context = given.clientId || given.leadId ? await appointmentContext(db, given) : {};
+  const body: Record<string, unknown> = { ...context, ...given };
+  body.deposit ??= "required";
+  return body;
+}
+
+function connectorView(appointment: Appointment): ConnectorAppointmentResult {
+  const { name, email, phone, address, vehicle, service, preparation, start, end, estimateCents, depositCents, status, clientId, leadId } = appointment;
+  return { ok: true, appointment: { name, email, phone, address, vehicle, service, preparation, start, end, estimateCents, depositCents, status, clientId, leadId } };
+}
+
+const connectorFailure = (error: unknown): ConnectorAppointmentResult => {
+  if (error instanceof AppointmentError) return { ok: false, code: error.code };
+  throw error;
+};
+
+// Checks an appointment without saving it, for the preview Claude shows the owner.
+export async function checkConnectorAppointment(db: Firestore, input: Record<string, unknown>, now: number): Promise<ConnectorAppointmentResult> {
+  try { return connectorView(buildAppointment(await connectorBody(db, input), "preview", now)); }
+  catch (error) { return connectorFailure(error); }
+}
+
+// Saves it, as the owner. The same requestId always gives the same appointment, so a retry can't book twice.
+export async function createConnectorAppointment(db: Firestore, uid: string, input: Record<string, unknown>, requestId: string): Promise<ConnectorAppointmentResult & { id?: string }> {
+  try {
+    const body = await connectorBody(db, input);
+    const saved = await createAppointment(db, uid, { ...body, requestId, allowOverlap: false, useCalendarSlot: false, saveClientDefault: false });
+    const appointment = await readAppointment(db, saved.id);
+    if (!appointment) return { ok: false, code: "server_error" };
+    return { ...connectorView(appointment), id: saved.id };
+  } catch (error) { return connectorFailure(error); }
+}
+
+// Open times for Claude, with the same rules as the owner's booking calendar: business hours, travel buffers,
+// booked jobs and busy time on the owner's Google Calendar. Runs as the site, so the connector never needs the
+// calendar credentials.
+export async function connectorOpenTimes(db: Firestore, from: string, days: number, durationMinutes: number): Promise<ConnectorAppointmentResult | { ok: true; slots: number[] }> {
+  try {
+    const first = Date.parse(from + "T12:00:00Z");
+    const dates = Array.from({ length: days }, (_, index) => new Date(first + index * DAY).toISOString().slice(0, 10));
+    const months = [...new Set(dates.map(day => day.slice(0, 7)))];
+    const found = await Promise.all(months.map(month => getAvailability(db, { month, durationMinutes, deposit: "waived" }, true)));
+    const slots = found.flatMap(result => result.slots).filter(start => dates.includes(easternDate(start))).sort((a, b) => a - b);
+    return { ok: true, slots };
+  } catch (error) { return connectorFailure(error); }
+}
+
+// "Hold time and send deposit link" from the admin app, for a draft appointment, without emailing the customer.
+// The owner gets the link to send himself.
+export async function connectorDepositLink(db: Firestore, uid: string, id: string): Promise<{ ok: true; url: string } | { ok: false; code: string }> {
+  try {
+    const appointment = await readAppointment(db, id);
+    if (!appointment) return { ok: false, code: "record_not_found" };
+    if (appointment.status !== "draft") return { ok: false, code: "not_draft" };
+    const { code } = await changeAppointment(db, uid, id, "issue-link", { sendEmail: false }) as { code: string };
+    return { ok: true, url: checkoutOrigin() + shortLinkPath("appointment", code) };
+  } catch (error) {
+    if (error instanceof AppointmentError) return { ok: false, code: error.code };
+    throw error;
+  }
+}
+
 const RECEIPT_LINK_LIFETIME = 400 * DAY;
 // A private link that downloads the receipt PDF as it stands when opened. Only its hash is kept.
 function receiptLink(id: string, appointment: Appointment, now = Date.now()) {

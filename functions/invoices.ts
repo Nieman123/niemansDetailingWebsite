@@ -220,6 +220,24 @@ async function emailInvoice(db: Firestore, uid: string, id: string, body: Record
   return view(id, { ...invoice, emails });
 }
 
+// Creates an invoice. The same requestId always gives the same invoice. Claude's invoices start with automatic
+// reminder emails paused, so nothing goes to the customer until the owner sends it.
+export async function createInvoice(db: Firestore, uid: string, draft: InvoiceDraft, source: InvoiceRecord["source"], requestId: string, remindersPaused = false) {
+  const ref = invoiceRef(db, requestId);
+  return db.runTransaction(async tx => {
+    const existing = await tx.get(ref);
+    if (existing.exists) return view(ref.id, existing.data() as InvoiceRecord);
+    const number = await nextNumber(db, tx, draft.issueDate);
+    const now = Date.now();
+    const invoice: InvoiceRecord = { ...draft, number, status: "open", source, payments: [], createdAt: now, createdBy: uid, updatedAt: now, ...(remindersPaused ? { remindersPaused: true } : {}) };
+    tx.create(ref, invoice);
+    return view(ref.id, invoice);
+  });
+}
+
+// What the New invoice form starts from for an appointment or client (bill-to, lines, credits, tax, terms).
+export { invoiceContext };
+
 export async function handleInvoices(db: Firestore, auth: Auth, req: Request, res: Response, action: string) {
   if (req.method !== "POST") { res.status(405).json({ ok: false, error: "method_not_allowed" }); return; }
   const body = req.body as Record<string, unknown> | undefined;
@@ -264,17 +282,7 @@ export async function handleInvoices(db: Firestore, auth: Auth, req: Request, re
         appointmentId: rawSource.appointmentId ? identifier(rawSource.appointmentId) : null,
         clientId: rawSource.clientId ? identifier(rawSource.clientId) : null,
       };
-      const requestId = identifier(body.requestId);
-      const ref = invoiceRef(db, requestId);
-      result = await db.runTransaction(async tx => {
-        const existing = await tx.get(ref);
-        if (existing.exists) return view(ref.id, existing.data() as InvoiceRecord);
-        const number = await nextNumber(db, tx, draft.issueDate);
-        const now = Date.now();
-        const invoice: InvoiceRecord = { ...draft, number, status: "open", source, payments: [], createdAt: now, createdBy: uid, updatedAt: now };
-        tx.create(ref, invoice);
-        return view(ref.id, invoice);
-      });
+      result = await createInvoice(db, uid, draft, source, identifier(body.requestId));
     } else if (action === "update") {
       const id = identifier(body.id);
       const draft = parseInvoiceDraft((body.draft ?? {}) as Record<string, unknown>);

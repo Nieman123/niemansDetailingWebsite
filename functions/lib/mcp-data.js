@@ -67,6 +67,39 @@ function firestoreBusinessData(db) {
             const { businessReport } = await Promise.resolve().then(() => __importStar(require("./business-report")));
             return businessReport(db, now);
         },
+        async bookingServices() {
+            const settings = await db.collection("appointmentSettings").doc("booking").get();
+            const services = settings.get("services");
+            return Array.isArray(services) ? services : [];
+        },
+        async checkAppointment(input, now) {
+            const { checkConnectorAppointment } = await Promise.resolve().then(() => __importStar(require("./appointments")));
+            return checkConnectorAppointment(db, input, now);
+        },
+        async appointment(id) {
+            const doc = await db.collection("appointments").doc(id).get();
+            if (!doc.exists)
+                return null;
+            return Object.fromEntries([["id", doc.id], ...APPOINTMENT_FIELDS.map(field => [field, doc.get(field)])]);
+        },
+        async client(id) {
+            const doc = await db.collection("clients").doc(id).get();
+            if (!doc.exists)
+                return null;
+            return Object.fromEntries([["id", doc.id], ...CLIENT_FIELDS.map(field => [field, doc.get(field)])]);
+        },
+        async duplicateExpense(date, vendor, totalCents) {
+            const { duplicateExpense } = await Promise.resolve().then(() => __importStar(require("./expenses")));
+            return duplicateExpense(db, date, vendor, totalCents);
+        },
+        async hasHomeAddress() {
+            const { getExpenseSettings } = await Promise.resolve().then(() => __importStar(require("./expense-mileage")));
+            return !!(await getExpenseSettings(db)).homeAddress;
+        },
+        async invoiceStart(input) {
+            const { invoiceContext } = await Promise.resolve().then(() => __importStar(require("./invoices")));
+            return (await invoiceContext(db, input));
+        },
         async expenseYear(year) {
             const [{ yearRecords, revenueByMonth }, { getExpenseSettings }, { mileageRate }] = await Promise.all([
                 Promise.resolve().then(() => __importStar(require("./expenses"))),

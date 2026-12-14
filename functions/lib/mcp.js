@@ -41,6 +41,8 @@ exports.handleMcp = handleMcp;
 const firebase_functions_1 = require("firebase-functions");
 const mcp_oauth_1 = require("./mcp-oauth");
 const mcp_protocol_1 = require("./mcp-protocol");
+const mcp_tools_1 = require("./mcp-tools");
+const mcp_changes_1 = require("./mcp-changes");
 const MAX_BODY_BYTES = 64 * 1024;
 const MINUTE = 60 * 1000;
 exports.LIMITS = {
@@ -198,9 +200,10 @@ function createMcpHandler(deps) {
                         send(res, { status: 404, json: { error: "not_found" } });
                         return;
                     }
+                    const scope = (0, mcp_oauth_1.connectionScope)(await deps.config().catch(() => null));
                     send(res, {
                         status: 401, json: { error: "invalid_token", error_description: "Sign in to connect Claude." },
-                        headers: { "WWW-Authenticate": (0, mcp_oauth_1.bearerChallenge)(origin, auth.error === "invalid_token" ? "invalid_token" : undefined) },
+                        headers: { "WWW-Authenticate": (0, mcp_oauth_1.bearerChallenge)(origin, auth.error === "invalid_token" ? "invalid_token" : undefined, scope) },
                     });
                     return;
                 }
@@ -212,7 +215,23 @@ function createMcpHandler(deps) {
                     send(res, { status: 415, json: { error: "use application/json" } });
                     return;
                 }
-                const isToolCall = req.body?.method === "tools/call";
+                const rpc = req.body;
+                const isToolCall = rpc?.method === "tools/call";
+                // Changes the site has turned on, and the ones this connection was approved for.
+                const enabled = auth.config.writeScopes;
+                const granted = (0, mcp_oauth_1.grantedWrites)(auth.grant).filter(scope => enabled.includes(scope));
+                const tools = [...mcp_tools_1.TOOLS, ...(0, mcp_changes_1.toolsFor)(enabled)];
+                const wanted = mcp_changes_1.siteTools.find(tool => tool.name === String(rpc?.params?.name ?? ""));
+                const needs = wanted?.name === "confirm_change" ? (granted.length ? null : enabled[0]) : wanted?.scope;
+                // A connection approved before this kind of change existed: Claude asks the owner to approve it again.
+                if (isToolCall && needs && needs !== mcp_oauth_1.SCOPE && enabled.includes(needs) && !granted.includes(needs)) {
+                    await oauth.audit("step_up_required", false, { grantId: auth.grantId, ip, scope: needs });
+                    send(res, {
+                        status: 403, json: { error: "insufficient_scope", error_description: "Approve this in Claude to use it." },
+                        headers: { "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${(0, mcp_oauth_1.connectionScope)(auth.config)}", resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"` },
+                    });
+                    return;
+                }
                 if (isToolCall) {
                     const minute = await store.hit(`tools:${auth.grantId}`, exports.LIMITS.toolsPerMinute.count, exports.LIMITS.toolsPerMinute.windowMs, now);
                     const day = minute && await store.hit(`tools-day:${auth.grantId}`, exports.LIMITS.toolsPerDay.count, exports.LIMITS.toolsPerDay.windowMs, now);
@@ -222,7 +241,11 @@ function createMcpHandler(deps) {
                         return;
                     }
                 }
-                const reply = await (0, mcp_protocol_1.handleRpc)(req.body, String(req.headers["mcp-protocol-version"] ?? ""), { data: deps.data, now, shareContactDetails: auth.config.shareContactDetails }, (tool, ok, detail) => oauth.audit("tool_call", ok, { tool, grantId: auth.grantId, ip, ...detail }));
+                const site = {
+                    grantId: auth.grantId, uid: auth.grant.uid, origin, store, scopes: [mcp_oauth_1.SCOPE, ...granted],
+                    sleep: deps.sleep ?? ((ms) => new Promise(resolve => setTimeout(resolve, ms))),
+                };
+                const reply = await (0, mcp_protocol_1.handleRpc)(req.body, String(req.headers["mcp-protocol-version"] ?? ""), { data: deps.data, now, shareContactDetails: auth.config.shareContactDetails, site }, (tool, ok, detail) => oauth.audit("tool_call", ok, { tool, grantId: auth.grantId, ip, ...detail }), tools);
                 send(res, { status: reply.status, json: reply.body });
                 return;
             }

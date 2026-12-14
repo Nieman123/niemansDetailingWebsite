@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.randomToken = exports.sha256 = exports.AUTH_DATABASE = void 0;
+exports.DRAFTS = exports.randomToken = exports.sha256 = exports.AUTH_DATABASE = void 0;
 exports.firestoreAuthStore = firestoreAuthStore;
 exports.memoryAuthStore = memoryAuthStore;
 // Where the Claude connector keeps its sign-in state: pending consent requests, one-time authorization codes,
@@ -23,6 +23,7 @@ function firestoreAuthStore(db) {
     const codes = db.collection("mcpCodes");
     const grants = db.collection("mcpGrants");
     const tokens = db.collection("mcpTokens");
+    const drafts = db.collection(exports.DRAFTS);
     const take = async (ref, now) => db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists)
@@ -64,6 +65,19 @@ function firestoreAuthStore(db) {
             return data ? strip(data) : null;
         },
         takeToken: (hash, now) => take(tokens.doc(hash), now).then(result => result.status === "missing" ? result : { ...result, value: strip(result.value) }),
+        async putDraft(hash, value) { await drafts.doc(hash).create({ ...value, expireAt: ttl(value.expiresAt + DRAFT_KEEP_MS) }); },
+        async getDraft(hash) {
+            const data = (await drafts.doc(hash).get()).data();
+            return data ? strip(data) : null;
+        },
+        queueDraft: (hash, grantId, now) => db.runTransaction(async (tx) => {
+            const ref = drafts.doc(hash);
+            const snap = await tx.get(ref);
+            if (!snap.exists)
+                return { status: "missing" };
+            const draft = strip(snap.data());
+            return queueStep(draft, grantId, now, () => tx.update(ref, { state: "queued", queuedAt: now }));
+        }),
         async audit(entry) { await db.collection("mcpAudit").add({ ...entry, expireAt: new Date(entry.at + AUDIT_KEEP_MS) }); },
         async hit(key, limit, windowMs, now) {
             const window = Math.floor(now / windowMs);
@@ -78,13 +92,26 @@ function firestoreAuthStore(db) {
         },
     };
 }
+exports.DRAFTS = "mcpSiteRequests";
+// Drafts are kept a week past their expiry so the result can still be looked up, then TTL deletes them.
+const DRAFT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+function queueStep(draft, grantId, now, queue) {
+    if (draft.grantId !== grantId)
+        return { status: "wrong_connection" };
+    if (draft.state !== "previewed")
+        return { status: "already", draft };
+    if (draft.expiresAt <= now)
+        return { status: "expired" };
+    queue();
+    return { status: "queued", draft: { ...draft, state: "queued", queuedAt: now } };
+}
 function strip(data) {
     const { expireAt: _expireAt, ...rest } = data;
     return rest;
 }
 // The same store in memory, for tests.
 function memoryAuthStore() {
-    const maps = { requests: new Map(), codes: new Map(), grants: new Map(), tokens: new Map(), rate: new Map() };
+    const maps = { requests: new Map(), codes: new Map(), grants: new Map(), tokens: new Map(), drafts: new Map(), rate: new Map() };
     const auditLog = [];
     const copy = (value) => structuredClone(value);
     const take = (map, key, now) => {
@@ -115,6 +142,14 @@ function memoryAuthStore() {
         async putToken(hash, value) { create(maps.tokens, hash, value); },
         async getToken(hash) { const value = maps.tokens.get(hash); return value ? copy(value) : null; },
         async takeToken(hash, now) { return take(maps.tokens, hash, now); },
+        async putDraft(hash, value) { create(maps.drafts, hash, value); },
+        async getDraft(hash) { const value = maps.drafts.get(hash); return value ? copy(value) : null; },
+        async queueDraft(hash, grantId, now) {
+            const draft = maps.drafts.get(hash);
+            if (!draft)
+                return { status: "missing" };
+            return copy(queueStep(copy(draft), grantId, now, () => Object.assign(draft, { state: "queued", queuedAt: now })));
+        },
         async audit(entry) { auditLog.push(copy(entry)); },
         async hit(key, limit, windowMs, now) {
             const bucket = `${key}:${windowMs}:${Math.floor(now / windowMs)}`;

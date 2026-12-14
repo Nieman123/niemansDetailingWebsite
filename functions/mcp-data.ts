@@ -3,8 +3,10 @@
 // tokens are never even loaded. Phone and email are loaded only when the owner turned on shareContactDetails.
 //
 // Nothing here writes. In production the connector also runs as a service account that can only read this
-// database (docs/claude-connector.md), so a bug here couldn't change business data either.
+// database (docs/claude-connector.md), so a bug here couldn't change business data either. Adding an appointment
+// is saved by a separate function that runs as the site (mcp-appointment-saver.ts).
 import type { Firestore } from "firebase-admin/firestore";
+import type { ConnectorAppointmentResult } from "./appointments";
 
 export type Row = Record<string, unknown>;
 
@@ -17,6 +19,19 @@ export interface BusinessData {
   giftCards(): Promise<Row[]>;
   businessReport(now: number): Promise<Row>;
   expenseYear(year: string): Promise<{ expenses: Row[]; trips: Row[]; revenueByMonth: Record<string, number>; rateTenths: number }>;
+  // The services in admin Settings > Services: name, length and prices.
+  bookingServices(): Promise<Row[]>;
+  // Runs the admin form's checks on an appointment Claude wants to add, filling in a saved client's details,
+  // without saving anything.
+  checkAppointment(input: Row, now: number): Promise<ConnectorAppointmentResult>;
+  // One appointment or client by id, with the same limited fields as the lists.
+  appointment(id: string): Promise<Row | null>;
+  client(id: string): Promise<Row | null>;
+  // An expense already logged with the same date, vendor and total.
+  duplicateExpense(date: string, vendor: string, totalCents: number): Promise<Row | null>;
+  hasHomeAddress(): Promise<boolean>;
+  // What the New invoice form would start from for an appointment or client: bill-to, lines, credits, tax, terms.
+  invoiceStart(input: { appointmentId?: string; clientId?: string }): Promise<Row>;
 }
 
 const APPOINTMENT_FIELDS = [
@@ -52,6 +67,37 @@ export function firestoreBusinessData(db: Firestore): BusinessData {
     async businessReport(now) {
       const { businessReport } = await import("./business-report");
       return businessReport(db, now) as unknown as Row;
+    },
+    async bookingServices() {
+      const settings = await db.collection("appointmentSettings").doc("booking").get();
+      const services = settings.get("services");
+      return Array.isArray(services) ? services as Row[] : [];
+    },
+    async checkAppointment(input, now) {
+      const { checkConnectorAppointment } = await import("./appointments");
+      return checkConnectorAppointment(db, input, now);
+    },
+    async appointment(id) {
+      const doc = await db.collection("appointments").doc(id).get();
+      if (!doc.exists) return null;
+      return Object.fromEntries([["id", doc.id], ...APPOINTMENT_FIELDS.map(field => [field, doc.get(field)])]);
+    },
+    async client(id) {
+      const doc = await db.collection("clients").doc(id).get();
+      if (!doc.exists) return null;
+      return Object.fromEntries([["id", doc.id], ...CLIENT_FIELDS.map(field => [field, doc.get(field)])]);
+    },
+    async duplicateExpense(date, vendor, totalCents) {
+      const { duplicateExpense } = await import("./expenses");
+      return duplicateExpense(db, date, vendor, totalCents);
+    },
+    async hasHomeAddress() {
+      const { getExpenseSettings } = await import("./expense-mileage");
+      return !!(await getExpenseSettings(db)).homeAddress;
+    },
+    async invoiceStart(input) {
+      const { invoiceContext } = await import("./invoices");
+      return (await invoiceContext(db, input)) as unknown as Row;
     },
     async expenseYear(year) {
       const [{ yearRecords, revenueByMonth }, { getExpenseSettings }, { mileageRate }] = await Promise.all([

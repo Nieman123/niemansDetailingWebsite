@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getInvoiceSettings = getInvoiceSettings;
+exports.createInvoice = createInvoice;
+exports.invoiceContext = invoiceContext;
 exports.handleInvoices = handleInvoices;
 // Owner-only invoice and receipt API at /api/invoices/<action>. Invoices live in their own collection, so they
 // work for any client or one-off job, and work before online booking is switched on in production.
@@ -231,6 +233,21 @@ async function emailInvoice(db, uid, id, body) {
     await invoiceRef(db, id).update({ emails, updatedAt: Date.now(), lastEmailedBy: uid });
     return view(id, { ...invoice, emails });
 }
+// Creates an invoice. The same requestId always gives the same invoice. Claude's invoices start with automatic
+// reminder emails paused, so nothing goes to the customer until the owner sends it.
+async function createInvoice(db, uid, draft, source, requestId, remindersPaused = false) {
+    const ref = invoiceRef(db, requestId);
+    return db.runTransaction(async (tx) => {
+        const existing = await tx.get(ref);
+        if (existing.exists)
+            return view(ref.id, existing.data());
+        const number = await nextNumber(db, tx, draft.issueDate);
+        const now = Date.now();
+        const invoice = { ...draft, number, status: "open", source, payments: [], createdAt: now, createdBy: uid, updatedAt: now, ...(remindersPaused ? { remindersPaused: true } : {}) };
+        tx.create(ref, invoice);
+        return view(ref.id, invoice);
+    });
+}
 async function handleInvoices(db, auth, req, res, action) {
     if (req.method !== "POST") {
         res.status(405).json({ ok: false, error: "method_not_allowed" });
@@ -284,18 +301,7 @@ async function handleInvoices(db, auth, req, res, action) {
                 appointmentId: rawSource.appointmentId ? identifier(rawSource.appointmentId) : null,
                 clientId: rawSource.clientId ? identifier(rawSource.clientId) : null,
             };
-            const requestId = identifier(body.requestId);
-            const ref = invoiceRef(db, requestId);
-            result = await db.runTransaction(async (tx) => {
-                const existing = await tx.get(ref);
-                if (existing.exists)
-                    return view(ref.id, existing.data());
-                const number = await nextNumber(db, tx, draft.issueDate);
-                const now = Date.now();
-                const invoice = { ...draft, number, status: "open", source, payments: [], createdAt: now, createdBy: uid, updatedAt: now };
-                tx.create(ref, invoice);
-                return view(ref.id, invoice);
-            });
+            result = await createInvoice(db, uid, draft, source, identifier(body.requestId));
         }
         else if (action === "update") {
             const id = identifier(body.id);
