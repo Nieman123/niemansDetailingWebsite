@@ -18,7 +18,7 @@ Code: `functions/mcp*.ts`. Consent page: `public/admin/connect-claude.html`. Tes
 | `gift_cards_summary` | Unspent gift card balance and cards with money left (never the codes) |
 | `find_open_times` | Open start times for a job length over the next days: booking hours, travel time, booked jobs and your Google Calendar |
 | `preview_appointment` | A new appointment, checked with the admin form's rules, plus the rest of that day |
-| `preview_deposit_link` | The $50 deposit link for a draft appointment (holds the time). The link comes back to you; it isn't sent |
+| `preview_deposit_link` | The $50 deposit link for an older draft appointment (holds the time). New deposit-required appointments get theirs automatically, sent to you in Claude and on Telegram, never to the customer |
 | `preview_expense` | An expense with its category and Schedule C line; flags a likely duplicate |
 | `preview_trip` | An errand for mileage; miles are worked out from your home address |
 | `preview_client_followup` | A client's next follow-up date, a dated follow-up note, or "contacted today" |

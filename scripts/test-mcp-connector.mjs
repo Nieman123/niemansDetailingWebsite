@@ -104,7 +104,11 @@ function harness(overrides = {}) {
       const checked = await checkConnectorAppointment(null, input, now);
       if (!checked.ok) return checked;
       created.push({ kind: 'appointment', uid, input, requestId, appointment: checked.appointment });
-      return { ok: true, result: { appointmentId: `appt-${created.length}`, status: checked.appointment.status }, alert: `Claude added an appointment: ${checked.appointment.name}` };
+      // Like the site: a deposit-required appointment gets its deposit link right away, unless that fails.
+      const draft = checked.appointment.status === 'draft';
+      const linkFails = state.fails?.appointment_link;
+      const link = draft && !linkFails ? { status: 'awaiting_deposit', depositLink: `${ORIGIN}/a/new${created.length}` } : draft ? { status: 'draft', depositLinkError: linkFails } : { status: checked.appointment.status };
+      return { ok: true, result: { appointmentId: `appt-${created.length}`, ...link }, alert: `Claude added an appointment: ${checked.appointment.name}${link.depositLink ? ` Deposit link: ${link.depositLink}` : ''}` };
     },
     async deposit_link(uid, input, requestId) {
       if (fail('deposit_link')) return fail('deposit_link');
@@ -561,7 +565,11 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   const saved = await call(writer.access_token, 'confirm_change', { confirmationCode: shown.confirmationCode });
   assert.equal(saved.body.result.isError, false, JSON.stringify(saved.body));
   assert.equal(saved.body.result.structuredContent.saved, true);
-  assert.equal(saved.body.result.structuredContent.status, 'draft');
+  assert.equal(saved.body.result.structuredContent.status, 'awaiting_deposit', 'a deposit-required appointment gets its link right away');
+  assert.equal(saved.body.result.structuredContent.depositLink, `${ORIGIN}/a/new1`);
+  assert.match(saved.body.result.structuredContent.message, /wasn't sent/);
+  assert.ok(site.alerts.some(text => text.includes(`${ORIGIN}/a/new1`)), 'the link also comes on Telegram');
+  assert.match(shown.appointment.deposit, /deposit link is made right away/);
   assert.equal(saved.body.result.structuredContent.adminLink, `${ORIGIN}/admin/appointments?appointment=appt-1`);
   assert.equal(site.created.length, 1);
   assert.equal(site.created[0].uid, 'uid-owner', 'saved as the owner who approved the connection');
@@ -572,6 +580,15 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   const again = await call(writer.access_token, 'confirm_change', { confirmationCode: shown.confirmationCode });
   assert.equal(again.body.result.structuredContent.saved, true, 'asking again returns the same result');
   assert.equal(site.created.length, 1, 'a code can only save once');
+
+  // If the link can't be made (say, the job starts too soon), the appointment is still saved as a draft and Claude says why.
+  site.state.fails = { appointment_link: 'checkout_too_close' };
+  const soon = (await call(writer.access_token, 'preview_appointment', { customer: 'Soon Person', phone: '8285550177', service: 'Full Detail', date: '2026-12-16', time: '09:00' })).body.result.structuredContent;
+  const soonSaved = (await call(writer.access_token, 'confirm_change', { confirmationCode: soon.confirmationCode })).body.result.structuredContent;
+  assert.equal(soonSaved.status, 'draft');
+  assert.equal(soonSaved.depositLink, undefined);
+  assert.match(soonSaved.message, /couldn't be made: .*36 minutes/);
+  site.state.fails = null;
 
   // Waived deposit: confirmed. An overlapping time is flagged in the preview.
   const waived = await call(writer.access_token, 'preview_appointment', { customer: 'Sam Hill', email: 'sam@example.com', service: 'Interior Only', durationMinutes: 120, price: 180, deposit: 'waived', date: '2026-12-15', time: '10:00' });
@@ -597,7 +614,7 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   assert.match(noLength.body.result.content[0].text, /durationMinutes.*Full Detail/);
   const extra = await call(writer.access_token, 'preview_appointment', { customer: 'Who', phone: '8285550123', service: 'Full Detail', date: '2026-12-18', time: '10:00', allowOverlap: true });
   assert.equal(extra.body.result.isError, true, 'Claude cannot ask to book over another job');
-  assert.equal(site.store.maps.drafts.size, 2, 'refused previews leave nothing behind');
+  assert.equal(site.store.maps.drafts.size, 3, 'refused previews leave nothing behind');
 
   // A saved client: their details on file fill in the rest, and the street address isn't shown to Claude.
   const regular = await call(writer.access_token, 'preview_appointment', { clientId: 'c1', service: 'Full Detail', vehicleSize: 'sedan', date: '2026-12-18', time: '09:00' });
@@ -634,7 +651,7 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   await runSiteRequest(site.saverDeps(), draftId);
   assert.equal(site.store.maps.drafts.get(draftId).state, 'failed');
   assert.equal(site.store.maps.drafts.get(draftId).error, 'not_allowed');
-  assert.equal(site.created.length, 1, 'nothing saved for a revoked connection');
+  assert.equal(site.created.length, 2, 'nothing saved for a revoked connection');
   site.store.maps.grants.get(grantId).revokedAt = null;
 
   // A draft queued too long ago isn't saved, and nothing runs twice.
@@ -644,7 +661,7 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   await runSiteRequest(site.saverDeps(), sha256(slow.confirmationCode));
   assert.equal(site.store.maps.drafts.get(sha256(slow.confirmationCode)).error, 'expired');
   assert.equal(await runSiteRequest(site.saverDeps(), sha256(slow.confirmationCode)), null, 'a finished draft is never run again');
-  assert.equal(site.created.length, 1);
+  assert.equal(site.created.length, 2);
 
   site.state.saverRuns = true;
   // Finding open times goes through the site (it reads the owner's Google Calendar), and only reads.

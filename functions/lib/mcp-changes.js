@@ -176,7 +176,7 @@ const appointmentSchema = {
         time: { type: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$", maxLength: 5, description: "Start time, 24-hour HH:MM, Eastern time. 1:30 PM is 13:30." },
         durationMinutes: { type: "integer", minimum: 15, maximum: 720, description: "How long the job takes, in minutes. Default: the service's usual length." },
         price: { type: "number", minimum: 0, maximum: 100000, description: "Price estimate in US dollars, before tax. Default: the service's price for the vehicle size, or the lead's quote." },
-        deposit: { type: "string", enum: ["required", "waived"], maxLength: 10, description: "\"waived\": confirmed right away and put on the calendar. \"required\" (default unless the client's saved default is waived): saved as a draft; make the $50 deposit link with preview_deposit_link." },
+        deposit: { type: "string", enum: ["required", "waived"], maxLength: 10, description: "\"waived\": confirmed right away and put on the calendar. \"required\" (default unless the client's saved default is waived): the $50 deposit link is made when it's saved and given to the owner to send." },
         notes: { type: "string", maxLength: 1500, description: "Notes for the job, like focus areas or gate codes. Shown to the customer as preparation notes." },
     },
 };
@@ -248,7 +248,7 @@ async function previewAppointment(args, context) {
             estimate: dollars(appointment.estimateCents),
             deposit: confirmed
                 ? "Waived. It's confirmed right away and added to Nieman's calendar."
-                : `$${dollars(appointment.depositCents)} deposit. It's saved as a draft; then make the deposit link (preview_deposit_link) to hold the time.`,
+                : `$${dollars(appointment.depositCents)} deposit. When saved, the deposit link is made right away and the time is held while the customer pays. The link comes back to Nieman (here and on Telegram) to send; it isn't sent to the customer.`,
             notes: appointment.preparation || null,
             fromSavedClient: !!appointment.clientId,
         },
@@ -477,7 +477,10 @@ async function confirm(args, context) {
         case "appointment":
             return {
                 saved: true, appointmentId: result.appointmentId, status: result.status,
-                message: result.status === "confirmed" ? "Added and confirmed. It's on Nieman's calendar." : "Added as a draft. Make the deposit link (preview_deposit_link) to hold the time.",
+                ...(result.depositLink ? { depositLink: result.depositLink } : {}),
+                message: result.status === "confirmed" ? "Added and confirmed. It's on Nieman's calendar."
+                    : result.depositLink ? "Added, and the time is held for the deposit. Give the owner the depositLink to send the customer; it wasn't sent."
+                        : `Added as a draft, but the deposit link couldn't be made: ${problem(String(result.depositLinkError ?? ""))} The owner can make it later with preview_deposit_link or the admin app.`,
                 adminLink: link(`/admin/appointments?appointment=${encodeURIComponent(String(result.appointmentId))}`),
             };
         case "deposit_link":
@@ -512,7 +515,7 @@ exports.siteTools = [
     },
     {
         name: "preview_deposit_link", title: "Preview a deposit link", scope: "appointments.write", annotations: PREVIEW,
-        description: "Step 1 of making the $50 deposit link for a draft appointment, which holds the time while the customer pays. The link is never sent to the customer; the owner gets it. Saves nothing yet.",
+        description: "Step 1 of making the $50 deposit link for a draft appointment that doesn't have one yet (new appointments get theirs automatically), which holds the time while the customer pays. The link is never sent to the customer; the owner gets it. Saves nothing yet.",
         inputSchema: { type: "object", additionalProperties: false, required: ["appointmentId"], properties: { appointmentId: { type: "string", pattern: ID, maxLength: 128, description: "The draft appointment's id, from list_appointments or confirm_change." } } },
         run: previewDepositLink,
     },

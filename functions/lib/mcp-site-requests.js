@@ -112,11 +112,23 @@ function siteActions(db, origin) {
             if (!saved.ok || !saved.id)
                 return { ok: false, code: saved.ok ? "server_error" : saved.code };
             const { appointment } = saved;
+            // With a deposit required, the deposit link is made right away (holding the time) and comes back to the
+            // owner, in Claude and on Telegram. It's never sent to the customer. If it can't be made (too close to the
+            // start, a calendar clash, payments not set up), the appointment stays a draft and the owner is told why.
+            let link = null;
+            if (appointment.status === "draft") {
+                const { connectorDepositLink } = await Promise.resolve().then(() => __importStar(require("./appointments")));
+                link = await connectorDepositLink(db, uid, saved.id);
+            }
+            const status = link?.ok ? "awaiting_deposit" : appointment.status;
             return {
-                ok: true, result: { appointmentId: saved.id, status: appointment.status },
+                ok: true,
+                result: { appointmentId: saved.id, status, ...(link?.ok ? { depositLink: link.url } : {}), ...(link && !link.ok ? { depositLinkError: link.code } : {}) },
                 alert: [
                     `Claude added an appointment: ${appointment.name}, ${when(appointment.start)}, ${appointment.service}.`,
-                    appointment.status === "confirmed" ? "Confirmed and on your calendar." : "Saved as a draft: send the deposit link to hold the time.",
+                    appointment.status === "confirmed" ? "Confirmed and on your calendar."
+                        : link?.ok ? `Deposit link (holding the time, not sent to the customer): ${link.url}`
+                            : "Saved as a draft. The deposit link couldn't be made yet; make it from the admin app.",
                     admin(`/admin/appointments?appointment=${encodeURIComponent(saved.id)}`),
                 ].join(" "),
             };
