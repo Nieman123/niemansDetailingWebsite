@@ -69,32 +69,200 @@
   {
     "@context": "https://schema.org",
     "@type": "AutoDetailing",
+    "@id": "https://niemansdetailing.com/#business",
     "name": "Nieman's Detailing",
+    "description": "Owner-operated mobile car detailing in Asheville, NC. Interior and exterior detailing, paint correction, and ceramic coating at the customer's home or office.",
+    "url": "https://niemansdetailing.com/",
+    "logo": "https://niemansdetailing.com/images/ND-logo-white-transparentbg.png",
+    "image": "https://niemansdetailing.com/images/og/default.jpg",
+    "telephone": "+1-828-273-3894",
+    "email": "nieman@niemansdetailing.com",
     "address": {
       "@type": "PostalAddress",
-      "streetAddress": "",
-      "addressLocality": "Weaverville",
+      "addressLocality": "Asheville",
       "addressRegion": "NC",
-      "postalCode": "28787"
+      "addressCountry": "US"
     },
-    "image": "https://niemansdetailing.com/images/web-image.jpg",
-    "email": "nieman@niemansdetailing.com",
-    "telephone": "+1-828-273-3894",
-    "url": "https://niemansdetailing.com",
-    "paymentAccepted": ["Credit card", "Cash", "Check", "Venmo", "Cash App"],
-    "openingHours": "Mo,Tu,We,Th,Fr,Sa,Su 09:00-17:00",
-    "openingHoursSpecification": [{
-      "@type": "OpeningHoursSpecification",
-      "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      "opens": "09:00",
-      "closes": "17:00"
-    }],
-    "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": "35.598234",
-      "longitude": "-82.548904"
-    },
-    "priceRange": "$$$"
+    "areaServed": [
+      {
+        "@type": "City",
+        "name": "Asheville, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Arden, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Fletcher, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Hendersonville, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Weaverville, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Woodfin, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Black Mountain, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Marshall, NC"
+      },
+      {
+        "@type": "City",
+        "name": "Barnardsville, NC"
+      }
+    ],
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "opens": "09:00",
+        "closes": "18:00"
+      }
+    ],
+    "priceRange": "$$",
+    "paymentAccepted": [
+      "Credit card",
+      "Cash",
+      "Check",
+      "Venmo",
+      "Cash App"
+    ],
+    "sameAs": [
+      "https://www.facebook.com/niemansdetailing",
+      "https://www.instagram.com/niemansdetailing/"
+    ],
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Mobile detailing services",
+      "itemListElement": [
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/the-works#service",
+            "name": "The Works full detail",
+            "url": "https://niemansdetailing.com/services/the-works"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/quick-once-over#service",
+            "name": "Quick Once Over maintenance detail",
+            "url": "https://niemansdetailing.com/services/quick-once-over"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/monthly-mini#service",
+            "name": "Monthly Mini maintenance plan",
+            "url": "https://niemansdetailing.com/services/monthly-mini"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/ceramic-coating#service",
+            "name": "Ceramic coating",
+            "url": "https://niemansdetailing.com/services/ceramic-coating"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/paint-correction-polishing#service",
+            "name": "Paint correction and polishing",
+            "url": "https://niemansdetailing.com/services/paint-correction-polishing"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/headlight-restoration#service",
+            "name": "Headlight restoration",
+            "url": "https://niemansdetailing.com/services/headlight-restoration"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/odor-removal#service",
+            "name": "Odor removal",
+            "url": "https://niemansdetailing.com/services/odor-removal"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/new-car-decontamination-protection#service",
+            "name": "New car decontamination and protection",
+            "url": "https://niemansdetailing.com/services/new-car-decontamination-protection"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/trim-restoration#service",
+            "name": "Trim restoration",
+            "url": "https://niemansdetailing.com/services/trim-restoration"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/hard-water-spot-removal#service",
+            "name": "Hard water spot removal",
+            "url": "https://niemansdetailing.com/services/hard-water-spot-removal"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/overspray-removal#service",
+            "name": "Overspray removal",
+            "url": "https://niemansdetailing.com/services/overspray-removal"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "@id": "https://niemansdetailing.com/services/metal-polishing#service",
+            "name": "Metal polishing",
+            "url": "https://niemansdetailing.com/services/metal-polishing"
+          }
+        }
+      ]
+    }
   }
   </script>
 </head>
@@ -383,7 +551,7 @@
           <p class="eyebrow">Service area</p>
           <h2 id="area-heading" class="h-section">Detailing comes to you</h2>
           <div class="srv-area-txt">
-          <h3>Serving <a href="/asheville-detailing">Asheville</a>, <a href="/weaverville-detailing">Weaverville</a>, <a href="/hendersonville-detailing">Hendersonville</a>, <a href="/black-mountain-detailing">Black Mountain</a>, <a href="/arden-detailing">Arden</a>, and <a href="/fletcher-detailing">Fletcher</a>.</h3>
+          <h3>Serving <a href="/asheville-detailing">Asheville</a>, <a href="/weaverville-detailing">Weaverville</a>, <a href="/hendersonville-detailing">Hendersonville</a>, <a href="/black-mountain-detailing">Black Mountain</a>, <a href="/arden-detailing">Arden</a>, <a href="/fletcher-detailing">Fletcher</a>, Woodfin, Marshall, and Barnardsville.</h3>
           <p class="area__note">Not sure if I come to your address? Call or text and you'll get a quick answer.</p>
           </div>
           <div class="btn-row">

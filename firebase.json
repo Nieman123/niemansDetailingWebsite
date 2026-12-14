@@ -231,10 +231,6 @@
       {
         "source": "/i/*",
         "destination": "/pay.html"
-      },
-      {
-        "source": "**",
-        "destination": "/index.html"
       }
     ]
   },
