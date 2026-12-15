@@ -82,6 +82,7 @@ jobs:
           node scripts/test-business-report.mjs
           node scripts/test-expenses.mjs
           node scripts/test-mcp-connector.mjs
+          node scripts/check-function-targets.mjs
 
       - name: Install Firebase CLI
         run: npm install --global "firebase-tools@$FIREBASE_CLI_VERSION"
@@ -179,10 +180,11 @@ jobs:
 
       - name: Deploy Functions and Firestore rules/indexes
         run: |
-          targets=functions:api,functions:notifyLeadAddonUpdate,functions:notifyAppointmentBooked,firestore:rules,firestore:indexes
+          targets=functions:api,functions:notifyLeadAddonUpdate,functions:notifyAppointmentBooked,functions:invoiceReminders,functions:salesTaxReminders,firestore:rules,firestore:indexes
           # The reconciliation job runs every 5 minutes, job photos need Storage rules, and mileage is worked out
           # from finished appointments, so these deploy only once appointments are on. A new function must be
-          # added here or it never reaches production.
+          # added here or it never reaches production (scripts/check-function-targets.mjs checks this).
+          # Invoice and sales tax reminders work before online booking launches, so they always deploy.
           if [ "$ENABLE_APPOINTMENTS" = true ]; then targets="$targets,functions:appointmentMaintenance,functions:sendQueuedEmail,functions:expenseMaintenance,functions:mileageForFinishedJobs,storage"; fi
           if [ "$ENABLE_MCP_CONNECTOR" = true ]; then targets="$targets,functions:mcp,functions:mcpSiteRequest"; fi
           # --force accepts the retry policy on notifyLeadAddonUpdate, which the CLI otherwise refuses
