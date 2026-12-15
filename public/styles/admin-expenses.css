@@ -19,6 +19,7 @@
 
 .expense-callout { display: grid; gap: 6px; margin: 12px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(242, 180, 90, .5); background: var(--nd-warning-tint); }
 .expense-callout[hidden] { display: none; }
+.expense-callout.quiet { border-color: var(--nd-line, rgba(255,255,255,.12)); background: transparent; }
 .expense-callout strong { color: var(--nd-text); }
 .expense-callout span { color: var(--nd-text-2); }
 .expense-callout .btn { justify-self: start; margin-top: 4px; }

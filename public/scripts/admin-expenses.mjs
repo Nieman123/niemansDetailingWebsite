@@ -213,8 +213,11 @@ function renderMileage() {
   const callout = byId("mileage-callout");
   const waiting = data.trips.filter(trip => ["needs_home", "routing_off", "failed"].includes(trip.status) && typeof trip.manualMiles !== "number");
   const routingOff = waiting.some(trip => trip.status === "routing_off");
-  callout.hidden = !waiting.length && !data.mileagePending && data.trips.some(trip => trip.kind === "jobs");
-  const fill = el("button", { type: "button", className: "btn secondary", textContent: `Fill in ${year} job mileage` });
+  const allGood = !waiting.length && !data.mileagePending && data.trips.some(trip => trip.kind === "jobs");
+  // Stays on screen once trips exist too, so a missed job day can always be looked at again.
+  callout.hidden = false;
+  callout.classList.toggle("quiet", allGood);
+  const fill = el("button", { type: "button", className: "btn secondary", textContent: allGood ? "Check for missing days" : `Fill in ${year} job mileage` });
   fill.onclick = async () => {
     fill.disabled = true;
     fill.textContent = "Working it out…";
@@ -222,10 +225,11 @@ function renderMileage() {
     catch (error) { fill.textContent = explain(error); }
   };
   callout.replaceChildren(
-    el("strong", { textContent: routingOff ? "Turn on the Routes API" : waiting.length ? `${waiting.length} day${waiting.length === 1 ? "" : "s"} still need miles` : "Fill in past jobs" }),
+    el("strong", { textContent: routingOff ? "Turn on the Routes API" : waiting.length ? `${waiting.length} day${waiting.length === 1 ? "" : "s"} still need miles` : allGood ? "Missing a job day?" : "Fill in past jobs" }),
     el("span", { textContent: routingOff ? "Google needs the Routes API switched on before it can measure drives. Once it’s on, these fill in by themselves."
       : !data.settings.homeAddress ? "Add your home base in Settings, then the miles fill in."
-        : waiting.length ? "Google couldn’t measure these. Open one to type the miles." : `Work out the miles for every job you finished in ${year} so far.` }),
+        : waiting.length ? "Google couldn’t measure these. Open one to type the miles."
+          : allGood ? `Look again at every job you finished in ${year}. Days already logged stay as they are.` : `Work out the miles for every job you finished in ${year} so far.` }),
     data.settings.homeAddress && !routingOff ? fill : null);
 
   const list = byId("trip-list");
