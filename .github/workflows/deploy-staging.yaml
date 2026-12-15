@@ -58,6 +58,7 @@ jobs:
           node scripts/test-gift-cards.mjs
           node scripts/test-expenses.mjs
           node scripts/test-mcp-connector.mjs
+          node scripts/check-function-targets.mjs
 
       - name: Install Firebase CLI
         run: npm install --global "firebase-tools@$FIREBASE_CLI_VERSION"
@@ -115,8 +116,10 @@ jobs:
 
       - name: Deploy staging backend and rules
         run: |
-          # Telegram delivery is disabled in staging, so omit its Firestore trigger.
-          targets=functions:api,functions:appointmentMaintenance,functions:sendQueuedEmail,functions:expenseMaintenance,functions:mileageForFinishedJobs,firestore:rules,firestore:indexes,storage
+          # Telegram delivery is disabled in staging, so omit its Telegram-only functions
+          # (notifyAppointmentBooked, notifyLeadAddonUpdate, salesTaxReminders). A new function must be added
+          # here or it never reaches staging (scripts/check-function-targets.mjs checks this).
+          targets=functions:api,functions:appointmentMaintenance,functions:sendQueuedEmail,functions:invoiceReminders,functions:expenseMaintenance,functions:mileageForFinishedJobs,firestore:rules,firestore:indexes,storage
           if [ "$ENABLE_MCP_CONNECTOR" = true ]; then targets="$targets,functions:mcp,functions:mcpSiteRequest"; fi
           firebase deploy --non-interactive --config firebase.staging.generated.json \
             --project "$STAGING_FIREBASE_PROJECT_ID" --only "$targets"
