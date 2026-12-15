@@ -131,12 +131,13 @@ async function queueJobDays(db, from, to) {
         await batch.commit();
     return days.size;
 }
-// Works through queued days a few at a time. Called after a job finishes and from the daily run.
+// Works through queued days a few at a time, newest first (ties go by date, newest first) so a job finished today shows up right away even
+// when a year of older days is still waiting. Called after a job finishes and from the daily run.
 async function drainMileageQueue(db, limit = 25) {
     const settings = await getExpenseSettings(db);
     if (!settings.autoMileage)
         return 0;
-    const queued = await db.collection("mileageQueue").orderBy("queuedAt").limit(limit).get();
+    const queued = await db.collection("mileageQueue").orderBy("queuedAt", "desc").limit(limit).get();
     let done = 0;
     for (const doc of queued.docs) {
         const trip = await refreshJobTrip(db, doc.id, settings);

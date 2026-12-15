@@ -70,10 +70,15 @@ export const expenseMaintenance = onSchedule({
   schedule: "0 6 * * *", timeZone: "America/New_York", region: "us-east1", timeoutSeconds: 300, maxInstances: 1, concurrency: 1,
 }, async () => {
   const { postRecurring } = await import("./expenses");
-  const { drainMileageQueue } = await import("./expense-mileage");
+  const { drainMileageQueue, queueJobDays } = await import("./expense-mileage");
+  const { easternDate } = await import("./appointment-booking");
   const posted = await postRecurring(db);
+  // Look again at the last week of jobs, so a day the job trigger missed still gets its trip. Days already
+  // worked out with the same stops are left as they are.
+  const now = Date.now();
+  const rechecked = await queueJobDays(db, easternDate(now - 7 * 86_400_000), easternDate(now));
   const routed = await drainMileageQueue(db, 60);
-  logger.info("Expense maintenance finished", { posted, routed });
+  logger.info("Expense maintenance finished", { posted, rechecked, routed });
 });
 
 // When a job is finished (or a finished job moves, changes address or becomes a drop-off), that day's mileage is worked out again.

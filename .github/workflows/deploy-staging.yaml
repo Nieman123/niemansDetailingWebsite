@@ -116,7 +116,7 @@ jobs:
       - name: Deploy staging backend and rules
         run: |
           # Telegram delivery is disabled in staging, so omit its Firestore trigger.
-          targets=functions:api,functions:appointmentMaintenance,functions:sendQueuedEmail,firestore:rules,firestore:indexes,storage
+          targets=functions:api,functions:appointmentMaintenance,functions:sendQueuedEmail,functions:expenseMaintenance,functions:mileageForFinishedJobs,firestore:rules,firestore:indexes,storage
           if [ "$ENABLE_MCP_CONNECTOR" = true ]; then targets="$targets,functions:mcp,functions:mcpSiteRequest"; fi
           firebase deploy --non-interactive --config firebase.staging.generated.json \
             --project "$STAGING_FIREBASE_PROJECT_ID" --only "$targets"

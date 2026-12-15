@@ -110,6 +110,21 @@ for (let attempt = 0; attempt < 40 && jobTrip.get('updatedAt') === firstRun; att
 assert.notEqual(jobTrip.get('updatedAt'), firstRun, 'the drop-off day was worked out again');
 assert.equal(jobTrip.get('stops').length, 1, 'drop-offs are not driven to');
 assert.equal(jobTrip.get('purpose'), 'Customer job: Pat');
+// A backlog of older queued days (a year being filled in) must not hold up a job finished today.
+const backlog = db.batch();
+for (let day = 1; day <= 30; day++) {
+  const date = `${Number(year) - 1}-03-${String(day).padStart(2, '0')}`;
+  backlog.set(db.collection('mileageQueue').doc(date), { date, queuedAt: Date.now() - 86_400_000 });
+}
+await backlog.commit();
+const laterStart = Date.parse(`${year}-02-11T15:00:00Z`);
+await db.collection('appointments').doc(`expense-test-${randomUUID()}`).set({ status: 'completed', start: laterStart, end: laterStart + 3_600_000, completedAt: laterStart + 3_600_000,
+  address: '2 Oak St, Asheville, NC 28801', name: 'Lee Later', finalCents: 18000, service: 'Full Detail' });
+let laterTrip;
+for (let attempt = 0; attempt < 40 && !laterTrip?.exists; attempt++) { await wait(500); laterTrip = await db.collection('mileageTrips').doc(`jobs-${year}-02-11`).get(); }
+assert(laterTrip.exists, 'the newest finished job is worked out ahead of the backlog');
+assert((await db.collection('mileageQueue').doc(`${Number(year) - 1}-03-01`).get()).exists, 'the oldest backlog day waits its turn');
+await Promise.all((await db.collection('mileageQueue').get()).docs.map(doc => doc.ref.delete()));
 overview = await post('overview', { year }, token);
 assert.equal(overview.result.summary.revenueCents >= 25000, true, 'revenue comes from finished jobs');
 

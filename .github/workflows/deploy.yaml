@@ -180,9 +180,10 @@ jobs:
       - name: Deploy Functions and Firestore rules/indexes
         run: |
           targets=functions:api,functions:notifyLeadAddonUpdate,functions:notifyAppointmentBooked,firestore:rules,firestore:indexes
-          # The reconciliation job runs every 5 minutes, and job photos need Storage rules, so both
-          # deploy only once appointments are on.
-          if [ "$ENABLE_APPOINTMENTS" = true ]; then targets="$targets,functions:appointmentMaintenance,functions:sendQueuedEmail,storage"; fi
+          # The reconciliation job runs every 5 minutes, job photos need Storage rules, and mileage is worked out
+          # from finished appointments, so these deploy only once appointments are on. A new function must be
+          # added here or it never reaches production.
+          if [ "$ENABLE_APPOINTMENTS" = true ]; then targets="$targets,functions:appointmentMaintenance,functions:sendQueuedEmail,functions:expenseMaintenance,functions:mileageForFinishedJobs,storage"; fi
           if [ "$ENABLE_MCP_CONNECTOR" = true ]; then targets="$targets,functions:mcp,functions:mcpSiteRequest"; fi
           # --force accepts the retry policy on notifyLeadAddonUpdate, which the CLI otherwise refuses
           # without a prompt. With --only it never deletes functions outside the listed targets.

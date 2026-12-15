@@ -104,10 +104,15 @@ exports.expenseMaintenance = (0, scheduler_1.onSchedule)({
     schedule: "0 6 * * *", timeZone: "America/New_York", region: "us-east1", timeoutSeconds: 300, maxInstances: 1, concurrency: 1,
 }, async () => {
     const { postRecurring } = await Promise.resolve().then(() => __importStar(require("./expenses")));
-    const { drainMileageQueue } = await Promise.resolve().then(() => __importStar(require("./expense-mileage")));
+    const { drainMileageQueue, queueJobDays } = await Promise.resolve().then(() => __importStar(require("./expense-mileage")));
+    const { easternDate } = await Promise.resolve().then(() => __importStar(require("./appointment-booking")));
     const posted = await postRecurring(db);
+    // Look again at the last week of jobs, so a day the job trigger missed still gets its trip. Days already
+    // worked out with the same stops are left as they are.
+    const now = Date.now();
+    const rechecked = await queueJobDays(db, easternDate(now - 7 * 86400000), easternDate(now));
     const routed = await drainMileageQueue(db, 60);
-    firebase_functions_1.logger.info("Expense maintenance finished", { posted, routed });
+    firebase_functions_1.logger.info("Expense maintenance finished", { posted, rechecked, routed });
 });
 // When a job is finished (or a finished job moves, changes address or becomes a drop-off), that day's mileage is worked out again.
 exports.mileageForFinishedJobs = (0, firestore_1.onDocumentWritten)({
