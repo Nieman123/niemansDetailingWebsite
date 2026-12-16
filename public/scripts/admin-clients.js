@@ -210,6 +210,13 @@ function formatDateTime(value) {
   });
 }
 
+// Calendar dates are Eastern, like the rest of the admin app. toISOString() would give the UTC date, which is
+// already tomorrow after 7 or 8 PM here.
+const easternDateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+function easternIsoDate(date = new Date()) {
+  return easternDateFormat.format(date);
+}
+
 function normalizeDateInput(value) {
   const text = String(value || "").trim();
   if (!text) return "";
@@ -217,7 +224,7 @@ function normalizeDateInput(value) {
   if (match) return `${match[1]}-${match[2]}-${match[3]}`;
   const date = new Date(text);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
+  return easternIsoDate(date);
 }
 
 function parseIsoDateUtc(dateIso) {
@@ -229,14 +236,14 @@ function parseIsoDateUtc(dateIso) {
 function formatDateLabel(dateIso) {
   const date = parseIsoDateUtc(dateIso);
   if (!date) return "Not scheduled";
-  return date.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+  // Parsed at UTC midnight, so format in UTC too. In Eastern time it would show the day before.
+  return date.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 function daysFromToday(dateIso) {
   const date = parseIsoDateUtc(dateIso);
   if (!date) return null;
-  const today = new Date();
-  const todayUtcMs = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const todayUtcMs = parseIsoDateUtc(easternIsoDate()).getTime();
   const dayMs = 24 * 60 * 60 * 1000;
   return Math.floor((date.getTime() - todayUtcMs) / dayMs);
 }
@@ -1955,7 +1962,7 @@ function exportGoogleAdsCsv() {
   const csv = `\uFEFF${csvLines.join("\r\n")}`;
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const link = document.createElement("a");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternIsoDate();
 
   link.href = URL.createObjectURL(blob);
   link.download = `google-ads-client-export-${today}.csv`;
@@ -1985,7 +1992,7 @@ function serviceLabelFromLead(lead) {
 
 function buildClientDraftFromLead(lead) {
   const leadDate = leadCreatedDate(lead);
-  const leadDateIso = leadDate.toISOString().slice(0, 10);
+  const leadDateIso = easternIsoDate(leadDate);
   const leadStatus = String(lead.status || "new").toLowerCase();
   const mappedStatus = leadStatus === "booked" ? "active" : "prospect";
 
