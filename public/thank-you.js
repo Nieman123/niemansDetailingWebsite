@@ -70,7 +70,7 @@
     if (!receipt) {
       $('#thanks-message').textContent = 'To request a quote, choose your vehicle and package first.';
       $('#receipt-error').hidden = false;
-      $('#receipt-error').innerHTML = '<a href="/quote">Get a quick quote →</a>';
+      $('#receipt-error').innerHTML = '<a href="/quote">Get a quote</a>';
       return;
     }
     try {

@@ -4,14 +4,14 @@
 .invoice-pay .pay-sub { margin: 0; color: var(--nd-muted); overflow-wrap: anywhere; }
 .invoice-pay .pay-due { display: grid; gap: 2px; text-align: right; min-width: 140px; }
 .invoice-pay .pay-due span { color: var(--nd-muted); font-size: .9rem; }
-.invoice-pay .pay-due strong { font: 700 clamp(1.8rem, 7vw, 2.4rem)/1.05 var(--nd-font-display); color: var(--nd-gold); }
+.invoice-pay .pay-due strong { letter-spacing: -.045em; font: 800 clamp(1.8rem, 7vw, 2.4rem)/1.05 var(--nd-font-display); color: var(--nd-gold); }
 .invoice-pay .pay-due[data-state="paid"] strong { color: var(--nd-success); }
 .invoice-pay .pay-due[data-state="overdue"] span:last-child { color: var(--nd-warning); font-weight: 600; }
-.invoice-pay .status-pill[data-status=open] { background: var(--nd-warning-tint); color: var(--nd-warning); }
-.invoice-pay .status-pill[data-status=overdue] { background: var(--nd-danger-tint); color: var(--nd-danger); }
-.invoice-pay .status-pill[data-status=paid] { background: var(--nd-success-tint); color: var(--nd-success); }
+.invoice-pay .status-pill[data-status=open] { background: var(--nd-warning); color: #2b1800; }
+.invoice-pay .status-pill[data-status=overdue] { background: var(--nd-danger); color: #350600; }
+.invoice-pay .status-pill[data-status=paid] { background: var(--nd-success); color: #00291a; }
 .invoice-pay .status-pill[data-status=void] { background: var(--nd-surface-2, rgba(255,255,255,.06)); color: var(--nd-muted); }
-.invoice-pay .pay-box { margin: 20px 0 8px; padding: 18px; border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius); background: var(--nd-gold-tint); }
+.invoice-pay .pay-box { margin: 20px 0 8px; padding: 18px; border-radius: var(--nd-radius); background: var(--nd-surface-2); }
 .invoice-pay .pay-box h2 { margin: 0 0 10px; font-size: 1.15rem; }
 .invoice-pay .pay-button { width: 100%; min-height: 52px; font-size: 1.05rem; }
 .invoice-pay .pay-fine { margin: 10px 0 0; color: var(--nd-muted); font-size: .85rem; text-align: center; }
