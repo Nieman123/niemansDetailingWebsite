@@ -19,25 +19,23 @@
     })();
   </script>
   <script defer src="/scripts/error-report.js"></script>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Schedule a detail | Nieman’s Detailing</title><meta property="og:type" content="website"><meta property="og:title" content="Schedule a detail | Nieman’s Detailing"><meta property="og:site_name" content="Nieman's Detailing"><meta property="og:image" content="https://niemansdetailing.com/images/og/book.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
-  <link rel="stylesheet" href="/quote.css?v=20261206w"><link rel="stylesheet" href="/styles/appointments.css?v=20261206u"><link rel="stylesheet" href="/styles/booking.css?v=20261206b2"><link rel="stylesheet" href="/styles/booking-items.css"></head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Schedule a detail | Nieman’s Detailing</title><meta property="og:type" content="website"><meta property="og:title" content="Schedule a detail | Nieman’s Detailing"><meta property="og:site_name" content="Nieman's Detailing"><meta property="og:image" content="https://niemansdetailing.com/images/og/book.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/brand.css?v=20261221">
+  <link rel="stylesheet" href="/quote.css?v=20261221"><link rel="stylesheet" href="/styles/appointments.css?v=20261221"><link rel="stylesheet" href="/styles/booking.css?v=20261221"><link rel="stylesheet" href="/styles/booking-items.css?v=20261221"></head>
 <body class="quote-page appointment-app booking-page">
 <header class="customer-bar"><a href="/" aria-label="Nieman’s Detailing home"><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing" width="300" height="30"></a>
 <nav aria-label="Help"><a href="sms:+18282733894"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Text Nieman</a><a class="hide-sm" href="/account">My appointments</a></nav></header>
-<main class="booking-shell"><p class="booking-eyebrow">Book online</p><h1>Schedule your detail</h1>
+<main class="booking-shell"><h1>Schedule your detail</h1>
 <p class="booking-intro">Mobile detailing in the Asheville area. Choose a time that works for you.</p>
-<ol class="booking-steps" id="booking-steps" aria-label="Booking progress"><li class="is-current" aria-current="step">Pick a time</li><li>Your details</li><li id="deposit-step">$50 deposit</li></ol>
+<ol class="booking-steps" id="booking-steps" aria-label="Booking progress"><li class="is-current" aria-current="step">Car and time</li><li>Your details</li><li id="deposit-step">$50 deposit</li></ol>
 <p id="booking-state" role="status" tabindex="-1">Checking availability…</p><button id="booking-retry" type="button" class="btn secondary" hidden>Try again</button>
 <form id="public-booking" hidden><div class="booking-layout"><div class="booking-work">
 <section id="pick-time">
 <fieldset class="picker-field" id="booking-vehicle"><legend>What are you driving?</legend>
 <div class="vehicle-picker" id="vehicle-picker">
-  <label class="vehicle-choice"><input class="sr-only" type="radio" name="vehicleChoice" value="sedan"><span>Sedan or coupe</span></label>
-  <label class="vehicle-choice"><input class="sr-only" type="radio" name="vehicleChoice" value="suv_truck"><span>SUV or truck</span></label>
-  <label class="vehicle-choice"><input class="sr-only" type="radio" name="vehicleChoice" value="van_3row"><span>Van or 3-row</span></label>
+  <label class="vehicle-choice"><input class="sr-only" type="radio" name="vehicleChoice" value="sedan"><span><svg class="vehicle-icon" aria-hidden="true"><use href="/images/vehicles.svg#sedan"/></svg>Sedan or coupe</span></label>
+  <label class="vehicle-choice"><input class="sr-only" type="radio" name="vehicleChoice" value="suv_truck"><span><svg class="vehicle-icon" aria-hidden="true"><use href="/images/vehicles.svg#suv_truck"/></svg>SUV or truck</span></label>
+  <label class="vehicle-choice"><input class="sr-only" type="radio" name="vehicleChoice" value="van_3row"><span><svg class="vehicle-icon" aria-hidden="true"><use href="/images/vehicles.svg#van_3row"/></svg>Van or 3-row</span></label>
 </div>
 <p id="vehicle-selection-hint" class="picker-alert" role="alert"></p>
 <select name="vehicleType" hidden tabindex="-1">
@@ -46,18 +44,17 @@
   <option value="suv_truck">SUV / truck</option>
   <option value="van_3row">3-row SUV / full-size truck / van</option>
 </select></fieldset>
-<fieldset class="picker-field service-select"><legend>Choose your service</legend><div id="service-picker"></div><select name="serviceId" hidden tabindex="-1"></select>
+<fieldset class="picker-field service-select"><legend>What does it need?</legend><div id="service-picker"></div><select name="serviceId" hidden tabindex="-1"></select>
 <details class="service-picker__drawer booking-extras-drawer" id="booking-extras-field" hidden><summary class="service-picker__label"><span class="service-picker__summary"><span>Add a service or vehicle</span></span></summary><div id="booking-extras"></div></details>
 <p class="service-picker__custom">Paint correction, ceramic coating, or odor removal? <a href="/quote">Get a custom quote</a> or <a href="/ceramic-quote">plan a ceramic coating</a>.</p></fieldset>
-<p id="service-facts" class="mobile-facts"></p>
 <div id="schedule-calendar"><div class="month-nav"><h2 id="month-title"></h2><div><button type="button" id="prev-month" aria-label="Previous month"><span aria-hidden="true" class="chevron previous"></span></button><button type="button" id="next-month" aria-label="Next month"><span aria-hidden="true" class="chevron"></span></button></div></div>
 <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
 <div id="days" class="month-grid" role="group" aria-labelledby="month-title"></div>
-<p class="calendar-key">Dates with a dot have openings.</p>
 <section class="time-section"><h3 id="slot-heading">Available times</h3><p class="slot-note" id="slot-note" role="status"></p><div id="times" class="time-grid" role="group" aria-labelledby="slot-heading"></div></section></div>
 </section>
 <section id="contact-step" hidden><button class="quiet back-action" type="button" id="change-time">Change date or time</button>
-<h2 id="contact-heading" tabindex="-1">Review your booking</h2><strong id="contact-time"></strong><p id="contact-cost" class="mobile-facts"></p>
+<h2 id="contact-heading" tabindex="-1">Almost yours</h2>
+<div class="booking-review"><strong id="contact-time"></strong><ul id="contact-cost" class="booking-facts"></ul></div>
 <div id="quote-contact" class="quote-contact" hidden><p id="quote-contact-label"></p><button class="quiet" id="edit-quote-contact" type="button">Use different contact details</button></div>
 <div id="contact-fields"><button class="quiet" id="use-quote-contact" type="button" hidden>Use the number from my quote</button><p>Your name and mobile number. Nieman will text you for anything else.</p>
 <div class="appointment-fields"><label class="field"><span>Name</span><input name="name" autocomplete="name" maxlength="150" required></label>
@@ -70,7 +67,8 @@
 <label class="field"><span>ZIP code</span><input name="postalCode" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"></label></details>
 <details class="optional-details"><summary id="policy-summary">Deposit and cancellation policy</summary><p id="public-policy"></p></details>
 <label class="appointment-checkbox"><input name="accepted" type="checkbox" required> <span id="policy-agree">I agree to the deposit and cancellation policy.</span></label>
-<p id="reserve-state" role="status"></p><button class="btn primary" type="submit" id="reserve-button">Continue to Payment</button></section>
-</div><aside id="schedule-summary" class="booking-summary" aria-label="Booking summary"><img src="/images/carpics/foam-640.webp" alt="" width="640" height="300"><div><h2>Your appointment</h2><strong id="summary-service"></strong><ul id="summary-lines" class="booking-lines" hidden></ul><p id="summary-duration"></p><p id="summary-time">Choose a date and start time.</p>
-<dl><dt>Estimated total</dt><dd id="summary-price"></dd><dt id="summary-tax-label" hidden>Sales tax</dt><dd id="summary-tax" hidden></dd><dt>Deposit</dt><dd id="summary-deposit"></dd></dl><p id="deposit-note">The deposit goes toward your total. Nieman reviews your request after payment and texts to confirm.</p></div></aside></div></form>
-<footer class="booking-footer"><a href="/quote">Get a quote</a><a href="sms:+18282733894">Text Nieman</a></footer></main><script type="module" src="/scripts/public-booking.mjs"></script><script type="module" src="/scripts/address-autocomplete.mjs"></script></body></html>
+<p id="reserve-state" role="status"></p><button class="btn primary" type="submit" id="reserve-button">Continue to payment</button></section>
+</div><aside id="schedule-summary" class="booking-summary" aria-label="Booking summary"><svg class="vehicle-icon" aria-hidden="true" id="summary-vehicle" hidden><use href="/images/vehicles.svg#sedan"/></svg><h2>Your appointment</h2><strong id="summary-service"></strong><ul id="summary-lines" class="booking-lines" hidden></ul><p id="summary-duration"></p><p id="summary-time">Choose a date and start time.</p>
+<dl><dt>Estimated total</dt><dd id="summary-price"></dd><dt id="summary-tax-label" hidden>Sales tax</dt><dd id="summary-tax" hidden></dd><dt>Deposit</dt><dd id="summary-deposit"></dd></dl><p id="deposit-note">The deposit goes toward your total. Nieman reviews your request after payment and texts to confirm.</p></aside></div>
+<div class="booking-bar" id="booking-bar" hidden><p><b id="bar-price"></b><span id="bar-service"></span></p><button class="btn primary" type="button" id="bar-next">Pick a time</button></div></form>
+<footer class="booking-footer"><a href="/quote">Get a quote</a><a href="sms:+18282733894">Text Nieman</a></footer></main><script type="module" src="/scripts/public-booking.mjs?v=20261221"></script><script type="module" src="/scripts/address-autocomplete.mjs"></script></body></html>

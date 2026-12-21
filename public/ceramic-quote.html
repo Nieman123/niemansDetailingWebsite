@@ -19,13 +19,11 @@
   <meta name="twitter:description" content="Professional paint correction and ceramic coating. Get your personal quote in four quick steps.">
   <meta name="twitter:image" content="https://niemansdetailing.com/images/og/ceramic-quote.jpg">
   <link rel="icon" href="/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
-  <link rel="stylesheet" href="/quote.css?v=20261206w">
-  <link rel="stylesheet" href="/ceramic-quote.css?v=20261214seo">
-  <link rel="stylesheet" href="/styles/vacation-notice.css?v=20261130">
+  <link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/brand.css?v=20261221">
+    <link rel="stylesheet" href="/quote.css?v=20261221">
+    <link rel="stylesheet" href="/styles/quote-landing.css?v=20261221">
+    <link rel="stylesheet" href="/styles/vacation-notice.css?v=20261221">
   <script>
     (function () {
       window.dataLayer = window.dataLayer || [];
@@ -122,128 +120,168 @@
   }
   </script>
 </head>
-<body class="ceramic-page" data-quote-kind="ceramic">
-  <a class="ceramic-skip" href="#quote-box">Skip to ceramic quote</a>
-  <main class="wrap" id="app">
-    <header class="ceramic-header">
-      <a class="brand" href="/" aria-label="Nieman’s Detailing home"><img class="brand-logo" src="/images/ND-logo-white-transparentbg-horizontal-300.webp" width="300" height="66" alt="Nieman’s Detailing" decoding="async"></a>
-      <nav aria-label="Page navigation"><a href="#ceramic-process">The process</a><a href="#ceramic-faq">FAQs</a><a class="ceramic-nav-cta" href="#quote-box">Get my quote ↗</a></nav>
+  <body class="quote-page quote-landing ceramic-page" data-quote-kind="ceramic" data-quote-step="1">
+    <header class="lp-bar">
+      <a class="brand" href="/" aria-label="Nieman’s Detailing home"><img class="brand-logo" src="/images/ND-logo-white-transparentbg-horizontal-640.webp" width="640" height="65" alt="Nieman’s Detailing" decoding="async"></a>
+      <a class="call-fab" href="tel:+18282733894" aria-label="Call (828) 273-3894" data-cta="fab-call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.700c.1 1 .4 1.900.7 2.800a2 2 0 0 1-.5 2.100L8.100 9.900a16 16 0 0 0 6 6l1.300-1.300a2 2 0 0 1 2.100-.4c.9.3 1.800.6 2.800.7a2 2 0 0 1 1.700 2z"/></svg>Call</a>
     </header>
-    <div class="vacation-notice-root" data-vacation-notice-root></div>
+    <main id="app">
+      <div class="vacation-notice-root lp-inner" data-vacation-notice-root></div>
+      <section class="lp-hero" aria-labelledby="ceramic-title">
+        <figure class="lp-photo"><picture><source type="image/avif" srcset="/images/carpics/bmw-300.avif 300w, /images/carpics/bmw-512.avif 512w, /images/carpics/bmw-640.avif 640w, /images/carpics/bmw-800.avif 800w, /images/carpics/bmw-1024.avif 1024w, /images/carpics/bmw-1375.avif 1375w" sizes="(max-width: 899px) 100vw, 68vw"><source type="image/webp" srcset="/images/carpics/bmw-300.webp 300w, /images/carpics/bmw-512.webp 512w, /images/carpics/bmw-640.webp 640w, /images/carpics/bmw-800.webp 800w, /images/carpics/bmw-1024.webp 1024w, /images/carpics/bmw-1375.webp 1375w" sizes="(max-width: 899px) 100vw, 68vw"><img src="/images/carpics/bmw-800.jpg" srcset="/images/carpics/bmw-300.jpg 300w, /images/carpics/bmw-512.jpg 512w, /images/carpics/bmw-640.jpg 640w, /images/carpics/bmw-800.jpg 800w, /images/carpics/bmw-1024.jpg 1024w, /images/carpics/bmw-1375.jpg 1375w" sizes="(max-width: 899px) 100vw, 68vw" width="1024" height="1024" alt="" fetchpriority="high" decoding="async"></picture></figure>
+        <div class="lp-inner">
+        <div class="lp-intro">
+          <h1 id="ceramic-title">Ceramic coating, done on paint that’s ready for it</h1>
+          <p class="lp-sub">Paint correction included. Sedans from $1,000, SUVs from $1,400, around Asheville.</p>
+          <p class="lp-rating"><span class="stars" aria-hidden="true">★★★★★</span> 4.8 stars from 24 Google reviews</p>
+        </div>
 
-    <section class="funnel-shell ceramic-hero" aria-labelledby="ceramic-title">
-      <div class="funnel-intro ceramic-intro">
-        <p class="ceramic-eyebrow">Asheville, NC · Paint correction and ceramic coating</p>
-        <h1 id="ceramic-title">Love the shine.<br><em>Keep it longer.</em></h1>
-        <p class="ceramic-lede">Give your paint a richer finish and a protective layer that makes everyday car care easier. Professionally prepared. Personally cared for.</p>
-        <ul class="ceramic-hero-benefits" aria-label="Coating benefits"><li>Deep, reflective gloss</li><li>Water beads. Dirt releases.</li><li>Protection beyond a wash</li></ul>
-        <div class="ceramic-hero-price"><p id="hero-quote-peek" aria-live="polite">Sedans from $1,000 · SUVs from $1,400</p><span>Correction + coating included. Final price confirmed by text.</span></div>
-        <figure class="ceramic-hero-photo">
-          <picture><source type="image/avif" srcset="/images/carpics/bmw-512.avif 512w, /images/carpics/bmw-800.avif 800w, /images/carpics/bmw-1375.avif 1375w" sizes="(max-width: 767px) 100vw, 520px"><source type="image/webp" srcset="/images/carpics/bmw-512.webp 512w, /images/carpics/bmw-800.webp 800w, /images/carpics/bmw-1375.webp 1375w" sizes="(max-width: 767px) 100vw, 520px"><img src="/images/carpics/bmw-800.jpg" width="800" height="600" alt="Glossy BMW exterior from Nieman’s Detailing’s work gallery" fetchpriority="high" decoding="async"></picture>
-          <figcaption>Real detailing work by Nieman’s Detailing.</figcaption>
-        </figure>
-      </div>
+        <section class="funnel-quote" id="quote-box" aria-label="Ceramic coating quote">
+          <div class="quiz-progress">
+            <p class="progress-heading" id="progress-label" aria-live="polite" aria-atomic="true"><span class="step-count" id="step-count">Step 1 of 4</span><span class="sr-only" id="step-title">Choose your vehicle</span></p>
+            <div class="progress-wrap" id="progress-track" role="progressbar" aria-labelledby="progress-label" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><div class="progress-bar" id="progress" style="transform:scaleX(0.2500)"></div></div>
+          </div>
+          <input type="hidden" id="utm-source"><input type="hidden" id="utm-medium"><input type="hidden" id="utm-campaign"><input type="hidden" id="utm-content"><input type="hidden" id="utm-term">
 
-      <section class="funnel-quote" id="quote-box" aria-label="Ceramic coating quote quiz">
-        <p class="ceramic-quiz-kicker">Your paint, your protection plan</p>
-        <nav class="quiz-progress" aria-label="Quote progress">
-          <p class="progress-heading" id="progress-label" aria-live="polite" aria-atomic="true"><span class="step-count" id="step-count">Step 1 of 4</span><strong id="step-title">Choose your vehicle</strong></p>
-          <div class="progress-wrap" id="progress-track" role="progressbar" aria-labelledby="progress-label" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><div class="progress-bar" id="progress" style="transform:scaleX(.25)"></div></div>
-          <ol class="progress-steps"><li data-progress-step="1" aria-current="step"><span>1</span>Vehicle</li><li data-progress-step="2"><span>2</span>Paint</li><li data-progress-step="3"><span>3</span>Package</li><li data-progress-step="4"><span>4</span>Contact</li></ol>
-        </nav>
-        <ul class="trust" aria-label="Quote details"><li>Free quote</li><li>No booking required</li><li>Personal text follow-up</li></ul>
-        <input type="hidden" id="utm-source"><input type="hidden" id="utm-medium"><input type="hidden" id="utm-campaign"><input type="hidden" id="utm-content"><input type="hidden" id="utm-term">
-        <div class="step-skeleton" id="step-skeleton" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+          <section class="screen" id="step-1" aria-labelledby="step1-label">
+            <h2 id="step1-label" tabindex="-1">What are you driving?</h2>
+            <div class="options vehicle-options" role="radiogroup" aria-label="Vehicle type">
+              <button type="button" class="btn option" data-value="sedan" role="radio" aria-checked="false"><svg class="vehicle-icon" aria-hidden="true"><use href="/images/vehicles.svg#sedan"/></svg><span class="option-copy"><span class="btn-label">Sedan or coupe</span><span class="btn-detail">Cars and hatchbacks</span></span><span class="vehicle-from">from <b>$1,000</b></span></button>
+              <button type="button" class="btn option" data-value="suv_truck" role="radio" aria-checked="false"><svg class="vehicle-icon" aria-hidden="true"><use href="/images/vehicles.svg#suv_truck"/></svg><span class="option-copy"><span class="btn-label">SUV or crossover</span><span class="btn-detail">SUVs of all sizes</span></span><span class="vehicle-from">from <b>$1,400</b></span></button>
+              <button type="button" class="btn option" data-value="van_3row" role="radio" aria-checked="false"><svg class="vehicle-icon" aria-hidden="true"><use href="/images/vehicles.svg#van_3row"/></svg><span class="option-copy"><span class="btn-label">Truck, van or other</span><span class="btn-detail">Priced to your vehicle</span></span><span class="vehicle-from">Custom quote</span></button>
+            </div>
+          </section>
 
-        <section class="screen" id="step-1" aria-labelledby="step1-label">
-          <h2 id="step1-label" tabindex="-1">What do you drive?</h2>
-          <p class="note">Four quick steps to your ceramic quote.</p>
-          <div class="options vehicle-options" role="radiogroup" aria-label="Vehicle type">
-            <button type="button" class="btn option" data-value="sedan" role="radio" aria-checked="false"><img class="btn-icon" src="/images/sedan.svg" alt="" aria-hidden="true"><span class="btn-label">Sedan/Coupe</span><span class="btn-detail">Cars and two-door vehicles</span></button>
-            <button type="button" class="btn option" data-value="suv_truck" role="radio" aria-checked="false"><img class="btn-icon" src="/images/suv.svg" alt="" aria-hidden="true"><span class="btn-label">SUV/Crossover</span><span class="btn-detail">Crossovers and SUVs of all sizes</span></button>
-            <button type="button" class="btn option" data-value="van_3row" role="radio" aria-checked="false"><img class="btn-icon" src="/images/pickup-truck.svg" alt="" aria-hidden="true"><span class="btn-label">Truck / Van</span><span class="btn-detail">Other vehicles · custom quote</span></button>
-          </div>
-        </section>
-        <section class="screen" id="step-2" aria-labelledby="step2-label" hidden>
-          <h2 id="step2-label" tabindex="-1">How does your paint look?</h2>
-          <p class="note">This helps me plan the preparation. Your best guess is fine.</p>
-          <div class="options service-options ceramic-options" role="radiogroup" aria-label="Paint condition">
-            <button type="button" class="btn option service-option" data-value="new" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">New / like new</span><span class="service-description">Protect a finish you already love</span></span></button>
-            <button type="button" class="btn option service-option" data-value="light_swirls" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Light swirls</span><span class="service-description">Fine wash marks visible in sunlight</span></span></button>
-            <button type="button" class="btn option service-option" data-value="heavy_swirls" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Visible swirls / dull paint</span><span class="service-description">Bring back clarity before protecting it</span></span></button>
-            <button type="button" class="btn option service-option" data-value="unsure" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Not sure</span><span class="service-description">I’ll help you assess it by text</span></span></button>
-          </div>
-          <div class="nav"><button type="button" class="btn secondary" data-prev="1">Back</button></div>
-        </section>
-        <section class="screen" id="step-3" aria-labelledby="step3-label" hidden>
-          <h2 id="step3-label" tabindex="-1">Choose your coating package</h2>
-          <p class="note">Both include paint correction and ceramic coating. I’ll confirm the right fit after reviewing your paint.</p>
-          <div class="options service-options" role="radiogroup" aria-label="Ceramic coating package">
-            <button type="button" class="btn option service-option" data-value="single_step" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Single-step + coating</span><span class="service-description">Refine gloss and reduce lighter paint marks</span></span><span class="service-price" data-coating-price="single_step">Starting at $1,000</span></button>
-            <button type="button" class="btn option service-option" data-value="two_step" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Two-step + coating</span><span class="service-description">More correction, then finishing polish for clarity</span></span><span class="service-price" data-coating-price="two_step">Starting at $1,400</span></button>
-            <button type="button" class="btn option service-option" data-value="recommend" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Help me choose</span><span class="service-description">Recommend a package for my paint and goals</span></span><span class="service-price" data-coating-price="recommend">Custom quote</span></button>
-          </div>
-          <div class="nav"><button type="button" class="btn secondary" data-prev="2">Back</button></div>
-        </section>
-        <section class="screen" id="step-4" aria-labelledby="step4-label" hidden>
-          <h2 id="step4-label" tabindex="-1">Get your ceramic quote by text</h2>
-          <div class="step5-layout"><div class="step5-content">
-            <p id="quote-line" class="quote-line" aria-live="polite">Your ceramic coating price will be confirmed by text.</p>
+          <section class="screen" id="step-2" aria-labelledby="step2-label" hidden>
+            <h2 id="step2-label" tabindex="-1">How does your paint look?</h2>
+            <p class="note">Your best guess is fine. It tells me how much prep to plan.</p>
+            <div class="options service-options ceramic-options" role="radiogroup" aria-label="Paint condition">
+              <button type="button" class="btn option service-option" data-value="new" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">New or like new</span><span class="service-description">Protect a finish you already love</span></span></button>
+              <button type="button" class="btn option service-option" data-value="light_swirls" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Light swirls</span><span class="service-description">Fine wash marks you see in sunlight</span></span></button>
+              <button type="button" class="btn option service-option" data-value="heavy_swirls" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Heavy swirls or dull paint</span><span class="service-description">Bring the clarity back, then protect it</span></span></button>
+              <button type="button" class="btn option service-option" data-value="unsure" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Not sure</span><span class="service-description">I’ll help you work it out by text</span></span></button>
+            </div>
+            <div class="nav"><button type="button" class="btn secondary" data-prev="1">Change vehicle</button></div>
+          </section>
+
+          <section class="screen" id="step-3" aria-labelledby="step3-label" hidden>
+            <h2 id="step3-label" tabindex="-1">Choose your package</h2>
+            <p class="note">Both include the correction and the coating.</p>
+            <div class="options service-options" role="radiogroup" aria-label="Ceramic coating package">
+              <button type="button" class="btn option service-option" data-value="single_step" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Single-step</span><span class="service-description">One polish for gloss and lighter marks, then the coating</span></span><span class="service-price" data-coating-price="single_step">Starting at <b>$1,000</b></span></button>
+              <button type="button" class="btn option service-option" data-value="two_step" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Two-step</span><span class="service-description">A heavier correction and a finishing polish, then the coating</span></span><span class="service-price" data-coating-price="two_step">Starting at <b>$1,400</b></span></button>
+              <button type="button" class="btn option service-option" data-value="recommend" role="radio" aria-checked="false"><span class="service-option-copy"><span class="btn-label">Help me choose</span><span class="service-description">I’ll recommend one for your paint</span></span><span class="service-price" data-coating-price="recommend">Custom quote</span></button>
+            </div>
+            <div class="nav"><button type="button" class="btn secondary" data-prev="2">Back</button></div>
+          </section>
+
+          <section class="screen" id="step-4" aria-labelledby="step4-label" hidden>
+            <h2 id="step4-label" tabindex="-1">Where should I text it?</h2>
+            <div class="estimate"><svg class="vehicle-icon" aria-hidden="true"><use id="estimate-vehicle" href="/images/vehicles.svg#sedan"/></svg><p id="quote-line" class="quote-line" aria-live="polite">Your price will be confirmed by text.</p></div>
             <p id="ceramic-summary" class="note"></p>
-            <p class="note contact-intro">I’ll personally follow up to confirm preparation, pricing, and availability. No payment or booking required.</p>
+            <p class="note contact-intro">I’ll text you myself to confirm the prep, the price and a time. No payment today.</p>
             <form id="contact-form" novalidate>
               <div class="grid">
                 <label class="field"><span>Name</span><input id="name" autocomplete="name" placeholder="Your name" maxlength="120" required aria-describedby="name-error"><small class="error" id="name-error" aria-live="polite" hidden></small></label>
-                <label class="field"><span>Mobile phone</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(828) 555-1234" maxlength="14" required aria-describedby="phone-error"><small class="error" id="phone-error" aria-live="polite" hidden></small></label>
+                <label class="field"><span>Mobile phone</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(828) 555-1234" maxlength="14" pattern="\([0-9]{3}\) [0-9]{3}-[0-9]{4}" required aria-describedby="phone-error"><small class="error" id="phone-error" aria-live="polite" hidden></small></label>
               </div>
-              <label class="field"><span>Year, make &amp; model <small>(optional)</small></span><input id="vehicle-details" placeholder="e.g. 2024 Toyota RAV4" maxlength="120"></label>
-              <details class="optional-notes"><summary>Add a note (optional)</summary><label class="field"><span class="sr-only">Notes</span><textarea id="notes" rows="3" placeholder="Existing coating, paint concerns, your location, or timing?" maxlength="1000"></textarea></label></details>
-              <p class="consent">By submitting, you agree I can text about your quote and scheduling. No spam.</p>
+              <label class="field"><span>Year, make and model (optional)</span><input id="vehicle-details" placeholder="2024 Toyota RAV4" maxlength="120"></label>
+              <details class="optional-notes"><summary>Add a note (optional)</summary><label class="field"><span class="sr-only">Notes</span><textarea id="notes" rows="3" placeholder="Existing coating, paint concerns, your location or timing?" maxlength="1000"></textarea></label></details>
               <input type="text" id="company" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
-              <div class="nav"><button type="button" class="btn secondary" data-prev="3">Back</button><button class="btn cta" id="submit" type="submit">Text Me My Ceramic Quote</button></div>
               <p id="submit-error" class="error" role="alert" hidden></p>
+              <div class="nav"><button class="btn secondary" type="button" data-prev="3">Back</button><button class="btn cta" id="submit" type="submit" data-mode="quote">Text me my quote</button></div>
+              <p class="consent">By submitting, you agree I can text you about your quote and scheduling. No spam.</p>
             </form>
-          </div></div>
+          </section>
+          <noscript><p class="note">For a ceramic quote, <a href="sms:+18282733894">text Nieman at (828) 273-3894</a>.</p></noscript>
         </section>
-        <noscript><p class="note">To get your ceramic quote, <a href="sms:+18282733894">text Nieman at (828) 273-3894</a>. The quiz needs JavaScript.</p></noscript>
+        </div>
       </section>
-    </section>
 
-    <section class="ceramic-benefits" aria-labelledby="benefits-title">
-      <p class="ceramic-eyebrow">The difference you live with</p>
-      <h2 id="benefits-title">A beautiful finish.<br>Less effort to keep it that way.</h2>
-      <div class="ceramic-benefit-grid">
-        <article><span class="ceramic-number">01 · Gloss</span><h3>Enjoy every reflection.</h3><p>Correction refines the paint first. A ceramic coating adds a slick, glossy finish that lets that preparation shine.</p></article>
-        <article><span class="ceramic-number">02 · Easier care</span><h3>Make wash day easier.</h3><p>A water-repelling surface helps dirt release during washing. You’ll still wash your car, with a finish that’s easier to maintain.</p></article>
-        <article><span class="ceramic-number">03 · Protection</span><h3>Give your paint a buffer.</h3><p>A bonded protective layer helps resist everyday contamination. Promptly clean off bird droppings and bugs to keep your finish at its best.</p></article>
+      <section class="lp-section lp-section--panel" id="ceramic-process" aria-labelledby="process-title">
+        <div class="lp-inner">
+          <div class="lp-split">
+            <div>
+              <h2 id="process-title">A coating locks in what’s underneath</h2>
+              <p>It won’t remove swirls that are already there. That’s why every package starts with paint correction: the prep is what makes the finish worth looking at.</p>
+              <div class="lp-actions"><a class="btn cta" href="#quote-box">Price my coating</a></div>
+            </div>
+            <figure style="margin:0"><picture><source type="image/avif" srcset="/images/carpics/srv_pics/correction-300.avif 300w, /images/carpics/srv_pics/correction-512.avif 512w, /images/carpics/srv_pics/correction-640.avif 640w, /images/carpics/srv_pics/correction-800.avif 800w, /images/carpics/srv_pics/correction-1024.avif 1024w, /images/carpics/srv_pics/correction-1375.avif 1375w" sizes="(max-width: 719px) 100vw, 560px"><source type="image/webp" srcset="/images/carpics/srv_pics/correction-300.webp 300w, /images/carpics/srv_pics/correction-512.webp 512w, /images/carpics/srv_pics/correction-640.webp 640w, /images/carpics/srv_pics/correction-800.webp 800w, /images/carpics/srv_pics/correction-1024.webp 1024w, /images/carpics/srv_pics/correction-1375.webp 1375w" sizes="(max-width: 719px) 100vw, 560px"><img src="/images/carpics/srv_pics/correction-800.jpg" srcset="/images/carpics/srv_pics/correction-300.jpg 300w, /images/carpics/srv_pics/correction-512.jpg 512w, /images/carpics/srv_pics/correction-640.jpg 640w, /images/carpics/srv_pics/correction-800.jpg 800w, /images/carpics/srv_pics/correction-1024.jpg 1024w, /images/carpics/srv_pics/correction-1375.jpg 1375w" sizes="(max-width: 719px) 100vw, 560px" width="1024" height="1024" alt="Paint correction by Nieman’s Detailing" loading="lazy" decoding="async"></picture></figure>
+          </div>
+          <ol class="lp-steps">
+            <li><h3>Clean</h3><p>Wash and decontaminate, so nothing is left bonded to the paint before I polish it.</p></li>
+            <li><h3>Correct</h3><p>One step to refine the gloss, or two when the paint needs more work.</p></li>
+            <li><h3>Coat</h3><p>Apply the coating, then walk you through curing and how to wash it.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="benefits-title">
+        <div class="lp-inner">
+          <h2 id="benefits-title">What you’ll notice after</h2>
+          <ul class="price-board">
+            <li><h3>Deeper gloss</h3><p>Correction refines the paint, and the coating adds a slick, glossy finish on top.</p></li>
+            <li><h3>Quicker washes</h3><p>Water beads up and dirt lets go more easily. You still wash the car, with less work each time.</p></li>
+            <li><h3>A buffer on the paint</h3><p>A bonded layer helps resist everyday grime. Clean off bird droppings and bugs promptly to keep it at its best.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="lp-section lp-section--panel" id="local-reviews" aria-labelledby="local-reviews-label">
+        <div class="lp-inner">
+          <h2 id="local-reviews-label">What customers say</h2>
+          <p class="lp-reviews__head"><span class="stars" aria-hidden="true">★★★★★</span> <a href="https://share.google/gS5qRJuxUAd8D2fo0" target="_blank" rel="noopener">4.8 stars from 24 Google reviews</a></p>
+          <div class="lp-reviews">
+          <figure><blockquote><p>"Nieman runs a serious business when it comes to car/motorcycle care. His meticulous eye for detail makes his work top notch. He offers multiple services for different types of interiors, has experience in headlight restoration, and made my appointment even easier by coming to me. Thank you, Nieman!!"</p></blockquote><figcaption><span class="stars" aria-label="5 out of 5 stars">★★★★★</span> Mindy, Asheville</figcaption></figure>
+          <figure><blockquote><p>"Nieman is the best! At an affordable price, he provides all the punctuality, courtesy, equipment, and elbow grease you need to make your car shine. Mine looks as good as new, if not better than new, after three hard months of ferrying plants and pots in a move from Atlanta. I give him my highest recommendation."</p></blockquote><figcaption><span class="stars" aria-label="5 out of 5 stars">★★★★★</span> Beverly, Weaverville</figcaption></figure>
+          <figure><blockquote><p>"My Subaru was yelling for a lot of TLC. Neither the dogs nor I had done anything except messed it up. Nieman was very responsive to my contact, easy to schedule and did a great job — inside and out. He's on my calendar for regular detailing! Definitely recommended!"</p></blockquote><figcaption><span class="stars" aria-label="5 out of 5 stars">★★★★★</span> Emily, North Asheville</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" id="ceramic-faq" aria-labelledby="faq-title">
+        <div class="lp-inner lp-faq">
+          <h2 id="faq-title">Before you ask</h2>
+          <div>
+          <details><summary><h3>How much does ceramic coating cost?</h3></summary><p>For sedans, single-step correction with coating starts at $1,000; two-step correction with coating starts at $1,400. Add $400 for SUVs. Trucks, vans, and other vehicles receive a custom quote. I’ll confirm the final price after reviewing your paint.</p></details>
+          <details><summary><h3>Single-step or two-step correction?</h3></summary><p>Single-step polishing refines gloss and reduces lighter marks. Two-step correction uses a correction stage followed by a finishing polish for paint that needs more work. Choose “Help me choose” in the quiz for a personal recommendation. Results depend on paint condition; deeper scratches may remain.</p></details>
+          <details><summary><h3>Is it worth coating a new car?</h3></summary><p>A new car is a great opportunity to protect a finish you love. New paint can still have delivery contamination or dealer wash marks, so I’ll assess it before recommending preparation.</p></details>
+          <details><summary><h3>How long will the coating last?</h3></summary><p>Longevity depends on the coating selected, preparation, exposure, and maintenance. I’ll explain the product, expected lifespan, curing requirements, and care instructions for your quote.</p></details>
+          <details><summary><h3>Does it prevent scratches and rock chips?</h3></summary><p>A coating helps protect the surface from contamination and makes washing easier. It is not scratch-proof or a shield against rock chips. Careful washing still matters.</p></details>
+          <details><summary><h3>Can this be done at my location?</h3></summary><p>We’ll confirm a suitable workspace and weather conditions first. Ceramic application and curing need the right environment; I’ll discuss the setup and timing with you before booking.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section lp-final" aria-labelledby="final-title">
+        <div class="lp-inner">
+          <h2 id="final-title">Price your coating</h2>
+          <p>Tell me what you drive and how the paint looks. You’ll talk directly with me, the person doing the work.</p>
+          <div class="lp-actions"><a class="btn cta" href="#quote-box">Price my coating</a><a class="btn secondary" href="tel:+18282733894">Call (828) 273-3894</a></div>
+        </div>
+      </section>
+      <footer class="lp-inner lp-footer"><p>© Nieman’s Detailing, Asheville, NC</p><nav aria-label="Footer"><a href="/quote">Detailing quote</a><a href="/services/paint-correction-polishing">Paint correction</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
+    </main>
+
+    <div class="quote-action-bar" id="quote-action-bar" role="region" aria-label="Quote actions" hidden>
+      <div class="quote-action-inner">
+        <button class="quote-action-back" id="quote-action-back" type="button" aria-label="Go back one step" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"></path></svg></button>
+        <button class="quote-action-primary" id="quote-action-primary" type="button"><span id="quote-action-label">See my price</span></button>
       </div>
-    </section>
-
-    <section class="ceramic-process" id="ceramic-process" aria-labelledby="process-title">
-      <figure><picture><source type="image/webp" srcset="/images/carpics/srv_pics/correction-512.webp 512w, /images/carpics/srv_pics/correction-800.webp 800w" sizes="(max-width: 767px) 100vw, 520px"><img src="/images/carpics/srv_pics/correction-800.jpg" width="800" height="600" alt="Paint correction work from Nieman’s Detailing’s gallery" loading="lazy" decoding="async"></picture><figcaption>Great protection starts with careful preparation.</figcaption></figure>
-      <div><p class="ceramic-eyebrow">Prep is where the finish begins</p><h2 id="process-title">Don’t just coat it.<br>Get the paint ready.</h2><p>A coating doesn’t remove existing swirls. The preparation underneath is what makes the finished result worth looking at.</p>
-        <ol class="ceramic-process-list"><li><strong>Assess &amp; plan</strong><span>Review your paint, goals, and the correction it needs.</span></li><li><strong>Clean &amp; decontaminate</strong><span>Remove buildup and bonded contaminants before polishing.</span></li><li><strong>Correct &amp; refine</strong><span>Single-step refinement or two-step correction, matched to your paint.</span></li><li><strong>Coat &amp; care</strong><span>Apply the coating and explain curing and maintenance.</span></li></ol>
-        <a class="btn cta" href="#quote-box">Find my coating package ↗</a>
-      </div>
-    </section>
-
-    <section class="ceramic-local" aria-labelledby="local-title"><p class="ceramic-eyebrow">Personal service, from start to finish</p><h2 id="local-title">Your car matters to you.<br>It matters to me, too.</h2><p>I’m Nieman, your local Asheville detailer. You’ll talk directly with the person caring for your paint. We’ll agree on the preparation, the price, and a suitable place for application and curing before your appointment.</p><div class="ceramic-local-links"><a href="/services/paint-correction-polishing">Explore my paint correction work →</a><a href="tel:+18282733894">Call (828) 273-3894 →</a></div></section>
-
-    <section class="ceramic-faq" id="ceramic-faq" aria-labelledby="faq-title"><div><p class="ceramic-eyebrow">A few good questions</p><h2 id="faq-title">Know what you’re<br>putting on your paint.</h2><p>Clear expectations. A coating plan that fits your car.</p></div><div class="ceramic-faq-items">
-      <details><summary><h3>How much does ceramic coating cost?</h3></summary><p>For sedans, single-step correction with coating starts at $1,000; two-step correction with coating starts at $1,400. Add $400 for SUVs. Trucks, vans, and other vehicles receive a custom quote. I’ll confirm the final price after reviewing your paint.</p></details>
-      <details><summary><h3>Single-step or two-step correction?</h3></summary><p>Single-step polishing refines gloss and reduces lighter marks. Two-step correction uses a correction stage followed by a finishing polish for paint that needs more work. Choose “Help me choose” in the quiz for a personal recommendation. Results depend on paint condition; deeper scratches may remain.</p></details>
-      <details><summary><h3>Is it worth coating a new car?</h3></summary><p>A new car is a great opportunity to protect a finish you love. New paint can still have delivery contamination or dealer wash marks, so I’ll assess it before recommending preparation.</p></details>
-      <details><summary><h3>How long will the coating last?</h3></summary><p>Longevity depends on the coating selected, preparation, exposure, and maintenance. I’ll explain the product, expected lifespan, curing requirements, and care instructions for your quote.</p></details>
-      <details><summary><h3>Does it prevent scratches and rock chips?</h3></summary><p>A coating helps protect the surface from contamination and makes washing easier. It is not scratch-proof or a shield against rock chips. Careful washing still matters.</p></details>
-      <details><summary><h3>Can this be done at my location?</h3></summary><p>We’ll confirm a suitable workspace and weather conditions first. Ceramic application and curing need the right environment; I’ll discuss the setup and timing with you before booking.</p></details>
-    </div></section>
-
-    <section class="ceramic-final" aria-labelledby="final-title"><p class="ceramic-eyebrow">Keep falling for your finish</p><h2 id="final-title">Start with a better plan for your paint.</h2><p>Tell me what you drive. I’ll help you choose the correction and coating.</p><a class="btn cta" href="#quote-box">Get my ceramic quote ↗</a><span>Free quote · Personal follow-up · No payment today</span></section>
-    <footer class="ceramic-footer"><p>© Nieman’s Detailing · Asheville &amp; surrounding WNC</p><nav aria-label="Footer"><a href="/quote">Detailing quote</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
-  </main>
-  <div class="quote-action-bar" id="quote-action-bar" role="region" aria-label="Quote actions"><div class="quote-action-inner"><button class="quote-action-back" id="quote-action-back" type="button" aria-label="Go back one step" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"></path></svg></button><button class="quote-action-primary" id="quote-action-primary" type="button" disabled><span id="quote-action-label">Select a vehicle above</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg></button><a class="call-fab" href="tel:+18282733894" aria-label="Call Nieman’s Detailing at (828) 273-3894" data-cta="fab-call"><span class="fab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></span><span class="fab-text">Call</span></a></div></div>
-  <dialog class="exit-sheet" id="exit-sheet" aria-labelledby="exit-title" aria-describedby="exit-copy"><button type="button" class="exit-close" id="exit-close" aria-label="Close quote reminder">×</button><h2 id="exit-title">Keep your coating plan handy.</h2><p id="exit-copy">Leave your number and I’ll personally text about your ceramic quote.</p><form id="exit-form" novalidate><label class="sr-only" for="exit-phone">Mobile phone number</label><div class="exit-fields"><input id="exit-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="(828) 555-1234" aria-describedby="exit-error exit-consent" required><button class="btn cta" id="exit-submit" type="submit">Text my quote</button></div><p id="exit-error" class="error" role="alert" hidden></p><p class="consent" id="exit-consent">By tapping, you agree I can text about your quote and scheduling. Personal follow-up. No spam.</p></form></dialog>
-  <script src="/scripts/vacation-notice.js?v=20260802" defer></script>
-  <script src="/quote.js?v=20261206v" defer></script>
-</body>
+    </div>
+    <dialog class="exit-sheet" id="exit-sheet" aria-labelledby="exit-title" aria-describedby="exit-copy">
+      <button type="button" class="exit-close" id="exit-close" aria-label="Close quote reminder">×</button>
+      <h2 id="exit-title">Keep your coating price</h2>
+      <p id="exit-copy">I’ll text it to you so you can decide whenever you’re ready.</p>
+      <form id="exit-form" novalidate>
+        <label class="sr-only" for="exit-phone">Mobile phone number</label>
+        <div class="exit-fields"><input id="exit-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="(828) 555-1234" aria-describedby="exit-error exit-consent" required><button class="btn cta" id="exit-submit" type="submit">Text my quote</button></div>
+        <p id="exit-error" class="error" role="alert" hidden></p>
+        <p class="consent" id="exit-consent">By tapping, you agree I can text you about your quote and scheduling. No spam.</p>
+      </form>
+    </dialog>
+    <script defer src="/scripts/meta-pixel.js?v=20261221"></script>
+    <script defer src="/scripts/vacation-notice.js?v=20261221"></script>
+    <script defer src="/quote.js?v=20261221"></script>
+  </body>
 </html>
