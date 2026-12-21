@@ -330,7 +330,8 @@
     const box = $('#quote-box');
     if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start', behavior: 'instant' });
     const heading = $(`#step-${n} h2`);
-    if (heading) requestAnimationFrame(() => heading.focus({ preventScroll: true }));
+    // Skip it if they already tapped into a field: moving focus would drop the phone's keyboard.
+    if (heading) requestAnimationFrame(() => { if (!document.activeElement?.matches('input, textarea')) heading.focus({ preventScroll: true }); });
   };
 
   // When sales tax is on, estimates say tax is added. Booking may be off, so a failed lookup just shows no note.
@@ -361,7 +362,7 @@
       } else {
         line.textContent = ceramic || consult ? 'I’ll look at the details and text you a price.' : 'Select options to see your quote.';
       }
-      if (state.vehicle) $('#estimate-vehicle')?.setAttribute('href', `/images/vehicles.svg?v=2#${state.vehicle}`);
+      if (state.vehicle) $('#estimate-vehicle')?.setAttribute('href', `/images/vehicles.svg?v=3#${state.vehicle}`);
       const summary = $('#ceramic-summary');
       if (summary) summary.textContent = [PAINT[state.paint_condition], COATINGS[state.coating_package]].filter(Boolean).join(', ');
     }

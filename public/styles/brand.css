@@ -286,7 +286,7 @@ body.nd {
   background: var(--nd-line);
 }
 
-/* Line drawings from /images/vehicles.svg, used wherever someone picks a vehicle size. */
+/* Solid side profiles from /images/vehicles.svg, used wherever someone picks a vehicle size. */
 .vehicle-icon { display: block; width: 100%; max-width: 132px; aspect-ratio: 132 / 48; color: var(--nd-purple-text); }
 
 /* ---------- Before and after ---------- */

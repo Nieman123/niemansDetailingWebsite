@@ -97,7 +97,7 @@ function showSummary() {
     Object.assign(document.createElement("li"), { textContent, className: index === 2 ? "is-price" : "" })));
   const icon = el("summary-vehicle");
   icon.toggleAttribute("hidden", !vehicle);
-  if (vehicle) icon.firstElementChild.setAttribute("href", "/images/vehicles.svg?v=2#" + vehicle);
+  if (vehicle) icon.firstElementChild.setAttribute("href", "/images/vehicles.svg?v=3#" + vehicle);
   el("bar-price").textContent = min === max ? estimate : "From " + shortMoney(min);
   el("bar-service").textContent = el("summary-service").textContent + ", " + length;
   updateBar();
