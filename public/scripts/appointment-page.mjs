@@ -1,6 +1,6 @@
-import { appointmentMoney, appointmentRequest, appointmentTime, calendarFile, googleCalendarUrl, outlookCalendarUrl, taxRateLabel } from "./appointment-utils.mjs";
+import { appointmentMoney, appointmentRequest, appointmentTime, calendarFile, googleCalendarUrl, outlookCalendarUrl, taxRateLabel } from "./appointment-utils.mjs?v=20261221";
 import { reportBookingConversion } from "./booking-analytics.mjs";
-import { slotCalendar, slotPicker } from "./slot-picker.mjs";
+import { slotCalendar, slotPicker } from "./slot-picker.mjs?v=20261221";
 import { tipPicker } from "./tip-picker.mjs";
 
 const byId = id => document.getElementById(id);

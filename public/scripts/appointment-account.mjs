@@ -3,7 +3,7 @@ import {
   GoogleAuthProvider, isSignInWithEmailLink, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
   sendSignInLinkToEmail, signInWithEmailAndPassword, signInWithEmailLink, signInWithPopup, signOut, updatePassword,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { appointmentRequest, appointmentTime } from "./appointment-utils.mjs";
+import { appointmentRequest, appointmentTime } from "./appointment-utils.mjs?v=20261221";
 
 const id = name => document.getElementById(name);
 const status = id("account-status");

@@ -1,4 +1,4 @@
-import { shortMoney, durationLabel } from "./appointment-utils.mjs";
+import { shortMoney, durationLabel } from "./appointment-utils.mjs?v=20261221";
 
 // Renders a service catalog as radio cards (featured) and chips (everything else),
 // and keeps a native <select> in sync so existing form code keeps reading select.value.

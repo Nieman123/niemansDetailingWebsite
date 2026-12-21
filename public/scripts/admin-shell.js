@@ -1,4 +1,4 @@
-// Owner workspace shell: bottom navigation and app-like page transitions.
+// Owner workspace shell: navigation (left rail on wide screens, bottom bar on phones) and app-like page transitions.
 // Loaded as a classic script in <head> so the pagereveal listener is in place before the first frame,
 // and so the nav can be drawn synchronously (inline call right after <nav class="work-nav">).
 (() => {
@@ -81,7 +81,7 @@
       a.className = className;
       if (section.stage) a.dataset.stageNav = "";
       a.dataset.key = section.key;
-      a.innerHTML = `<span class="work-nav__icon">${icon(section.icon)}</span><span class="work-nav__label">${section.short ?? section.label}</span>`;
+      a.innerHTML = `<span class="work-nav__icon">${icon(section.icon)}</span><span class="work-nav__label">${section.label}</span>`;
       if (section === current) a.setAttribute("aria-current", "page");
       return a;
     };

@@ -1,7 +1,7 @@
 // Money and jobs report on the admin Dashboard: revenue, jobs, average ticket, sales tax and top services.
 import { appointmentsEnabled, auth } from "./firebase-client.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { appointmentRequest } from "./appointment-utils.mjs";
+import { appointmentRequest } from "./appointment-utils.mjs?v=20261221";
 
 const byId = id => document.getElementById(id);
 const section = byId("reports");

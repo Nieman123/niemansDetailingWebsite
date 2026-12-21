@@ -10,18 +10,18 @@
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <style>
     :root {
-      --bg: #0d0f14;
-      --panel: #11141b;
-      --card: #191e28;
+      --bg: var(--nd-bg);
+      --panel: var(--nd-bg-raised);
+      --card: var(--nd-surface);
       --line: #2e3442;
-      --text: #eef2f7;
-      --muted: #9da7b8;
-      --brand: #f59e0b;
+      --text: var(--nd-text);
+      --muted: var(--nd-text-2);
+      --brand: var(--nd-purple);
       --brand-dark: #d97706;
-      --danger: #ef4444;
-      --ok: #34d399;
+      --danger: var(--nd-danger);
+      --ok: var(--nd-success);
       --info: #38bdf8;
-      --warn: #fbbf24;
+      --warn: var(--nd-warning);
     }
 
     * {
@@ -52,7 +52,7 @@
 
     .sidebar {
       border-right: 1px solid var(--line);
-      background: #0d1016;
+      background: var(--nd-bg-raised);
       padding: 20px;
       display: flex;
       flex-direction: column;
@@ -84,7 +84,7 @@
       font-size: 0.85rem;
       font-weight: 600;
       color: var(--text);
-      background: #151a22;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--line);
       cursor: pointer;
       text-decoration: none;
@@ -95,13 +95,13 @@
     }
 
     .btn:hover {
-      border-color: #4b5566;
+      border-color: var(--nd-line);
     }
 
     .btn-primary {
       background: var(--brand);
       border-color: transparent;
-      color: #101010;
+      color: #fff;
     }
 
     .btn-primary:hover {
@@ -109,9 +109,9 @@
     }
 
     .btn-danger {
-      border-color: rgba(239, 68, 68, 0.6);
-      color: #fecaca;
-      background: rgba(239, 68, 68, 0.16);
+      border-color: transparent;
+      color: var(--nd-danger);
+      background: var(--nd-surface-3);
     }
 
     .btn-group {
@@ -126,8 +126,8 @@
     .sidebar-footer,
     .import-help {
       border: 1px solid var(--line);
-      border-radius: 12px;
-      background: #121721;
+      border-radius: 10px;
+      background: var(--nd-bg-raised);
     }
 
     .filters,
@@ -149,7 +149,7 @@
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 9px;
-      background: #0f141d;
+      background: var(--nd-bg-raised);
     }
 
     .summary-card .label {
@@ -183,7 +183,7 @@
     textarea {
       width: 100%;
       color: var(--text);
-      background: #07090d;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--line);
       border-radius: 8px;
       padding: 9px;
@@ -233,13 +233,13 @@
     }
 
     .client-item:hover {
-      background: rgba(255, 255, 255, 0.03);
+      background: var(--nd-surface);
     }
 
     .client-item-active {
       border-left: 3px solid var(--brand);
       padding-left: 8px;
-      background: rgba(245, 158, 11, 0.13);
+      background: var(--nd-surface-3);
     }
 
     .client-item-top,
@@ -275,7 +275,7 @@
     .pill {
       display: inline-flex;
       align-items: center;
-      border-radius: 999px;
+      border-radius: 6px;
       padding: 3px 8px;
       border: 1px solid transparent;
       font-size: 0.72rem;
@@ -284,58 +284,58 @@
 
     .pill-status-prospect {
       color: var(--warn);
-      border-color: rgba(251, 191, 36, 0.35);
-      background: rgba(251, 191, 36, 0.16);
+      border-color: transparent;
+      background: var(--nd-surface-3);
     }
 
     .pill-status-active {
       color: var(--ok);
-      border-color: rgba(52, 211, 153, 0.35);
-      background: rgba(52, 211, 153, 0.16);
+      border-color: transparent;
+      background: var(--nd-surface-3);
     }
 
     .pill-status-dormant {
-      color: #c4b5fd;
-      border-color: rgba(196, 181, 253, 0.35);
-      background: rgba(196, 181, 253, 0.12);
+      color: var(--nd-purple-text);
+      border-color: transparent;
+      background: var(--nd-surface-3);
     }
 
     .pill-status-do_not_contact,
     .pill-status-archived {
-      color: #cbd5e1;
-      border-color: rgba(148, 163, 184, 0.35);
-      background: rgba(148, 163, 184, 0.12);
+      color: var(--nd-text-2);
+      border-color: var(--nd-line);
+      background: var(--nd-surface);
     }
 
     .pill-followup-overdue,
     .pill-followup-today {
-      color: #fecaca;
-      border-color: rgba(239, 68, 68, 0.4);
-      background: rgba(239, 68, 68, 0.18);
+      color: var(--nd-danger);
+      border-color: transparent;
+      background: var(--nd-surface-3);
     }
 
     .pill-followup-soon {
-      color: #fde68a;
-      border-color: rgba(251, 191, 36, 0.4);
-      background: rgba(251, 191, 36, 0.15);
+      color: var(--nd-warning);
+      border-color: transparent;
+      background: var(--nd-surface-3);
     }
 
     .pill-followup-unscheduled {
-      color: #bfdbfe;
-      border-color: rgba(59, 130, 246, 0.35);
-      background: rgba(59, 130, 246, 0.15);
+      color: var(--nd-purple-text);
+      border-color: transparent;
+      background: var(--nd-surface-3);
     }
 
     .pill-followup-upcoming {
-      color: #c7d2fe;
-      border-color: rgba(99, 102, 241, 0.35);
-      background: rgba(99, 102, 241, 0.15);
+      color: var(--nd-purple-text);
+      border-color: transparent;
+      background: var(--nd-surface-3);
     }
 
     .pill-followup-skip {
-      color: #cbd5e1;
-      border-color: rgba(148, 163, 184, 0.3);
-      background: rgba(148, 163, 184, 0.12);
+      color: var(--nd-text-2);
+      border-color: var(--nd-line);
+      background: var(--nd-surface);
     }
 
     .main {
@@ -351,7 +351,7 @@
 
     .card {
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: 10px;
       background: var(--card);
       padding: 16px;
       display: grid;
@@ -367,7 +367,7 @@
     .followup-stat {
       border: 1px solid var(--line);
       border-radius: 10px;
-      background: #111723;
+      background: var(--nd-bg-raised);
       padding: 10px;
     }
 
@@ -395,7 +395,7 @@
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 10px;
-      background: #101621;
+      background: var(--nd-bg-raised);
       display: grid;
       gap: 6px;
     }
@@ -424,11 +424,11 @@
 
     .empty-state {
       border: 1px dashed var(--line);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 22px;
       text-align: center;
       color: var(--muted);
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--nd-surface);
     }
 
     .detail-header {
@@ -484,7 +484,7 @@
     .booking-row {
       border: 1px solid var(--line);
       border-radius: 10px;
-      background: #101621;
+      background: var(--nd-bg-raised);
       padding: 10px;
       display: grid;
       gap: 6px;
@@ -507,10 +507,10 @@
     .booking-row a.booking-row-link { color: inherit; text-decoration: none; }
     .booking-row a.booking-row-link:hover strong, .booking-row a.booking-row-link:focus-visible strong { text-decoration: underline; }
     .appt-group-label { list-style: none; margin: 6px 0 0; color: var(--muted); font-size: 0.78rem; }
-    .appt-status { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
-    .appt-status[data-status="completed"] { color: #8fd6a3; border-color: rgba(143, 214, 163, 0.4); }
-    .appt-status[data-status="confirmed"], .appt-status[data-status="in_progress"] { color: #e8c872; border-color: rgba(232, 200, 114, 0.45); }
-    .appt-status[data-status="cancelled"], .appt-status[data-status="no_show"] { color: #e99a9a; border-color: rgba(233, 154, 154, 0.4); }
+    .appt-status { border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+    .appt-status[data-status="completed"] { color: var(--nd-success); border-color: transparent; }
+    .appt-status[data-status="confirmed"], .appt-status[data-status="in_progress"] { color: var(--nd-warning); border-color: transparent; }
+    .appt-status[data-status="cancelled"], .appt-status[data-status="no_show"] { color: var(--nd-danger); border-color: transparent; }
 
     .save-row {
       display: flex;
@@ -534,24 +534,24 @@
       position: fixed;
       right: 18px;
       bottom: 18px;
-      background: #111;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--line);
       border-radius: 8px;
       padding: 9px 13px;
       z-index: 1000;
       font-size: 0.9rem;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+      box-shadow: none;
       max-width: 420px;
     }
 
     #admin-status[data-type="error"] {
-      color: #fecaca;
-      border-color: rgba(239, 68, 68, 0.72);
+      color: var(--nd-danger);
+      border-color: transparent;
     }
 
     #admin-status[data-type="success"] {
-      color: #bbf7d0;
-      border-color: rgba(34, 197, 94, 0.72);
+      color: var(--nd-success);
+      border-color: transparent;
     }
 
     .muted {
@@ -585,7 +585,7 @@
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 10px;
-      background: #101621;
+      background: var(--nd-bg-raised);
       display: grid;
       gap: 6px;
     }
@@ -634,12 +634,12 @@
   </style>
 <link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles/brand.css?v=20261221">
-  <link rel="stylesheet" href="/styles/workspace.css?v=20261214d">
-  <link rel="stylesheet" href="/styles/admin-records.css?v=20261206u">
-  <meta name="theme-color" content="#0a0912">
+  <link rel="stylesheet" href="/styles/workspace.css?v=20261221">
+  <link rel="stylesheet" href="/styles/admin-records.css?v=20261221">
+  <meta name="theme-color" content="#000000">
   <link rel="manifest" href="/admin/appointments.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
-  <script src="/scripts/admin-shell.js?v=20261214"></script>
+  <script src="/scripts/admin-shell.js?v=20261221"></script>
 </head>
 
 <body class="owner-app records-app" data-records="Clients"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="clients"></nav><script>NDShell.renderNav()</script></header>
@@ -755,8 +755,7 @@
 
       <div class="sidebar-footer">
         <div>
-          User: <span id="admin-user-email">-</span><br />
-          ID: <span id="admin-uid" class="mono" style="opacity:0.75;">-</span>
+          <span id="admin-user-email">-</span><span id="admin-uid" hidden>-</span>
         </div>
         <button id="sign-out-btn" class="btn" type="button">Sign Out</button>
       </div>
@@ -982,7 +981,7 @@
   </div>
 
   <script type="module">
-    import("/scripts/admin-clients.js?v=20261204").catch(error => {
+    import("/scripts/admin-clients.js?v=20261221").catch(error => {
       console.error("Client manager initialization failed", error);
       const status = document.getElementById("admin-status");
       status.textContent = "Could not load the Client Manager. Reload to try again.";

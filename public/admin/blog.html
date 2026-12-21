@@ -11,13 +11,13 @@
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <style>
     :root {
-      --bg: #0e0f10;
-      --card: #171a1d;
-      --text: #f2f4f8;
-      --muted: #9ca3af;
-      --border: #2d3342;
-      --brand: #f59e0b;
-      --danger: #ef4444;
+      --bg: var(--nd-bg);
+      --card: var(--nd-surface);
+      --text: var(--nd-text);
+      --muted: var(--nd-text-2);
+      --border: var(--nd-line);
+      --brand: var(--nd-purple);
+      --danger: var(--nd-danger);
     }
 
     * {
@@ -40,7 +40,7 @@
     }
 
     .sidebar {
-      background: #050505;
+      background: var(--nd-bg-raised);
       border-right: 1px solid var(--border);
       padding: 20px;
       display: flex;
@@ -80,20 +80,20 @@
 
     .btn-primary {
       background: var(--brand);
-      color: #000;
+      color: #fff;
     }
 
     .btn-primary:hover {
-      background: #d97706;
+      background: var(--nd-purple-hover);
     }
 
     .btn-danger {
-      background: rgba(239, 68, 68, 0.1);
+      background: var(--nd-surface-3);
       color: var(--danger);
     }
 
     .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.2);
+      background: var(--nd-surface-3);
     }
 
     .btn-ghost {
@@ -103,14 +103,14 @@
 
     .btn-ghost:hover {
       color: var(--text);
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--nd-surface);
     }
 
     input,
     textarea,
     select {
       width: 100%;
-      background: #050505;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 10px;
@@ -158,11 +158,11 @@
     }
 
     .post-list-btn:hover {
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--nd-surface);
     }
 
     .post-list-btn:focus {
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--nd-surface);
       outline: none;
     }
 
@@ -190,26 +190,26 @@
     }
 
     .pill-published {
-      background: rgba(16, 185, 129, 0.2);
-      color: #34d399;
+      background: var(--nd-surface-3);
+      color: var(--nd-success);
     }
 
     .pill-draft {
-      background: rgba(107, 114, 128, 0.2);
-      color: #9ca3af;
+      background: var(--nd-surface);
+      color: var(--nd-muted);
     }
 
     #admin-status {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: #222;
+      background: var(--nd-bg-raised);
       padding: 10px 16px;
       border-radius: 8px;
       border: 1px solid var(--border);
       font-size: 0.9rem;
       z-index: 100;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      box-shadow: none;
     }
 
     #admin-status[data-type="error"] {
@@ -232,8 +232,8 @@
     }
 
     .preview-box {
-      background: #fff;
-      color: #111;
+      background: var(--nd-surface);
+      color: var(--nd-text);
       padding: 20px;
       border-radius: 8px;
       margin-top: 20px;
@@ -267,11 +267,11 @@
   </style>
 <link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles/brand.css?v=20261221">
-  <link rel="stylesheet" href="/styles/workspace.css?v=20261214d">
-  <meta name="theme-color" content="#0a0912">
+  <link rel="stylesheet" href="/styles/workspace.css?v=20261221">
+  <meta name="theme-color" content="#000000">
   <link rel="manifest" href="/admin/appointments.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
-  <script src="/scripts/admin-shell.js?v=20261214"></script>
+  <script src="/scripts/admin-shell.js?v=20261221"></script>
 </head>
 
 <body class="owner-app"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="blog"></nav><script>NDShell.renderNav()</script></header>
@@ -311,8 +311,7 @@
 
       <div style="margin-top:auto; padding-top:20px; border-top:1px solid var(--border);">
         <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
-          User: <span id="admin-user-email"></span>
-          <br>ID: <span id="admin-uid" style="font-family:monospace; opacity:0.7"></span>
+          <span id="admin-user-email"></span><span id="admin-uid" hidden></span>
         </div>
         <button id="sign-out-btn" class="btn btn-ghost" style="width:100%">Sign Out</button>
       </div>

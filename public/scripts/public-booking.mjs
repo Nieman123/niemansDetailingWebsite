@@ -1,9 +1,9 @@
 import { appointmentsEnabled, auth } from "./firebase-client.js";
-import { slotPicker } from "./slot-picker.mjs";
-import { servicePicker } from "./service-picker.mjs";
-import { appointmentRequest, shortMoney, appointmentTime, durationLabel, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
+import { slotPicker } from "./slot-picker.mjs?v=20261221";
+import { servicePicker } from "./service-picker.mjs?v=20261221";
+import { appointmentRequest, shortMoney, appointmentTime, durationLabel, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
 import { rememberBooking } from "./booking-analytics.mjs";
-import { bookingExtras, priceRange } from "./booking-extras.mjs";
+import { bookingExtras, priceRange } from "./booking-extras.mjs?v=20261221";
 
 const el = id => document.getElementById(id);
 const form = el("public-booking");

@@ -99,40 +99,23 @@ The `staging` branch deploys to a separate Firebase project. See [Firebase stagi
 
 ## Color Palette
 
-The site should stay on a dark detailing-oriented palette and avoid pale lavender card backgrounds.
-
-### Core colors
+The site is always dark. Every token lives in `public/styles/brand.css`; use the tokens rather than new hex values.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--nd-bg-0` | `#02050D` | Deepest page background |
-| `--nd-bg-1` | `#08112A` | Primary page gradient |
-| `--nd-bg-2` | `#040814` | Lower page gradient / depth |
-| `--nd-surface` | `#0F1832` | Base dark surface |
-| `--nd-surface-elevated` | `#162142` | Raised panels and overlays |
-| `--nd-surface-strong` | `#0B1228` | Strongest dark surface |
-| `--nd-accent-0` | `#341F67` | Plum anchor for nav/CTA gradients |
-| `--nd-accent-1` | `#5534A8` | Primary purple accent |
-| `--nd-accent-2` | `#BBA6FF` | Text accent / headings / links |
-| `--nd-highlight-0` | `#F09D2C` | Pricing / money highlight start |
-| `--nd-highlight-1` | `#DA6B1F` | Pricing / money highlight end |
-| `--nd-text-on-dark` | `#F2F0FF` | Main text on page background |
-| `--nd-text-on-surface` | `#F4F1FF` | Main text on cards and panels |
-| `--nd-text-muted` | `#C8C2DB` | Secondary text on dark surfaces |
-| `--nd-text-subtle` | `#A7A2BC` | Low-emphasis helper text |
+| `--nd-bg` | `#000` | Page background |
+| `--nd-surface`, `-2`, `-3` | `#1a1128`, `#261939`, `#34234e` | Panels, then controls inside them, then tags |
+| `--nd-purple` | `#6a35e0` | Buttons, current tab, selected choice, the call to action band |
+| `--nd-purple-text` | `#c7b2ff` | Links and icons |
+| `--nd-gold` | `#f0bc4e` | Prices and review stars only |
+| `--nd-text`, `--nd-text-2`, `--nd-muted` | `#f1eef8`, `#cbc3da`, `#a498b8` | Text, from strongest to quietest |
 
 ### Usage rules
 
-- Backgrounds should stay in the `--nd-bg-*` range with deep navy/ink gradients
-- Cards, panels, chips, and overlays should use dark translucent surfaces, not pale glass panels
-- Purple is the primary accent for navigation, active states, and CTAs
-- Amber is reserved for pricing and monetary cues
-- Use `--nd-text-on-surface` or `--nd-text-muted` on dark surfaces; avoid dark text inside cards
-
-### Current implementation
-
-The homepage palette tokens and dark surface treatments currently live in `public/styles/home.css`.
-
+- Flat fills only: no gradients, glows, or drop shadows
+- Headlines and prices use `--nd-font-display` (Archivo held at its wide setting); everything else uses `--nd-font-sans`
+- No small label above a headline, no all-caps labels, and no arrows on links or buttons
+- The admin workspace adds `public/styles/workspace.css`. Sections sit straight on the page, and only rows and forms get a panel
 
 ## Quote funnels
 

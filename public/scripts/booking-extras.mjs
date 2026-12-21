@@ -1,4 +1,4 @@
-import { shortMoney } from "./appointment-utils.mjs";
+import { shortMoney } from "./appointment-utils.mjs?v=20261221";
 
 // Customer add-ons on /schedule: more services for the first vehicle, and more vehicles with their own
 // services. The main service and first vehicle stay in the existing pickers; this adds everything after them.

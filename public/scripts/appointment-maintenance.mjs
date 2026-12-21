@@ -1,4 +1,4 @@
-import { appointmentRequest } from "./appointment-utils.mjs";
+import { appointmentRequest } from "./appointment-utils.mjs?v=20261221";
 
 const status = document.getElementById("maintenance-status");
 const form = document.getElementById("maintenance-form");

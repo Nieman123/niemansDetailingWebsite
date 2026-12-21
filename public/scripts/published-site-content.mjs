@@ -1,4 +1,4 @@
-import { appointmentRequest } from "./appointment-utils.mjs";
+import { appointmentRequest } from "./appointment-utils.mjs?v=20261221";
 import { parseTestimonials, testimonialsHtml } from "./site-copy.mjs";
 
 // The build writes the published copy into each page (so crawlers see it) and records it in

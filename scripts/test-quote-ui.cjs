@@ -40,7 +40,7 @@ const fs = require('node:fs');
   await page.clock.runFor(500);
   await page.screenshot({animations:'disabled',path:`/tmp/quote-vehicle-${width}.png`});
   await page.locator('[data-value="sedan"]').click();
-  assert.equal(await page.locator('[data-service-price="full"]').innerText(),'Starting at $300');
+  assert.equal((await page.locator('[data-service-price="full"]').innerText()).replace(/\s+/g, ' '),'Starting at $300');
   await overflow(page);
   await page.clock.runFor(500);
   await page.screenshot({animations:'disabled',path:`/tmp/quote-package-${width}.png`});
