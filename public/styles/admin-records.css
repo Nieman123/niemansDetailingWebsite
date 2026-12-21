@@ -26,7 +26,7 @@
 .records-app .filter-drawer .btn-group { display: grid; gap: 8px; }
 
 .records-app .summary-grid { padding: 0; border: 0; background: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.records-app .summary-card { display: grid; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: var(--nd-radius); background: var(--nd-surface); }
+.records-app .summary-card { display: grid; gap: 2px; min-width: 0; padding: 10px 9px; border: 0; border-radius: var(--nd-radius); background: var(--nd-surface); }
 .records-app .summary-card .label { overflow: hidden; color: var(--nd-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .records-app .summary-card .value { color: var(--nd-text); font-family: var(--nd-font-display); font-size: 22px; font-weight: 800; line-height: 1.1; }
 
@@ -61,6 +61,7 @@
 .records-app .sidebar-footer .btn { flex: none; min-height: 44px; }
 
 /* ---------- Record detail ---------- */
+.records-app #client-id-pill { display: none; }
 .records-app .main :is(.detail-card, .card) { padding: 0; border: 0; border-radius: 0; background: none; }
 .records-app :is(#lead-detail-card, #client-detail-card) { gap: 18px; }
 .records-app .detail-header { display: grid; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--nd-line); }
@@ -112,7 +113,6 @@
   .records-app .detail-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .records-app .detail-actions .btn { min-width: 0; }
   .records-app .detail-actions .pill { margin-right: 0; }
-  .records-app #client-id-pill { display: none; }
   .records-app .detail-actions .btn { padding: 8px 6px; font-size: 14px; }
   .records-app .detail-grid { grid-template-columns: 1fr 1fr; }
   .records-app .detail-grid .row:has(.v:is(:empty)) { display: none; }
