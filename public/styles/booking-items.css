@@ -4,7 +4,7 @@
 .items-editor__row { display: grid; grid-template-columns: minmax(0, 1fr) 130px 110px 96px 44px; gap: 8px; align-items: center; }
 .items-editor__what { display: grid; gap: 6px; min-width: 0; }
 .items-editor__row select, .items-editor__row input, .items-editor__vehicle select, .items-editor__vehicle input { width: 100%; min-height: 48px; margin: 0; }
-.items-editor__money, .items-editor__time { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--nd-text-2); }
+.items-editor__money, .items-editor__time { white-space: nowrap; display: flex; align-items: center; gap: 4px; margin: 0; color: var(--nd-text-2); }
 .items-editor__remove { min-height: 48px; border: 1px solid var(--nd-line-strong); border-radius: 12px; background: transparent; color: var(--nd-danger); font-size: 22px; cursor: pointer; }
 .items-editor__vehicles { display: grid; gap: 10px; }
 .items-editor__vehicle { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--nd-line); border-radius: 12px; }

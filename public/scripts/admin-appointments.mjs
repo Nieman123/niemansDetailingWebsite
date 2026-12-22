@@ -462,7 +462,8 @@ function renderRow(record) {
 
 // Rows sit under a heading for their day. Upcoming views run soonest first; the rest show the latest day first.
 function appendRows(records) {
-  if (search.value.trim() || !["open", "today"].includes(filter.value)) records = [...records].sort((a, b) => b.start - a.start);
+  const soonestFirst = !search.value.trim() && ["open", "today"].includes(filter.value);
+  if (!soonestFirst) records = [...records].sort((a, b) => b.start - a.start);
   const today = dayKey.format(Date.now()), tomorrow = dayKey.format(Date.now() + 86_400_000);
   const thisYear = eastern({ year: "numeric" }).format(Date.now());
   for (const record of records) {
@@ -476,7 +477,10 @@ function appendRows(records) {
       const heading = create("h3", "", key === today ? "Today" : key === tomorrow ? "Tomorrow" : date);
       if (key === today || key === tomorrow) heading.append(create("small", "", date));
       day.append(heading, create("div", "queue-day__rows"));
-      list.append(day);
+      // Pages load by when a booking was made, so an older page can hold a later day. Keep the days in order.
+      day.dataset.start = record.start;
+      const next = soonestFirst ? null : [...list.children].find(other => Number(other.dataset.start) < record.start);
+      list.insertBefore(day, next ?? null);
     }
     day.lastElementChild.append(renderRow(record));
   }

@@ -212,6 +212,11 @@
       box-shadow: none;
     }
 
+    /* Sit above the bottom navigation on phones. */
+    @media (max-width: 800px) {
+      #admin-status { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    }
+
     #admin-status[data-type="error"] {
       border-color: var(--danger);
       color: var(--danger);
