@@ -359,7 +359,7 @@ function paidSoFar(appointment: Appointment) {
     (appointment.payments ?? []).reduce((total, entry) => ["pending", "returned"].includes(entry.clearance ?? "") ? total : total + entry.amount, 0);
 }
 
-function remainingBalance(appointment: Appointment) {
+export function remainingBalance(appointment: Appointment) {
   if (appointment.finalCents === undefined) return null;
   return Math.max(0, appointment.finalCents + (appointment.taxCents ?? 0) - paidSoFar(appointment));
 }
