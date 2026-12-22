@@ -6,6 +6,7 @@ import { rememberBooking } from "./booking-analytics.mjs";
 import { bookingExtras, priceRange } from "./booking-extras.mjs?v=20261221";
 
 const el = id => document.getElementById(id);
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const form = el("public-booking");
 const fields = form.elements;
 const state = el("booking-state");
@@ -179,6 +180,8 @@ el("change-time").onclick = () => {
   if (saving) return;
   el("contact-step").hidden = true;
   el("pick-time").hidden = false;
+  el("pick-time").classList.add("is-returning");
+  setTimeout(() => el("pick-time").classList.remove("is-returning"), 300);
   showStep(0);
   updateBar();
   calendar.focusTime();
@@ -186,12 +189,65 @@ el("change-time").onclick = () => {
 fields.serviceId.onchange = loadMonth;
 retry.onclick = begin;
 
+// The loading panel stays up until openings are in, then the form takes its place.
+// If the form can't open, the panel keeps the message and the retry button.
+const loader = el("booking-loader");
+function stopLoading(message, canRetry = false) {
+  loader.classList.add("is-stopped");
+  state.textContent = message;
+  retry.hidden = !canRetry;
+}
+async function openForm() {
+  if (!calmMotion.matches) {
+    loader.classList.add("is-leaving");
+    await wait(220);
+  }
+  // From here on, messages are about openings, so they sit with the calendar.
+  el("schedule-calendar").before(state, retry);
+  loader.remove();
+  form.hidden = false;
+  form.classList.add("is-entering");
+  setTimeout(() => form.classList.remove("is-entering"), 1600);
+  dayWave.observe(days);
+}
+
+// Open days pop in as a wave whenever a month loads, once the calendar is on screen.
+const days = el("days");
+let daysWaiting = false, daysOnScreen = false;
+const dayWave = new IntersectionObserver(([entry]) => {
+  daysOnScreen = entry.isIntersecting;
+  if (daysOnScreen && daysWaiting) playDays();
+});
+function playDays() {
+  daysWaiting = !daysOnScreen;
+  if (daysOnScreen) days.dataset.fresh = "";
+}
+// Changing months slides the old days out one side while the new ones come in from the other.
+// These listeners are added before the calendar's own, so the old days are still there to copy.
+function turnMonth(direction) {
+  days.dataset.turn = direction > 0 ? "next" : "previous";
+  if (calmMotion.matches) return;
+  const old = days.cloneNode(true);
+  for (const name of ["id", "role", "aria-labelledby", "aria-busy", "data-fresh"]) old.removeAttribute(name);
+  old.setAttribute("aria-hidden", "true");
+  old.inert = true;
+  Object.assign(old.style, { position: "absolute", top: days.offsetTop + "px", left: days.offsetLeft + "px", width: days.offsetWidth + "px", pointerEvents: "none" });
+  days.after(old);
+  const slide = { duration: 300, delay: 70, fill: "backwards", easing: "cubic-bezier(.2, .7, .2, 1)" };
+  old.animate([{}, { opacity: 0, transform: `translateX(${-72 * direction}px)` }], { duration: 170, easing: "ease-in", fill: "forwards" }).finished.finally(() => old.remove());
+  for (const node of [days, el("month-title")]) node.animate([{ opacity: 0, transform: `translateX(${72 * direction}px)` }, {}], slide);
+}
+el("prev-month").addEventListener("click", () => turnMonth(-1));
+el("next-month").addEventListener("click", () => turnMonth(1));
+
 async function begin() {
   retry.hidden = true;
+  loader.classList.remove("is-stopped");
+  state.textContent = "Checking Nieman’s calendar…";
   try {
-    if (!appointmentsEnabled) {state.textContent = "Text Nieman to arrange a detail."; return;}
+    if (!appointmentsEnabled) return stopLoading("Text Nieman to arrange a detail.");
     options = await appointmentRequest("booking-options");
-    if (!options.enabled || !options.services.length) {state.textContent = errors.booking_unavailable; return;}
+    if (!options.enabled || !options.services.length) return stopLoading(errors.booking_unavailable);
     fields.serviceId.replaceChildren(...options.services.map(s => new Option(s.name, s.id)));
     const receipt = getReceipt();
     if (receipt?.id && receipt.token) {
@@ -236,20 +292,24 @@ async function begin() {
       el("policy-agree").textContent = "I agree to the cancellation policy.";
     }
     el("public-policy").textContent = options.depositPolicy;
-    form.hidden = false;
     calendar = slotPicker(el("pick-time"), {
       status: state, retry,
-      getSlots: month => appointmentRequest("availability", { serviceId: service.id, serviceIds: bookingItems().map(item => item.serviceId), month }),
+      async getSlots(month) {
+        const result = await appointmentRequest("availability", { serviceId: service.id, serviceIds: bookingItems().map(item => item.serviceId), month });
+        playDays();
+        return result;
+      },
       empty: "No openings this month. Try another month or service, or text Nieman.",
       unavailable: error => errors[error.code] || "The calendar couldn't load. Try again.",
       onClear() {
         start = null;
+        delete days.dataset.fresh;
         el("pick-time").hidden = false;
         el("contact-step").hidden = true;
         showStep(0);
         showSummary();
       },
-      onSelect(value) {
+      async onSelect(value) {
         if (fields.vehicleType.required && !fields.vehicleType.value) {
           calendar.clearSelection();
           flagMissingStep(vehicleStep, vehicleHint, "Pick your vehicle type first, then choose your time.", vehicleChoices[0]);
@@ -265,6 +325,9 @@ async function begin() {
         start = value;
         showSummary();
         el("contact-time").textContent = el("summary-time").textContent;
+        // Let the picked time show before moving on, unless the customer changes it meanwhile.
+        if (!calmMotion.matches) await wait(200);
+        if (start !== value) return;
         el("pick-time").hidden = true;
         el("contact-step").hidden = false;
         showStep(1);
@@ -274,8 +337,10 @@ async function begin() {
       },
     });
     calendar.setHorizon(options.horizonDays);
-    await loadMonth();
-  } catch {state.textContent = "Booking couldn’t load. Try again or text Nieman."; retry.hidden = false;}
+    // A slow calendar doesn't hold up picking a car and service.
+    await Promise.race([loadMonth(), wait(6000)]);
+    await openForm();
+  } catch { stopLoading("Booking couldn’t load. Try again or text Nieman.", true); }
 }
 fields.phone.oninput = () => fields.phone.setCustomValidity("");
 // The browser can't focus an invalid field inside a closed <details> (the optional ZIP code), so open it first.
