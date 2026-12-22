@@ -454,6 +454,12 @@ body.nd {
   cursor: pointer;
 }
 .nav-toggle svg { width: 26px; height: 26px; }
+/* The three lines fold into a cross while the menu is open. */
+.menu-lines { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.menu-lines path { transform-origin: 12px 12px; transition: transform .32s var(--nd-ease), opacity .16s linear; }
+.nav-toggle[aria-expanded="true"] .menu-lines path:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] .menu-lines path:nth-child(2) { opacity: 0; transform: scaleX(.2); }
+.nav-toggle[aria-expanded="true"] .menu-lines path:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
 
 .mobile-menu {
   position: fixed;
@@ -463,9 +469,39 @@ body.nd {
   flex-direction: column;
   gap: 4px;
   padding: 16px var(--nd-gutter) 32px;
-  background: var(--nd-bg);
+  background: var(--nd-purple);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path .26s cubic-bezier(.5, 0, .8, .4);
 }
+/* Wipes open from the header: purple leads, the black sheet follows, then the links roll in. */
+.mobile-menu::before {
+  content: "";
+  position: fixed;
+  inset: var(--nd-header-h) 0 0 0;
+  z-index: -1;
+  background: var(--nd-bg);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path .2s cubic-bezier(.5, 0, .8, .4);
+}
+.mobile-menu > * { opacity: 0; transform: translateX(-28px); transition: opacity .12s linear, transform .2s ease-in; }
+.mobile-menu.is-open { clip-path: inset(0); transition: clip-path .42s cubic-bezier(.2, .8, .2, 1); }
+.mobile-menu.is-open::before { clip-path: inset(0); transition: clip-path .46s cubic-bezier(.2, .8, .2, 1) .09s; }
+.mobile-menu.is-open > * {
+  opacity: 1;
+  transform: none;
+  transition: opacity .2s linear, transform .42s cubic-bezier(.2, .8, .2, 1);
+  transition-delay: calc(.12s + var(--i, 0) * .032s);
+}
+.mobile-menu > :nth-child(2) { --i: 1; }
+.mobile-menu > :nth-child(3) { --i: 2; }
+.mobile-menu > :nth-child(4) { --i: 3; }
+.mobile-menu > :nth-child(5) { --i: 4; }
+.mobile-menu > :nth-child(6) { --i: 5; }
+.mobile-menu > :nth-child(7) { --i: 6; }
+.mobile-menu > :nth-child(8) { --i: 7; }
+.mobile-menu > :nth-child(9) { --i: 8; }
 .mobile-menu a:not(.btn) {
   display: flex;
   align-items: center;
@@ -575,9 +611,65 @@ body.menu-open { overflow: hidden; }
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    animation-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
+
+/* Moving between public pages fades instead of blinking. The admin sets its own in workspace.css. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+
+  .nd .btn { transition: background-color .16s var(--nd-ease), border-color .16s var(--nd-ease), color .16s var(--nd-ease), transform .16s var(--nd-ease); }
+  .nd .btn:active:not([disabled], [aria-disabled="true"]) { transform: scale(.97); }
+
+  /* Answers unfold where the browser can animate to an automatic height; elsewhere they just open. */
+  @supports (interpolate-size: allow-keywords) {
+    .nd details, .quote-page:not(.owner-app) details { interpolate-size: allow-keywords; }
+    .nd details::details-content, .quote-page:not(.owner-app) details::details-content {
+      height: 0;
+      overflow: clip;
+      overflow-clip-margin: 6px;
+      transition: height .28s var(--nd-ease), content-visibility .28s allow-discrete;
+    }
+    .nd details[open]::details-content, .quote-page:not(.owner-app) details[open]::details-content { height: auto; }
+  }
+
+  /* Cars face left, so they pull in from the right and settle on their springs. */
+  .vehicle-options .vehicle-icon, .vehicle-choice .vehicle-icon, .estimate .vehicle-icon,
+  [data-reveal="play"] .vehicle-icon { animation: nd-drive-in .75s cubic-bezier(.16, .84, .3, 1) both; }
+  .vehicle-choice input:checked + span .vehicle-icon { animation: nd-drive-in .75s cubic-bezier(.16, .84, .3, 1) both, nd-rev .42s ease-out; }
+  :is(.vehicle-options, .vehicle-picker, .price-strip__options) > :nth-child(2) .vehicle-icon { animation-delay: .09s, 0s; }
+  :is(.vehicle-options, .vehicle-picker, .price-strip__options) > :nth-child(3) .vehicle-icon { animation-delay: .18s, 0s; }
+  [data-reveal="wait"] .vehicle-icon { opacity: 0; }
+  .vehicle-options .option, .vehicle-choice > span, .vehicle-price { overflow: clip; }
+  .vehicle-choice .vehicle-icon { --drive-from: 110%; }
+
+  /* Photos are wiped clean, like a squeegee across glass. */
+  .nd [data-reveal="wait"] > :is(img, picture) { clip-path: polygon(-18% 0, 0 0, -18% 100%, -18% 100%); }
+  .nd [data-reveal="play"] > :is(img, picture) { animation: nd-wipe .85s cubic-bezier(.45, 0, .15, 1) both; }
+
+  [data-reveal="wait"] .stars { clip-path: inset(0 100% 0 0); }
+  [data-reveal="play"] .stars { animation: nd-stars .6s steps(5) .15s both; }
+}
+@keyframes nd-drive-in {
+  0% { opacity: 0; transform: translateX(var(--drive-from, 42%)) skewX(-7deg); }
+  30% { opacity: 1; }
+  68% { transform: translateX(-3%) skewX(4deg); }
+  84% { transform: translateX(.5%) skewX(-1.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes nd-rev {
+  35% { transform: translateX(-7%) skewX(-5deg); }
+  70% { transform: translateX(1.5%) skewX(2deg); }
+}
+@keyframes nd-wipe {
+  from { clip-path: polygon(-18% 0, 0 0, -18% 100%, -18% 100%); }
+  to { clip-path: polygon(-18% 0, 118% 0, 100% 100%, -18% 100%); }
+}
+@keyframes nd-stars { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
 /* ---------- Small screens ---------- */
 

@@ -10,12 +10,12 @@ const partial = name => readFileSync(`templates/partials/${name}.html`, 'utf8').
 const blocks = {
   head: [
     '<link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>',
-    '<link rel="stylesheet" href="/styles/brand.css?v=20261222">',
+    '<link rel="stylesheet" href="/styles/brand.css?v=20261223">',
   ].join('\n  '),
   sprite: partial('sprite'),
   header: partial('header'),
   footer: partial('footer'),
-  scripts: '<script defer src="/scripts/meta-pixel.js?v=20261221"></script>\n  <script defer src="/scripts/site.js?v=20261221"></script>',
+  scripts: '<script defer src="/scripts/meta-pixel.js?v=20261221"></script>\n  <script defer src="/scripts/site.js?v=20261223"></script>',
 };
 
 const CONVERT = [

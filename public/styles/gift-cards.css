@@ -188,3 +188,8 @@
 .action-bar { transition: transform 0.2s ease; }
 .action-bar--away { transform: translateY(110%); }
 @media (prefers-reduced-motion: reduce) { .action-bar { transition: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gift-preview .gift-card { animation: gift-dealt .8s cubic-bezier(.16, .84, .3, 1) both; }
+}
+@keyframes gift-dealt { from { opacity: 0; transform: translateY(40px) rotate(-10deg); } 40% { opacity: 1; } }

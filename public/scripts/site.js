@@ -39,16 +39,30 @@
     }
   };
 
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   function initMenu() {
     var toggle = document.querySelector('.nav-toggle');
     var menu = document.getElementById('mobile-menu');
     if (!toggle || !menu) return;
 
-    var setOpen = function (open) {
+    var closeTimer = 0;
+    // `instant` skips the closing wipe, for when the menu no longer applies at this width.
+    var setOpen = function (open, instant) {
+      clearTimeout(closeTimer);
       toggle.setAttribute('aria-expanded', String(open));
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      menu.hidden = !open;
       document.body.classList.toggle('menu-open', open);
+      menu.inert = !open;
+      if (open) {
+        menu.hidden = false;
+        menu.getBoundingClientRect(); // Lay out the closed state first so opening animates from it.
+        menu.classList.add('is-open');
+        return;
+      }
+      menu.classList.remove('is-open');
+      if (instant || reduceMotion.matches) menu.hidden = true;
+      else closeTimer = setTimeout(function () { menu.hidden = true; }, 280);
     };
 
     toggle.addEventListener('click', function () {
@@ -64,7 +78,28 @@
       }
     });
     window.matchMedia('(min-width: 961px)').addEventListener('change', function (query) {
-      if (query.matches) setOpen(false);
+      if (query.matches) setOpen(false, true);
+    });
+  }
+
+  // Plays each section's entrance once, when it is first scrolled to. Styles live in brand.css and home.css.
+  // Only parts not yet scrolled into view are held back, so nothing already on view disappears.
+  function initReveals() {
+    if (reduceMotion.matches || !('IntersectionObserver' in window)) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        entry.target.dataset.reveal = 'play';
+      });
+    }, { rootMargin: '0px 0px -12% 0px' });
+    document.querySelectorAll(
+      '.price-strip__options, .service-feature, .steps, .reviews-score, .testimonial-list blockquote, ' +
+      '.about__photo, .gift-promo__card, .service-intro-photo'
+    ).forEach(function (node) {
+      if (node.getBoundingClientRect().top < window.innerHeight * 0.88) return;
+      node.dataset.reveal = 'wait';
+      observer.observe(node);
     });
   }
 
@@ -91,8 +126,8 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { initMenu(); initTracking(); initYear(); });
+    document.addEventListener('DOMContentLoaded', function () { initMenu(); initReveals(); initTracking(); initYear(); });
   } else {
-    initMenu(); initTracking(); initYear();
+    initMenu(); initReveals(); initTracking(); initYear();
   }
 })();
