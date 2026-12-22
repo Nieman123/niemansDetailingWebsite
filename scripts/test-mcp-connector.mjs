@@ -14,6 +14,7 @@ const { parseConnectorConfig, redirectAllowed, claudeClientUrl, sameResource, AC
 const { checkArgs, appointmentView, clientView, leadView, toolList } = require('../functions/lib/mcp-tools.js');
 const { runSiteRequest, QUEUE_LIMIT_MS } = require('../functions/lib/mcp-site-requests.js');
 const { checkConnectorAppointment } = require('../functions/lib/appointments.js');
+const { applyServiceChange } = require('../functions/lib/appointment-booking.js');
 
 const ORIGIN = 'https://niemansdetailing.com';
 const CLIENT_ID = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
@@ -44,8 +45,8 @@ assert.equal(parseConnectorConfig(null), null, 'no secret means the connector is
 assert.equal(parseConnectorConfig({ ownerEmails: [] }), null, 'no owner email means off');
 assert.equal(parseConnectorConfig({ ownerEmails: ['not-an-email'] }), null);
 assert.equal(parseConnectorConfig({ ownerEmails: [OWNER], enabled: false }), null, 'enabled:false is a kill switch');
-assert.deepEqual(parseConnectorConfig({ ownerEmails: [' Owner@Example.com '] }), { ownerEmails: [OWNER], shareContactDetails: false, allowClaudeCode: false, sessionDays: 30, writeScopes: ['appointments.write', 'expenses.write', 'clients.write', 'invoices.write'] });
-assert.deepEqual(parseConnectorConfig({ ownerEmails: [OWNER], allowInvoices: false, allowExpenses: false }).writeScopes, ['appointments.write', 'clients.write'], 'each kind of change can be turned off');
+assert.deepEqual(parseConnectorConfig({ ownerEmails: [' Owner@Example.com '] }), { ownerEmails: [OWNER], shareContactDetails: false, allowClaudeCode: false, sessionDays: 30, writeScopes: ['appointments.write', 'expenses.write', 'clients.write', 'invoices.write', 'services.write'] });
+assert.deepEqual(parseConnectorConfig({ ownerEmails: [OWNER], allowInvoices: false, allowExpenses: false, allowServices: false }).writeScopes, ['appointments.write', 'clients.write'], 'each kind of change can be turned off');
 assert.equal(parseConnectorConfig({ ownerEmails: [OWNER], sessionDays: 365 }).sessionDays, 30, 'sessions are capped');
 
 // ---------- URL rules ----------
@@ -82,8 +83,17 @@ function harness(overrides = {}) {
     },
     clientDoc: { client_id: CLIENT_ID, redirect_uris: [CALLBACK], token_endpoint_auth_method: 'none' },
     data: fakeData(),
+    settings: {
+      enabled: true, days: [1, 2, 3, 4, 5, 6], open: '09:00', close: '18:00', minimumHours: 24, horizonDays: 45, bufferMinutes: 30,
+      blockedDates: [], postalCodes: ['28704'], revision: 'rev-1',
+      services: [
+        { id: 'full', name: 'Full Detail', duration: 180, cents: 30000, vehiclePrices: { sedan: 30000, suv_truck: 35000, van_3row: 40000 }, featured: true },
+        { id: 'monthly_mini', name: 'Monthly Mini', duration: 90, cents: 9900, description: 'A quick monthly upkeep wash.' },
+      ],
+    },
     ...overrides,
   };
+  state.data.bookingSettings = async () => structuredClone(state.settings);
   const deps = {
     origin: ORIGIN, store, data: state.data,
     now: () => now,
@@ -123,6 +133,15 @@ function harness(overrides = {}) {
     async trip(uid, input, requestId) { created.push({ kind: 'trip', uid, input, requestId }); return { ok: true, result: { tripId: requestId, miles: input.miles ?? 23.4 }, alert: 'Claude logged a trip' }; },
     async client_followup(uid, input, requestId) { created.push({ kind: 'client_followup', uid, input, requestId }); return { ok: true, result: { clientId: input.clientId }, alert: 'Claude updated a follow-up' }; },
     async invoice(uid, input, requestId) { created.push({ kind: 'invoice', uid, input, requestId }); return { ok: true, result: { invoiceId: requestId, number: 'INV-2026-0042', total: 107 }, alert: 'Claude created an invoice' }; },
+    async service(uid, input, requestId) {
+      // Like the site: refused if Settings changed since the preview, then checked with the same rules.
+      if (input.revision !== state.settings.revision) return { ok: false, code: 'settings_updated' };
+      const applied = applyServiceChange(state.settings, input.change);
+      if (!applied.ok) return applied;
+      state.settings = { ...state.settings, services: applied.services, revision: `rev-${created.length + 2}` };
+      created.push({ kind: 'service', uid, input, requestId });
+      return { ok: true, result: { serviceId: applied.after.id, name: applied.after.name, added: !applied.before }, alert: `Claude changed the service ${applied.after.name}` };
+    },
     async open_times(uid, input) {
       if (fail('open_times')) return fail('open_times');
       created.push({ kind: 'open_times', uid, input });
@@ -269,7 +288,7 @@ const rpc = (site, token, method, params = {}, id = 1) => site.request('POST', '
   const list = await rpc(site, tokens.access_token, 'tools/list');
   const names = list.body.result.tools.map(tool => tool.name);
   assert.deepEqual(names, ['get_business_summary', 'list_appointments', 'find_clients', 'clients_due_for_detail', 'list_leads', 'unpaid_balances', 'get_expenses_summary', 'gift_cards_summary',
-    'find_open_times', 'preview_appointment', 'preview_deposit_link', 'preview_expense', 'preview_trip', 'preview_client_followup', 'preview_invoice', 'confirm_change']);
+    'find_open_times', 'preview_appointment', 'preview_deposit_link', 'preview_expense', 'preview_trip', 'preview_client_followup', 'preview_invoice', 'preview_service', 'confirm_change']);
   assert.ok(list.body.result.tools.every(tool => tool.annotations.destructiveHint === false), 'no tool can destroy anything');
   assert.deepEqual(list.body.result.tools.filter(tool => !tool.annotations.readOnlyHint).map(tool => tool.name), ['confirm_change'], 'confirming a preview is the only way to change anything');
   assert.ok(list.body.result.tools.every(tool => tool.inputSchema.additionalProperties === false));
@@ -511,7 +530,7 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
 {
   const site = harness();
   site.state.config.shareContactDetails = true;
-  const writeQuery = authorizeQuery({ scope: 'business.read appointments.write expenses.write clients.write invoices.write' });
+  const writeQuery = authorizeQuery({ scope: 'business.read appointments.write expenses.write clients.write invoices.write services.write' });
   const connectWith = async query => {
     const started = await site.request('GET', '/mcp/oauth/authorize', { query });
     const requestId = new URL(started.headers.location).searchParams.get('request');
@@ -524,7 +543,7 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   const call = (token, name, args) => rpc(site, token, 'tools/call', { name, arguments: args });
 
   const anonymous = await site.request('POST', '/mcp', { headers: { 'content-type': 'application/json' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
-  assert.match(anonymous.headers['www-authenticate'], /scope="business\.read appointments\.write expenses\.write clients\.write invoices\.write"/, 'new connections ask for each kind of change');
+  assert.match(anonymous.headers['www-authenticate'], /scope="business\.read appointments\.write expenses\.write clients\.write invoices\.write services\.write"/, 'new connections ask for each kind of change');
 
   // A connection approved for reading only has to be approved again (step-up) before it can add anything.
   const readOnly = await connectWith(authorizeQuery());
@@ -533,14 +552,14 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   const stepUp = await call(readOnly.access_token, 'preview_appointment', { customer: 'New Person', phone: '828-555-0123', service: 'Full Detail', date: '2026-12-18', time: '10:00' });
   assert.equal(stepUp.statusCode, 403, 'a read-only connection is sent back to the owner to approve');
   assert.match(stepUp.headers['www-authenticate'], /error="insufficient_scope"/);
-  assert.match(stepUp.headers['www-authenticate'], /scope="business\.read appointments\.write expenses\.write clients\.write invoices\.write"/);
+  assert.match(stepUp.headers['www-authenticate'], /scope="business\.read appointments\.write expenses\.write clients\.write invoices\.write services\.write"/);
   const stepUpConfirm = await call(readOnly.access_token, 'confirm_change', { confirmationCode: 'ndchg_' + 'a'.repeat(32) });
   assert.equal(stepUpConfirm.statusCode, 403, 'confirming also needs an approved change');
   assert.equal(site.store.maps.drafts.size, 0);
 
   const writer = await connectWith(writeQuery);
-  assert.equal(writer.scope, 'business.read appointments.write expenses.write clients.write invoices.write');
-  assert.deepEqual(writer.details.changes, ['Add appointments and make deposit links', 'Log expenses and mileage', 'Set client follow-up dates and notes', 'Create invoices (not sent)'], 'the consent page lists each change');
+  assert.equal(writer.scope, 'business.read appointments.write expenses.write clients.write invoices.write services.write');
+  assert.deepEqual(writer.details.changes, ['Add appointments and make deposit links', 'Log expenses and mileage', 'Set client follow-up dates and notes', 'Create invoices (not sent)', 'Edit and add services in Settings'], 'the consent page lists each change');
   assert.ok(site.alerts.some(text => /read, plus: add appointments/.test(text)));
 
   // Preview: service length and price come from Settings, nothing is saved, and the day's schedule is shown.
@@ -747,6 +766,40 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   assert.match((await call(token, 'preview_invoice', {})).body.result.content[0].text, /Who is the invoice for/);
   assert.match((await call(token, 'preview_invoice', { appointmentId: 'zzz' })).body.result.content[0].text, /Couldn't find/);
 
+  // Services: rename and re-describe one, then add new ones, the same way admin Settings saves them.
+  const rename = (await call(token, 'preview_service', { action: 'edit', service: 'monthly mini', name: 'Maintenance Wash', description: 'Exterior hand wash, wheels and glass for regular clients.' })).body.result.structuredContent;
+  assert.equal(rename.before.name, 'Monthly Mini');
+  assert.equal(rename.after.name, 'Maintenance Wash');
+  assert.equal(rename.after.price, '$99', 'what isn\'t changed stays the same');
+  assert.equal(rename.after.length, '1 h 30 min');
+  assert.equal(site.state.settings.services[1].name, 'Monthly Mini', 'a preview saves nothing');
+  await call(token, 'confirm_change', { confirmationCode: rename.confirmationCode });
+  assert.equal(site.state.settings.services[1].name, 'Maintenance Wash');
+  assert.equal(site.state.settings.services[1].id, 'monthly_mini', 'the id stays, so existing bookings still match');
+  assert.match(site.alerts.at(-1), /Maintenance Wash/);
+  const detail = (await call(token, 'preview_service', { action: 'add', name: 'Maintenance Detail', durationMinutes: 150, sedanPrice: 200, suvTruckPrice: 225, vanPrice: 250, description: 'Interior and exterior upkeep for clients on a schedule.' })).body.result.structuredContent;
+  assert.equal(detail.change, 'Add a service');
+  assert.equal(detail.after.price, '$200 sedan, $225 SUV/truck, $250 van/3-row');
+  const engine = (await call(token, 'preview_service', { action: 'add', name: 'Engine Bay Detail', durationMinutes: 60, price: 120, fullDetailPrice: 50 })).body.result.structuredContent;
+  assert.equal(engine.after.withFullDetail, '$50');
+  const confirmedEngine = (await call(token, 'confirm_change', { confirmationCode: engine.confirmationCode })).body.result.structuredContent;
+  assert.equal(confirmedEngine.serviceId, 'engine_bay_detail');
+  assert.deepEqual(site.state.settings.services.at(-1), { id: 'engine_bay_detail', name: 'Engine Bay Detail', duration: 60, cents: 12000, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 }, fullDetailCents: 5000 });
+  // The Maintenance Detail preview was made before Settings changed, so it's refused rather than overwriting.
+  assert.match((await call(token, 'confirm_change', { confirmationCode: detail.confirmationCode })).body.result.content[0].text, /changed since this preview/);
+  assert.ok(!site.state.settings.services.some(service => service.name === 'Maintenance Detail'));
+  // The site's own rules apply.
+  assert.match((await call(token, 'preview_service', { action: 'edit', service: 'Ceramic Wizardry', price: 100 })).body.result.content[0].text, /no service by that name.*Full Detail, Maintenance Wash/);
+  assert.match((await call(token, 'preview_service', { action: 'add', name: 'Full Detail', durationMinutes: 60, price: 100 })).body.result.content[0].text, /already has that name/);
+  assert.match((await call(token, 'preview_service', { action: 'add', name: 'Half Done', price: 100 })).body.result.content[0].text, /needs a name, a length/);
+  assert.match((await call(token, 'preview_service', { action: 'edit', service: 'Full Detail' })).body.result.content[0].text, /What should change/);
+  assert.match((await call(token, 'preview_service', { action: 'edit', service: 'Full Detail', sedanPrice: 300 })).body.result.content[0].text, /all three sizes/);
+  const cheap = (await call(token, 'preview_service', { action: 'edit', service: 'Full Detail', price: 20 })).body.result;
+  assert.ok(cheap.isError && !site.created.some(row => row.kind === 'service' && row.input.change.vehiclePrices?.sedan === 2000), 'prices under $50 are refused');
+  const featured = (await call(token, 'preview_service', { action: 'edit', service: 'Engine Bay Detail', removeFullDetailPrice: true, featured: true })).body.result.structuredContent;
+  assert.equal(featured.after.withFullDetail, null);
+  assert.equal(featured.after.featured, true);
+
   // Contact details stay out of the audit log.
   const audit = JSON.stringify(site.store.auditLog);
   assert.ok(!audit.includes('555-0123') && !audit.includes('Pine Rd') && !audit.includes('ndchg_'), 'no phone, address or codes in the audit log');
@@ -761,8 +814,8 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   assert.equal(offCall.body.error.code, -32602, 'turned off means the tool does not exist');
   const offStart = await site.request('GET', '/mcp/oauth/authorize', { query: writeQuery });
   const offRequest = site.store.maps.requests.get(new URL(offStart.headers.location).searchParams.get('request'));
-  assert.equal(offRequest.scope, 'business.read expenses.write clients.write invoices.write', 'new connections leave out what is off');
-  site.state.config = { ownerEmails: [OWNER], allowAppointments: false, allowExpenses: false, allowClientUpdates: false, allowInvoices: false };
+  assert.equal(offRequest.scope, 'business.read expenses.write clients.write invoices.write services.write', 'new connections leave out what is off');
+  site.state.config = { ownerEmails: [OWNER], allowAppointments: false, allowExpenses: false, allowClientUpdates: false, allowInvoices: false, allowServices: false };
   const allOff = await rpc(site, token, 'tools/list');
   assert.deepEqual(allOff.body.result.tools.map(tool => tool.name).slice(8), ['find_open_times'], 'all off: read-only again');
 }

@@ -21,7 +21,7 @@ export const QUEUE_LIMIT_MS = 5 * 60 * 1000;
 export const KIND_SCOPES: Record<RequestKind, string> = {
   appointment: "appointments.write", deposit_link: "appointments.write",
   expense: "expenses.write", trip: "expenses.write",
-  client_followup: "clients.write", invoice: "invoices.write",
+  client_followup: "clients.write", invoice: "invoices.write", service: "services.write",
   open_times: SCOPE,
 };
 
@@ -169,6 +169,16 @@ export function siteActions(db: Firestore, origin: string): SiteActions {
           alert: `Claude created invoice ${saved.number} for ${draft.billTo.name}, ${money(total)}. Not sent; reminders paused. ${admin(`/admin/invoices?invoice=${encodeURIComponent(saved.id)}`)}`,
         };
       } catch (error) { return coded(error); }
+    },
+    async service(uid, input) {
+      const { saveConnectorService } = await import("./appointments");
+      const saved = await saveConnectorService(db, uid, input.change as Record<string, never>, String(input.revision ?? ""));
+      if (!saved.ok) return saved;
+      const { service } = saved;
+      return {
+        ok: true, result: { serviceId: service.id, name: service.name, added: saved.added },
+        alert: `Claude ${saved.added ? "added" : "changed"} the service ${service.name} in Settings > Services. ${admin("/admin/appointments")} (Settings tab)`,
+      };
     },
     async open_times(_uid, input) {
       const { connectorOpenTimes } = await import("./appointments");

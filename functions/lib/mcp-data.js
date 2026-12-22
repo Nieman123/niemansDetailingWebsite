@@ -72,6 +72,9 @@ function firestoreBusinessData(db) {
             const services = settings.get("services");
             return Array.isArray(services) ? services : [];
         },
+        async bookingSettings() {
+            return ((await db.collection("appointmentSettings").doc("booking").get()).data() ?? {});
+        },
         async checkAppointment(input, now) {
             const { checkConnectorAppointment } = await Promise.resolve().then(() => __importStar(require("./appointments")));
             return checkConnectorAppointment(db, input, now);

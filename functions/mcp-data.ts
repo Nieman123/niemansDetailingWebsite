@@ -21,6 +21,8 @@ export interface BusinessData {
   expenseYear(year: string): Promise<{ expenses: Row[]; trips: Row[]; revenueByMonth: Record<string, number>; rateTenths: number }>;
   // The services in admin Settings > Services: name, length and prices.
   bookingServices(): Promise<Row[]>;
+  // The whole booking settings document (hours, services, revision), for previewing a service change.
+  bookingSettings(): Promise<Row>;
   // Runs the admin form's checks on an appointment Claude wants to add, filling in a saved client's details,
   // without saving anything.
   checkAppointment(input: Row, now: number): Promise<ConnectorAppointmentResult>;
@@ -72,6 +74,9 @@ export function firestoreBusinessData(db: Firestore): BusinessData {
       const settings = await db.collection("appointmentSettings").doc("booking").get();
       const services = settings.get("services");
       return Array.isArray(services) ? services as Row[] : [];
+    },
+    async bookingSettings() {
+      return ((await db.collection("appointmentSettings").doc("booking").get()).data() ?? {}) as Row;
     },
     async checkAppointment(input, now) {
       const { checkConnectorAppointment } = await import("./appointments");

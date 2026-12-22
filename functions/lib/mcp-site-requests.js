@@ -47,7 +47,7 @@ exports.QUEUE_LIMIT_MS = 5 * 60 * 1000;
 exports.KIND_SCOPES = {
     appointment: "appointments.write", deposit_link: "appointments.write",
     expense: "expenses.write", trip: "expenses.write",
-    client_followup: "clients.write", invoice: "invoices.write",
+    client_followup: "clients.write", invoice: "invoices.write", service: "services.write",
     open_times: mcp_oauth_1.SCOPE,
 };
 async function runSiteRequest(deps, requestId) {
@@ -200,6 +200,17 @@ function siteActions(db, origin) {
             catch (error) {
                 return coded(error);
             }
+        },
+        async service(uid, input) {
+            const { saveConnectorService } = await Promise.resolve().then(() => __importStar(require("./appointments")));
+            const saved = await saveConnectorService(db, uid, input.change, String(input.revision ?? ""));
+            if (!saved.ok)
+                return saved;
+            const { service } = saved;
+            return {
+                ok: true, result: { serviceId: service.id, name: service.name, added: saved.added },
+                alert: `Claude ${saved.added ? "added" : "changed"} the service ${service.name} in Settings > Services. ${admin("/admin/appointments")} (Settings tab)`,
+            };
         },
         async open_times(_uid, input) {
             const { connectorOpenTimes } = await Promise.resolve().then(() => __importStar(require("./appointments")));

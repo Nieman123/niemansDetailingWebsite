@@ -39,6 +39,7 @@ exports.checkConnectorAppointment = checkConnectorAppointment;
 exports.createConnectorAppointment = createConnectorAppointment;
 exports.connectorOpenTimes = connectorOpenTimes;
 exports.connectorDepositLink = connectorDepositLink;
+exports.saveConnectorService = saveConnectorService;
 exports.handleReceiptDownload = handleReceiptDownload;
 exports.depositWaived = depositWaived;
 exports.applyStripeSession = applyStripeSession;
@@ -566,6 +567,23 @@ async function connectorDepositLink(db, uid, id) {
             return { ok: false, code: error.code };
         throw error;
     }
+}
+// Changes or adds one service in Settings > Services for the Claude connector, the way the admin Settings page saves:
+// refused if Settings changed since the preview (revision), with a saved version kept for the history.
+async function saveConnectorService(db, uid, change, revision) {
+    return db.runTransaction(async (tx) => {
+        const snap = await tx.get(settingsDoc(db));
+        const settings = { ...appointment_booking_1.emptyBookingSettings, ...snap.data() };
+        if ((settings.revision ?? "") !== revision)
+            return { ok: false, code: "settings_updated" };
+        const applied = (0, appointment_booking_1.applyServiceChange)(settings, change);
+        if (!applied.ok)
+            return applied;
+        const saved = { ...settings, services: applied.services, revision: (0, node_crypto_1.randomBytes)(16).toString("hex") };
+        tx.set(settingsDoc(db), { ...saved, updatedBy: uid, updatedAt: Date.now() });
+        tx.create(settingsDoc(db).collection("versions").doc(), { ...saved, updatedBy: uid, updatedAt: Date.now(), source: "claude" });
+        return { ok: true, service: applied.after, added: !applied.before };
+    });
 }
 const RECEIPT_LINK_LIFETIME = 400 * DAY;
 // A private link that downloads the receipt PDF as it stands when opened. Only its hash is kept.
