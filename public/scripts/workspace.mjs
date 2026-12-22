@@ -57,7 +57,8 @@ for (const row of document.querySelectorAll(".chip-filter[data-for]")) {
   if (!select) continue;
   const values = (row.dataset.values || "").split(",").filter(Boolean);
   const labels = (row.dataset.labels || "").split(",");
-  const options = [...select.options].filter(option => !values.length || values.includes(option.value));
+  // Follow data-values, not the select's own order, so each label lands on its own option.
+  const options = values.length ? values.map(value => [...select.options].find(option => option.value === value)) : [...select.options];
   const chips = options.map((option, index) => {
     const chip = Object.assign(document.createElement("button"), {type:"button", className:"chip-filter__chip", textContent: labels[index] || (option.value === "all" ? "All" : option.textContent)});
     chip.dataset.value = option.value;

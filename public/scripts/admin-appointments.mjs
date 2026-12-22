@@ -735,7 +735,7 @@ function renderDetail(record) {
       const list = Object.assign(document.createElement("div"), { className: "record-danger-actions" });
       for (const button of more) { button.classList.add("btn-danger-outline"); list.append(button); }
       return list;
-    }, { tone: "danger", hint: "Cancel, refund, no-show" }));
+    }, { hint: "Cancel, refund, no-show" }));
   }
   // Job photos get their own tile so they aren't buried inside Balance and payments after closeout.
   if (["confirmed", "in_progress", "completed"].includes(record.status)) {

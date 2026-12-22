@@ -169,7 +169,7 @@
 .gift-promo__code b { font: 700 clamp(13px, 2vw, 15px)/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .06em; white-space: nowrap; }
 @media (max-width: 860px) {
   .gift-promo { grid-template-columns: 1fr; }
-  .gift-promo__card { order: -1; max-width: 400px; margin-inline: 0; }
+  .gift-promo__card { order: -1; max-width: 400px; }
 }
 
 /* ---------- Contact ---------- */

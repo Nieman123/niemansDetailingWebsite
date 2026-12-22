@@ -218,7 +218,7 @@
 .appointment-customer #appointment-details > section, .appointment-customer #preparation { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--nd-line); }
 .appointment-customer #appointment-details h3 { margin-bottom: 10px; }
 .appointment-customer #request-move { display: grid; gap: 10px; margin: 12px 0; }
-.appointment-customer #cancel-appointment { border-color: rgba(255, 138, 128, .5); color: var(--nd-danger); }
+.appointment-customer #cancel-appointment { border-color: rgba(255, 120, 146, .5); color: var(--nd-danger); }
 .appointment-customer #invoice-lines { margin: 0; padding-left: 20px; color: var(--nd-text-2); }
 .appointment-customer #appointment-message { font-weight: 600; }
 .appointment-help { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px; }

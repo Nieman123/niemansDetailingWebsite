@@ -141,7 +141,7 @@
 .gift-status { margin: 0; min-height: 1.4em; color: var(--nd-text-2); }
 .gift-status[data-tone="error"] { color: var(--nd-danger); }
 .gift-status[data-tone="good"] { color: var(--nd-success); }
-.gift-notice { margin: 0 0 8px; padding: 14px 16px; border-radius: var(--nd-radius); background: var(--nd-warning-tint); color: var(--nd-warning); border: 1px solid rgba(242, 180, 90, 0.35); }
+.gift-notice { margin: 0 0 8px; padding: 14px 16px; border-radius: var(--nd-radius); background: var(--nd-warning-tint); color: var(--nd-warning); border: 1px solid rgba(240, 188, 78, 0.35); }
 
 /* Result after checkout */
 .gift-result { display: grid; gap: 14px; border-color: var(--nd-line-strong); }

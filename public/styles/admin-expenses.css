@@ -17,7 +17,7 @@
 .expense-paste { margin-bottom: 16px; }
 .expense-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 16px; }
 
-.expense-callout { display: grid; gap: 6px; margin: 12px 0; padding: 14px 16px; border-radius: var(--nd-radius-lg); border: 1px solid rgba(242, 180, 90, .5); background: var(--nd-warning-tint); }
+.expense-callout { display: grid; gap: 6px; margin: 12px 0; padding: 14px 16px; border-radius: var(--nd-radius-lg); border: 1px solid rgba(240, 188, 78, .5); background: var(--nd-warning-tint); }
 .expense-callout[hidden] { display: none; }
 .expense-callout.quiet { border-color: var(--nd-line, rgba(255,255,255,.12)); background: transparent; }
 .expense-callout strong { color: var(--nd-text); }
