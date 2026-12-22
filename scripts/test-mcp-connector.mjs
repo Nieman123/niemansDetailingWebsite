@@ -777,14 +777,16 @@ assert.throws(() => checkArgs({ properties: { l: { type: 'array', maxItems: 2, d
   assert.equal(site.state.settings.services[1].name, 'Maintenance Wash');
   assert.equal(site.state.settings.services[1].id, 'monthly_mini', 'the id stays, so existing bookings still match');
   assert.match(site.alerts.at(-1), /Maintenance Wash/);
-  const detail = (await call(token, 'preview_service', { action: 'add', name: 'Maintenance Detail', durationMinutes: 150, sedanPrice: 200, suvTruckPrice: 225, vanPrice: 250, description: 'Interior and exterior upkeep for clients on a schedule.' })).body.result.structuredContent;
+  assert.match((await call(token, 'preview_service', { action: 'add', id: 'full', name: 'Another', durationMinutes: 60, price: 100 })).body.result.content[0].text, /already has that name/, 'an id already used is refused');
+  assert.match((await call(token, 'preview_service', { action: 'edit', service: 'Full Detail', id: 'x', price: 100 })).body.result.content[0].text, /only for adding/);
+  const detail = (await call(token, 'preview_service', { action: 'add', id: 'maintenance_detail', name: 'Maintenance Detail', durationMinutes: 150, sedanPrice: 200, suvTruckPrice: 225, vanPrice: 250, description: 'Interior and exterior upkeep for clients on a schedule.' })).body.result.structuredContent;
   assert.equal(detail.change, 'Add a service');
   assert.equal(detail.after.price, '$200 sedan, $225 SUV/truck, $250 van/3-row');
-  const engine = (await call(token, 'preview_service', { action: 'add', name: 'Engine Bay Detail', durationMinutes: 60, price: 120, fullDetailPrice: 50 })).body.result.structuredContent;
+  const engine = (await call(token, 'preview_service', { action: 'add', id: 'engine_bay', name: 'Engine Bay Detail', durationMinutes: 60, price: 120, fullDetailPrice: 50 })).body.result.structuredContent;
   assert.equal(engine.after.withFullDetail, '$50');
   const confirmedEngine = (await call(token, 'confirm_change', { confirmationCode: engine.confirmationCode })).body.result.structuredContent;
-  assert.equal(confirmedEngine.serviceId, 'engine_bay_detail');
-  assert.deepEqual(site.state.settings.services.at(-1), { id: 'engine_bay_detail', name: 'Engine Bay Detail', duration: 60, cents: 12000, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 }, fullDetailCents: 5000 });
+  assert.equal(confirmedEngine.serviceId, 'engine_bay');
+  assert.deepEqual(site.state.settings.services.at(-1), { id: 'engine_bay', name: 'Engine Bay Detail', duration: 60, cents: 12000, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 }, fullDetailCents: 5000 });
   // The Maintenance Detail preview was made before Settings changed, so it's refused rather than overwriting.
   assert.match((await call(token, 'confirm_change', { confirmationCode: detail.confirmationCode })).body.result.content[0].text, /changed since this preview/);
   assert.ok(!site.state.settings.services.some(service => service.name === 'Maintenance Detail'));

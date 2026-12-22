@@ -180,10 +180,20 @@ function applyServiceChange(settings, change) {
             return { ok: false, code: "service_incomplete" };
         if (next.length >= 25)
             return { ok: false, code: "too_many_services" };
-        const base = serviceKey(change.name).replace(/ /g, "_").slice(0, 28).replace(/^[^a-z]+/, "") || "service";
-        id = base;
-        for (let n = 2; next.some(service => service.id === id); n++)
-            id = `${base}_${n}`;
+        if (change.newId !== undefined) {
+            // A chosen id, like the admin app's standard list uses (engine_bay), so "add standard services" won't add it twice.
+            if (!/^[a-z][a-z0-9_-]{0,30}$/.test(change.newId))
+                return { ok: false, code: "invalid_service" };
+            if (next.some(service => service.id === change.newId))
+                return { ok: false, code: "service_exists" };
+            id = change.newId;
+        }
+        else {
+            const base = serviceKey(change.name).replace(/ /g, "_").slice(0, 28).replace(/^[^a-z]+/, "") || "service";
+            id = base;
+            for (let n = 2; next.some(service => service.id === id); n++)
+                id = `${base}_${n}`;
+        }
         next.push({
             id, name: change.name, duration: change.duration, cents: change.vehiclePrices.sedan, vehiclePrices: change.vehiclePrices,
             ...(change.description?.trim() ? { description: change.description } : {}),
