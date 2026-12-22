@@ -152,3 +152,55 @@ export function bookingSlots(settings: BookingSettings, date: string, service: B
   }
   return result;
 }
+
+// ---------- One service changed or added (the Claude connector) ----------
+// Admin Settings saves the whole list; this changes one service and checks the result with the same rules.
+export type ServiceChange = {
+  serviceId?: string; name?: string; description?: string; duration?: number;
+  vehiclePrices?: Record<BookingVehicle, number>; fullDetailCents?: number | null; featured?: boolean;
+};
+export type ServiceChangeResult =
+  | { ok: true; services: BookingService[]; before: BookingService | null; after: BookingService }
+  | { ok: false; code: "service_not_found" | "service_exists" | "service_incomplete" | "invalid_service" | "too_many_services" };
+
+const serviceKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+export function applyServiceChange(settings: BookingSettings, change: ServiceChange): ServiceChangeResult {
+  const services = settings.services ?? [];
+  const next = services.map(service => ({ ...service }));
+  let id: string;
+  if (change.serviceId) {
+    const index = next.findIndex(service => service.id === change.serviceId);
+    if (index === -1) return { ok: false, code: "service_not_found" };
+    id = change.serviceId;
+    const row: BookingService = { ...next[index] };
+    if (change.name !== undefined) row.name = change.name;
+    if (change.description !== undefined) {
+      if (change.description.trim()) row.description = change.description;
+      else delete row.description;
+    }
+    if (change.duration !== undefined) row.duration = change.duration;
+    if (change.vehiclePrices) { row.vehiclePrices = change.vehiclePrices; row.cents = change.vehiclePrices.sedan; }
+    if (change.fullDetailCents === null) delete row.fullDetailCents;
+    else if (change.fullDetailCents !== undefined) row.fullDetailCents = change.fullDetailCents;
+    if (change.featured !== undefined) row.featured = change.featured;
+    next[index] = row;
+  } else {
+    if (!change.name || !change.duration || !change.vehiclePrices) return { ok: false, code: "service_incomplete" };
+    if (next.length >= 25) return { ok: false, code: "too_many_services" };
+    const base = serviceKey(change.name).replace(/ /g, "_").slice(0, 28).replace(/^[^a-z]+/, "") || "service";
+    id = base;
+    for (let n = 2; next.some(service => service.id === id); n++) id = `${base}_${n}`;
+    next.push({
+      id, name: change.name, duration: change.duration, cents: change.vehiclePrices.sedan, vehiclePrices: change.vehiclePrices,
+      ...(change.description?.trim() ? { description: change.description } : {}),
+      ...(typeof change.fullDetailCents === "number" ? { fullDetailCents: change.fullDetailCents } : {}),
+      ...(change.featured ? { featured: true } : {}),
+    });
+  }
+  const after = next.find(service => service.id === id)!;
+  if (next.some(service => service.id !== id && serviceKey(service.name) === serviceKey(after.name))) return { ok: false, code: "service_exists" };
+  const parsed = parseBookingSettings({ ...settings, services: next } as unknown as Record<string, unknown>);
+  if (!parsed) return { ok: false, code: "invalid_service" };
+  return { ok: true, services: parsed.services, before: services.find(service => service.id === id) ?? null, after: parsed.services.find(service => service.id === id)! };
+}

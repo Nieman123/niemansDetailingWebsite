@@ -73,6 +73,12 @@ const PROBLEMS = {
     lines_required: "Add at least one line.",
     credits_exceed_total: "The credits are more than the invoice total.",
     negative_total: "The invoice total can't be negative.",
+    service_not_found: "There's no service by that name in Settings > Services. Check the name, or add it as a new service.",
+    service_exists: "Another service already has that name. Pick a different name.",
+    service_incomplete: "A new service needs a name, a length (durationMinutes) and a price.",
+    invalid_service: "Those service details aren't valid: names up to 100 characters, descriptions up to 140, a length from 30 minutes to 12 hours, and prices of at least $50 (the full-detail price can be lower).",
+    too_many_services: "Settings can hold at most 25 services.",
+    settings_updated: "Settings > Services changed since this preview, so nothing was saved. Preview the change again.",
 };
 const problem = (code) => PROBLEMS[code] ?? "Couldn't do that. Nothing was saved. Try again in a minute.";
 const refusal = (error) => {
@@ -447,6 +453,92 @@ async function previewInvoice(args, context) {
         ...await stage(context, "invoices.write", "invoice", { draft: draftInput, source: (draftStart.source ?? start.source) }),
     };
 }
+// ---------- Services ----------
+const servicePrice = { type: "number", minimum: 50, maximum: 100000 };
+const serviceSchema = {
+    type: "object", additionalProperties: false, required: ["action"],
+    properties: {
+        action: { type: "string", enum: ["edit", "add"], maxLength: 4, description: "\"edit\" changes an existing service; \"add\" makes a new one." },
+        service: { type: "string", maxLength: 150, description: "For edit: the service's current name (or id) in Settings > Services." },
+        name: { type: "string", maxLength: 100, description: "The name customers see. For edit, only to rename it." },
+        description: { type: "string", maxLength: 140, description: "The short line under the name on the booking page (140 characters max). An empty string removes it." },
+        durationMinutes: { type: "integer", minimum: 30, maximum: 720, description: "How long the job takes, which sets the booking slot length." },
+        price: { ...servicePrice, description: "One price in US dollars for every vehicle size." },
+        sedanPrice: { ...servicePrice, description: "Price by vehicle size, instead of one price: sedan or coupe, US dollars. Give all three sizes." },
+        suvTruckPrice: { ...servicePrice, description: "SUV or truck price, US dollars." },
+        vanPrice: { ...servicePrice, description: "Van or 3-row SUV price, US dollars." },
+        fullDetailPrice: { type: "number", minimum: 1, maximum: 100000, description: "A lower price in US dollars, for every size, when the same vehicle also gets a full detail (The Works)." },
+        removeFullDetailPrice: { type: "boolean", description: "Edit only: drop the lower with-a-full-detail price." },
+        featured: { type: "boolean", description: "Show it among the featured services at the top of the booking picker." },
+    },
+};
+const servicePrices = (service) => {
+    const prices = (0, appointment_booking_1.bookingPrices)(service);
+    const values = Object.values(prices);
+    return values.every(value => value === values[0]) ? `$${dollars(values[0])}`
+        : `$${dollars(prices.sedan)} sedan, $${dollars(prices.suv_truck)} SUV/truck, $${dollars(prices.van_3row)} van/3-row`;
+};
+const showService = (service) => ({
+    name: service.name, description: service.description ?? null, length: length(service.duration), price: servicePrices(service),
+    withFullDetail: service.fullDetailCents !== undefined ? `$${dollars(service.fullDetailCents)}` : null, featured: !!service.featured,
+});
+async function previewService(args, context) {
+    access(context, "services.write");
+    const settings = { ...appointment_booking_1.emptyBookingSettings, ...(await context.data.bookingSettings()) };
+    const services = settings.services ?? [];
+    const editing = args.action === "edit";
+    const change = {};
+    if (editing) {
+        const wanted = normalize(args.service);
+        const match = services.find(service => service.id === args.service || normalize(service.name) === wanted);
+        if (!match) {
+            const names = services.map(service => service.name).join(", ");
+            throw new mcp_tools_1.ToolInputError(`${problem("service_not_found")}${names ? ` Services now: ${names}.` : ""}`);
+        }
+        change.serviceId = match.id;
+    }
+    else if (args.service)
+        throw new mcp_tools_1.ToolInputError("For a new service, give its name in name (service is only for edit).");
+    if (args.removeFullDetailPrice === true && !editing)
+        throw new mcp_tools_1.ToolInputError("removeFullDetailPrice is only for editing a service.");
+    const sizes = [args.sedanPrice, args.suvTruckPrice, args.vanPrice];
+    if (sizes.some(value => value !== undefined) && !sizes.every(value => typeof value === "number"))
+        throw new mcp_tools_1.ToolInputError("Give all three sizes: sedanPrice, suvTruckPrice and vanPrice.");
+    if (args.price !== undefined && args.sedanPrice !== undefined)
+        throw new mcp_tools_1.ToolInputError("Give one price or the three size prices, not both.");
+    if (args.fullDetailPrice !== undefined && args.removeFullDetailPrice === true)
+        throw new mcp_tools_1.ToolInputError("Give fullDetailPrice or removeFullDetailPrice, not both.");
+    if (args.name !== undefined)
+        change.name = text(args.name, 100);
+    if (args.description !== undefined)
+        change.description = text(args.description, 140);
+    if (args.durationMinutes !== undefined)
+        change.duration = args.durationMinutes;
+    if (typeof args.price === "number") {
+        const each = cents(args.price);
+        change.vehiclePrices = { sedan: each, suv_truck: each, van_3row: each };
+    }
+    if (typeof args.sedanPrice === "number")
+        change.vehiclePrices = { sedan: cents(args.sedanPrice), suv_truck: cents(args.suvTruckPrice), van_3row: cents(args.vanPrice) };
+    if (typeof args.fullDetailPrice === "number")
+        change.fullDetailCents = cents(args.fullDetailPrice);
+    if (args.removeFullDetailPrice === true)
+        change.fullDetailCents = null;
+    if (args.featured !== undefined)
+        change.featured = args.featured;
+    if (editing && Object.keys(change).length === 1)
+        throw new mcp_tools_1.ToolInputError("What should change? Give a new name, description, durationMinutes, price, fullDetailPrice or featured.");
+    const applied = (0, appointment_booking_1.applyServiceChange)(settings, change);
+    if (!applied.ok)
+        throw new mcp_tools_1.ToolInputError(problem(applied.code));
+    return {
+        change: editing ? `Change the service "${applied.before?.name}"` : "Add a service",
+        ...(applied.before ? { before: showService(applied.before) } : {}),
+        after: showService(applied.after),
+        whatHappens: "Saved to admin Settings > Services, the same as editing it there. The booking page, quotes and new appointments use it right away; existing appointments and invoices keep their prices. A copy of the previous settings is kept in Settings history.",
+        ...await stage(context, "services.write", "service", { change, revision: String(settings.revision ?? ""), name: applied.after.name }),
+    };
+}
 // ---------- Confirm ----------
 async function confirm(args, context) {
     const site = context.site;
@@ -497,6 +589,12 @@ async function confirm(args, context) {
                 message: `Invoice ${result.number} created. It hasn't been sent; open it to review and send it.`,
                 adminLink: link(`/admin/invoices?invoice=${encodeURIComponent(String(result.invoiceId))}`),
             };
+        case "service":
+            return {
+                saved: true, serviceId: result.serviceId,
+                message: `${result.added ? "Added" : "Updated"} ${result.name} in Settings > Services. The booking page shows it now.`,
+                adminLink: link("/admin/appointments"),
+            };
         default:
             return { saved: true };
     }
@@ -538,6 +636,11 @@ exports.siteTools = [
         name: "preview_invoice", title: "Preview an invoice", scope: "invoices.write", annotations: PREVIEW,
         description: "Step 1 of creating an invoice for a job, a saved client, or anyone else. Shows the lines, tax, credits and amount due. Saves nothing. The invoice is never sent to the customer by Claude.",
         inputSchema: invoiceSchema, run: previewInvoice,
+    },
+    {
+        name: "preview_service", title: "Preview a service change", scope: "services.write", annotations: PREVIEW,
+        description: "Step 1 of changing a service in admin Settings > Services (rename it, change its description, length, prices, with-a-full-detail price, or featured) or adding a new one. Shows before and after. Saves nothing. Services can't be deleted here; do that in the admin app.",
+        inputSchema: serviceSchema, run: previewService,
     },
     {
         name: "confirm_change", title: "Save a previewed change",

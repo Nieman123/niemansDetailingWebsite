@@ -32,7 +32,7 @@ export type TokenRecord = {
 // needs the site's own access (open times, which read the owner's Google Calendar) starts "queued". The
 // mcpSiteRequest function, running as the site rather than the connector, does it and writes back the result.
 // The connector itself can't write business data.
-export type RequestKind = "appointment" | "deposit_link" | "expense" | "trip" | "client_followup" | "invoice" | "open_times";
+export type RequestKind = "appointment" | "deposit_link" | "expense" | "trip" | "client_followup" | "invoice" | "service" | "open_times";
 export type DraftState = "previewed" | "queued" | "saved" | "failed";
 export type AppointmentDraft = {
   kind: RequestKind;

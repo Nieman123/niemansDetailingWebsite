@@ -13,7 +13,7 @@ import { liveMode } from "./appointment-secrets";
 import { emailSiteOrigin } from "./appointment-email-template";
 import { ContentError, manageSiteContent, publicSiteContent } from "./appointment-content";
 import { busyWindows, calendarConfig, mirrorAppointment } from "./appointment-calendar";
-import { bookingPrices, bookingSlots, bookingVehicle, businessHours, easternDate, emptyBookingSettings, parseBookingSettings, type BookingService, type BookingSettings } from "./appointment-booking";
+import { applyServiceChange, bookingPrices, bookingSlots, bookingVehicle, businessHours, easternDate, emptyBookingSettings, parseBookingSettings, type BookingService, type BookingSettings, type ServiceChange } from "./appointment-booking";
 import {
   createStripeSession, findCheckoutAttempt, isSessionId, releaseStripeSession, stripeConfig, stripeMoneyChange, stripeRefund, stripeSession, verifyStripeEvent,
   type StripeSession,
@@ -625,6 +625,23 @@ export async function connectorDepositLink(db: Firestore, uid: string, id: strin
     if (error instanceof AppointmentError) return { ok: false, code: error.code };
     throw error;
   }
+}
+
+// Changes or adds one service in Settings > Services for the Claude connector, the way the admin Settings page saves:
+// refused if Settings changed since the preview (revision), with a saved version kept for the history.
+export async function saveConnectorService(db: Firestore, uid: string, change: ServiceChange, revision: string):
+  Promise<{ ok: true; service: BookingService; added: boolean } | { ok: false; code: string }> {
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(settingsDoc(db));
+    const settings = { ...emptyBookingSettings, ...(snap.data() as Partial<BookingSettings> | undefined) };
+    if ((settings.revision ?? "") !== revision) return { ok: false as const, code: "settings_updated" };
+    const applied = applyServiceChange(settings, change);
+    if (!applied.ok) return applied;
+    const saved = { ...settings, services: applied.services, revision: randomBytes(16).toString("hex") };
+    tx.set(settingsDoc(db), { ...saved, updatedBy: uid, updatedAt: Date.now() });
+    tx.create(settingsDoc(db).collection("versions").doc(), { ...saved, updatedBy: uid, updatedAt: Date.now(), source: "claude" });
+    return { ok: true as const, service: applied.after, added: !applied.before };
+  });
 }
 
 const RECEIPT_LINK_LIFETIME = 400 * DAY;
