@@ -57,6 +57,7 @@ function catalogItems(input, catalog) {
     if (!Array.isArray(input) || !input.length || input.length > 8)
         throw new ItemError("invalid_items");
     const seen = new Set();
+    const onVehicle = (index) => catalog.filter(service => input.some(row => row && typeof row === "object" && row.serviceId === service.id && (row.vehicleIndex ?? 0) === index));
     const services = [];
     const items = input.map(row => {
         const value = (row && typeof row === "object" ? row : {});
@@ -69,7 +70,7 @@ function catalogItems(input, catalog) {
             throw new ItemError("invalid_items");
         seen.add(key);
         const vehicleType = (0, appointment_booking_1.bookingVehicle)(value.vehicleType);
-        const prices = (0, appointment_booking_1.bookingPrices)(service);
+        const prices = (0, appointment_booking_1.bundledPrices)(service, onVehicle(vehicleIndex));
         if ((value.vehicleType && !vehicleType) || (!vehicleType && new Set(Object.values(prices)).size > 1))
             throw new ItemError("vehicle_required");
         services.push(service);

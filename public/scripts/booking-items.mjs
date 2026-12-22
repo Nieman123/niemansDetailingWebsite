@@ -1,4 +1,5 @@
 import { appointmentMoney, durationLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
+import { isFullDetail, pricesFor } from "./bundle-price.mjs";
 
 // Owner editor for the services on a booking: each row is one service on one vehicle, with its price and
 // time. Rows start from the booking catalog but stay editable, so add-ons and custom work fit too.
@@ -26,9 +27,13 @@ export function itemsEditor(container, { services = [], items = [], firstVehicle
   container.replaceChildren(rowsHost, vehiclesHost, add);
 
   const sizeOf = index => index === 0 && firstVehicle === "external" ? vehicleOne().vehicleType ?? "" : vehicles.get(index)?.size.value ?? "";
+  // Whether this vehicle also gets a full detail, counting the New booking form's main service.
+  const hasFullDetail = index => (index === 0 && firstVehicle === "external" && isFullDetail({ name: vehicleOne().service })) ||
+    [...rowsHost.children].some(row => Number(row.querySelector("[data-field=vehicleIndex]").value) === index &&
+      isFullDetail(catalog.find(item => item.id === row.querySelector("[data-field=service]").value)));
   const priceFor = (service, index) => {
-    const prices = service?.vehiclePrices;
-    if (!prices) return service?.cents ?? null;
+    if (!service) return null;
+    const prices = pricesFor(service, hasFullDetail(index));
     const size = sizeOf(index);
     if (size) return prices[size] ?? null;
     return new Set(Object.values(prices)).size === 1 ? prices.sedan : null;
@@ -43,7 +48,7 @@ export function itemsEditor(container, { services = [], items = [], firstVehicle
     about.setAttribute("aria-label", `Vehicle ${index + 1} details`);
     const box = make("fieldset", { className: "items-editor__vehicle" }, make("legend", { textContent: `Vehicle ${index + 1}` }), size, about);
     const entry = { box, size, about };
-    size.addEventListener("change", () => { reprice(index); changed(); });
+    size.addEventListener("change", () => changed);
     about.addEventListener("input", changed);
     vehicles.set(index, entry);
     return entry;
@@ -138,6 +143,8 @@ export function itemsEditor(container, { services = [], items = [], firstVehicle
 
   function changed() {
     syncVehicles();
+    // Picking or removing a full detail can change what the other services on that vehicle cost.
+    for (let index = 0; index < MAX_VEHICLES; index++) reprice(index);
     onChange(read());
   }
 
@@ -165,9 +172,10 @@ export function itemsEditor(container, { services = [], items = [], firstVehicle
       for (let index = 0; index < used.size; index++) if (!used.has(index)) throw new Error(`Vehicle ${index + 1} has no services. Number the vehicles from 1 without gaps.`);
       return rows;
     },
-    refresh() { reprice(0); changed(); },
+    refresh() { changed(); },
     clear() { rowsHost.replaceChildren(); vehicles.clear(); syncVehicles(); },
     setServices(next) { catalog = next; },
+    hasFullDetail,
     get size() { return rowsHost.childElementCount; },
   };
 }

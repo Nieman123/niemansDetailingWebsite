@@ -38,14 +38,15 @@ class OptionsError extends Error {
 }
 exports.OptionsError = OptionsError;
 // Exterior options fit any booking with exterior work, except ceramic coating jobs, which already leave
-// the paint better protected than a spray or sealant. Interior options fit any booking with interior work.
+// the paint better protected than a spray or sealant, and engine bay work, which leaves the paint alone. Interior options fit any booking with interior work.
 const interiorOnly = (name) => /interior/i.test(name) && !/exterior|full|complete|works/i.test(name);
+const noFinish = (name) => /coating|engine/i.test(name);
 const hasInterior = (name) => /interior|full|complete|works/i.test(name);
 function optionAreas(appointment) {
     const names = appointment.items?.length ? appointment.items.map(item => item.name) : [appointment.service];
     const coating = names.some(name => /coating/i.test(name));
     return {
-        exterior: !coating && names.some(name => !/coating/i.test(name) && !interiorOnly(name)),
+        exterior: !coating && names.some(name => !noFinish(name) && !interiorOnly(name)),
         interior: names.some(hasInterior),
     };
 }

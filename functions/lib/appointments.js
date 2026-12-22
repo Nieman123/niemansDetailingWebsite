@@ -323,7 +323,7 @@ function prepareMaintenanceInvite(db, tx, id, appointment, through, sendEmail) {
     if (sendEmail)
         (0, appointment_email_1.queueAppointmentEmail)(db, tx, `maintenance-${id}-${hash.slice(0, 16)}`, appointment.email, "Your monthly maintenance invitation", {
             eyebrow: "Monthly maintenance", heading: "Keep it looking this good",
-            paragraphs: [`Thanks for trusting me with your ${appointment.vehicle || "vehicle"}. You're invited to monthly maintenance details that keep it fresh between full details.`,
+            paragraphs: [`Thanks for trusting me with your ${appointment.vehicle || "vehicle"}. You're invited to monthly maintenance visits that keep it fresh between full details.`,
                 `Review the plan and request your visits by ${through}.`],
             action: { label: "See monthly maintenance", url }, note: "Each visit is paid separately.",
         }, { appointmentId: id, inviteHash: hash });
@@ -1933,7 +1933,7 @@ async function sendBalanceReminders(db, now) {
         });
     }
 }
-// Whether a queued Monthly Mini invite still applies: same invite, not enrolled yet, offer still open.
+// Whether a queued maintenance invite still applies: same invite, not enrolled yet, offer still open.
 function maintenanceEmailEligible(db) {
     return async ({ appointmentId, inviteHash }) => {
         const appointment = await readAppointment(db, appointmentId);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import stripe from '../functions/lib/appointment-stripe.js';
 import booking from '../functions/lib/appointment-booking.js';
+import items from '../functions/lib/appointment-items.js';
 import calendarSync from '../functions/lib/appointment-calendar.js';
 import emailTemplate from '../functions/lib/appointment-email-template.js';
 import tax from '../functions/lib/appointment-tax.js';
@@ -48,6 +49,22 @@ assert.deepEqual(booking.bookingPrices(booking.parseBookingSettings({ ...setting
 assert.equal(booking.parseBookingSettings({ ...settings, services:[{ ...custom, vehiclePrices:{sedan:31000} }] }),null);
 assert.equal(booking.parseBookingSettings({ ...settings, services: [service, service] }), null);
 assert.equal(booking.parseBookingSettings({ ...settings, services: [{ ...service, cents: 4999 }] }), null);
+// The engine bay detail is $120 on its own and $50 on a vehicle that also gets a full detail.
+const engine = { id: 'engine_bay', name: 'Engine Bay Detail', duration: 60, cents: 12_000, fullDetailCents: 5_000 };
+const quick = { id: 'quick', name: 'Quick Once Over', duration: 150, cents: 20_000 };
+const bundle = booking.parseBookingSettings({ ...settings, services: [service, engine, quick] }).services;
+assert.equal(bundle[1].fullDetailCents, 5_000);
+assert.equal(booking.parseBookingSettings({ ...settings, services: [{ ...engine, fullDetailCents: '50' }] }), null);
+const engineCents = (...rows) => items.catalogItems(rows.map(([serviceId, vehicleIndex = 0]) => ({ serviceId, vehicleIndex, vehicleType: 'suv_truck' })), bundle)
+  .items.filter(item => item.serviceId === 'engine_bay').map(item => item.cents);
+assert.deepEqual(engineCents(['engine_bay']), [12_000]);
+assert.deepEqual(engineCents(['quick'], ['engine_bay']), [12_000]);
+assert.deepEqual(engineCents(['full'], ['engine_bay']), [5_000]);
+assert.deepEqual(engineCents(['engine_bay'], ['full']), [5_000]);
+assert.deepEqual(engineCents(['full'], ['engine_bay', 1]), [12_000], 'a full detail on another vehicle earns no discount');
+const { pricesFor, isFullDetail } = await import('../public/scripts/bundle-price.mjs');
+assert.deepEqual([pricesFor(engine).sedan, pricesFor(engine, true).sedan, pricesFor(custom, true)], [12_000, 5_000, custom.vehiclePrices], 'the booking page shows what the server charges');
+assert(isFullDetail({ name: 'The Works (Full Detail)' }) && !isFullDetail({ name: 'Maintenance Detail' }) && !isFullDetail(undefined));
 assert.equal(booking.bookingSlots(settings, '2027-01-18', service, now)[0], Date.parse('2027-01-18T14:00:00Z'));
 assert.equal(booking.bookingSlots({ ...settings, blockedDates: ['2027-01-18'] }, '2027-01-18', service, now).length, 0);
 assert.equal(booking.bookingSlots(settings, '2027-01-19', service, now).length, 0);

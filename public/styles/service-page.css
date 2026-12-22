@@ -223,3 +223,15 @@
 
 /* Chips that end the intro column don't need the section gap under them. */
 .service-intro-grid .service-meta:last-child { margin-bottom: 0 !important; }
+
+/* Side-by-side service comparison. Scrolls sideways on narrow phones, with the row names kept in view. */
+.compare-table-wrap { overflow-x: auto; }
+.compare-table { width: 100%; border-collapse: collapse; }
+.compare-table th, .compare-table td { padding: 14px 16px 14px 0; border-top: 1px solid var(--nd-line); text-align: left; vertical-align: top; }
+.compare-table thead th { border: 0; font-weight: 650; }
+.compare-table tbody th { width: 22%; color: var(--nd-text-2); font-weight: 600; }
+@media (max-width: 760px) {
+  .compare-table { font-size: 15px; line-height: 1.4; }
+  .compare-table th, .compare-table td { min-width: 108px; padding: 12px 12px 12px 0; }
+  .compare-table tbody th { position: sticky; left: 0; min-width: 88px; background: var(--nd-bg); }
+}

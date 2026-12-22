@@ -172,7 +172,7 @@ const ADDON_LABELS: Record<Addon, string> = {
   wax: "Premium Sealant",
   pethair: "Pet Hair",
   odor: "Odor/Ozone",
-  engine: "Engine Bay",
+  engine: "Engine Bay Detail",
   soiled: "Heavily Soiled",
   ceramic: "Ceramic Consult",
   headlights: "Headlight Restoration",
@@ -188,11 +188,16 @@ const ADDONS: Record<Addon, Record<Vehicle, number>> = {
   wax: { sedan: 75, suv_truck: 75, van_3row: 75 },
   pethair: { sedan: 75, suv_truck: 75, van_3row: 75 },
   odor: { sedan: 35, suv_truck: 45, van_3row: 55 },
-  engine: { sedan: 25, suv_truck: 25, van_3row: 30 },
+  // On its own or with anything but a full detail; see addonPrice.
+  engine: { sedan: 120, suv_truck: 120, van_3row: 120 },
   soiled: { sedan: 40, suv_truck: 60, van_3row: 80 },
   ceramic: { sedan: 0, suv_truck: 0, van_3row: 0 },
   headlights: { sedan: 120, suv_truck: 120, van_3row: 120 },
 };
+
+const ENGINE_WITH_FULL_DETAIL = 50;
+const addonPrice = (addon: Addon, vehicle: Vehicle, service: Service) =>
+  addon === "engine" && service === "full" ? ENGINE_WITH_FULL_DETAIL : ADDONS[addon]?.[vehicle] || 0;
 
 const INTERIOR_ONLY_ADDONS = new Set<Addon>(["pethair", "soiled", "headlights"]);
 
@@ -242,7 +247,7 @@ function computeQuote(vehicle: Vehicle, service: Service, addons: Addon[], coati
   }
   if (service === "other") return { total: null as number | null, consult: true as const };
   let total = BASE[vehicle]?.[service] || 0;
-  for (const a of addons) total += ADDONS[a]?.[vehicle] || 0;
+  for (const a of addons) total += addonPrice(a, vehicle, service);
   return { total, consult: false as const };
 }
 
@@ -513,8 +518,8 @@ export const api = onRequest({ region: "us-east1", timeoutSeconds: 120 }, async 
       if (action !== "read" && action !== "save") {
         res.status(400).json({ ok: false, error: "invalid_action" }); return;
       }
-      const allowed = ["wax", "pethair", "soiled", "headlights"];
-      if (action === "save" && (!Array.isArray(requestedAddons) || requestedAddons.length > 4 || requestedAddons.some((a: unknown) => !allowed.includes(String(a))))) {
+      const allowed = ["wax", "pethair", "soiled", "headlights", "engine"];
+      if (action === "save" && (!Array.isArray(requestedAddons) || requestedAddons.length > allowed.length || requestedAddons.some((a: unknown) => !allowed.includes(String(a))))) {
         res.status(400).json({ ok: false, error: "invalid_addons" }); return;
       }
       const ref = db.collection("leads").doc(id);
@@ -532,7 +537,7 @@ export const api = onRequest({ region: "us-east1", timeoutSeconds: 120 }, async 
         });
         return { vehicle, service, addons, quoted_total: quote.total, consult: quote.consult,
           ...(service === "ceramic" ? { coating_package: lead.coating_package, paint_condition: lead.paint_condition } : {}),
-          addon_prices: Object.fromEntries(allowed.filter(a => filterAddonsForService(service, [a as Addon]).length).map(a => [a, ADDONS[a as Addon][vehicle]])) };
+          addon_prices: Object.fromEntries(allowed.filter(a => filterAddonsForService(service, [a as Addon]).length).map(a => [a, addonPrice(a as Addon, vehicle, service)])) };
       });
       if (!result) { res.status(403).json({ ok: false, error: "invalid_or_expired" }); return; }
       res.status(200).json({ ok: true, ...result });

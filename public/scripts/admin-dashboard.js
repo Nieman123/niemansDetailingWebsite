@@ -324,7 +324,7 @@ function leadStatus(lead) {
 
 const addonLabels = {
   wax: "Premium Sealant", pethair: "Pet hair", soiled: "Heavy soil", headlights: "Headlight restoration",
-  odor: "Odor treatment", engine: "Engine bay", ceramic: "Ceramic consult",
+  odor: "Odor treatment", engine: "Engine bay detail", ceramic: "Ceramic consult",
 };
 
 function serviceLabel(lead) {

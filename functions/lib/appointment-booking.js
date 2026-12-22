@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.emptyBookingSettings = exports.bookingVehicles = void 0;
+exports.emptyBookingSettings = exports.isFullDetail = exports.bookingVehicles = void 0;
 exports.bookingPrices = bookingPrices;
+exports.bundledPrices = bundledPrices;
 exports.bookingVehicle = bookingVehicle;
 exports.parseBookingSettings = parseBookingSettings;
 exports.easternDate = easternDate;
@@ -24,6 +25,15 @@ function bookingPrices(service) {
     if (service.id === "full" && sedan === 30000)
         return { sedan, suv_truck: 35000, van_3row: 40000 };
     return { sedan, suv_truck: sedan, van_3row: sedan };
+}
+const isFullDetail = (name) => /\b(full detail|the works)\b/i.test(name);
+exports.isFullDetail = isFullDetail;
+// What a service costs on a vehicle that also has these other services. public/scripts/bundle-price.mjs shows the same prices.
+function bundledPrices(service, others) {
+    const cents = service.fullDetailCents;
+    if (cents === undefined || (0, exports.isFullDetail)(service.name) || !others.some(other => (0, exports.isFullDetail)(other.name)))
+        return bookingPrices(service);
+    return { sedan: cents, suv_truck: cents, van_3row: cents };
 }
 function bookingVehicle(value) {
     return exports.bookingVehicles.find(vehicle => vehicle === value);
@@ -79,9 +89,12 @@ function parseBookingSettings(input) {
             return null;
         if (row.description !== undefined && (typeof row.description !== "string" || row.description.length > 140))
             return null;
+        if (row.fullDetailCents !== undefined && !integer(row.fullDetailCents, 100, 10000000))
+            return null;
         const description = typeof row.description === "string" ? row.description.trim() : "";
         catalog.push({ id: row.id, name: row.name.trim(), duration: row.duration, cents: vehiclePrices?.sedan ?? row.cents,
-            ...(vehiclePrices ? { vehiclePrices } : {}), ...(row.featured ? { featured: true } : {}), ...(description ? { description } : {}) });
+            ...(vehiclePrices ? { vehiclePrices } : {}), ...(row.featured ? { featured: true } : {}), ...(description ? { description } : {}),
+            ...(row.fullDetailCents !== undefined ? { fullDetailCents: row.fullDetailCents } : {}) });
     }
     return { enabled, days, open, close, ...(dayHours ? { hours: dayHours } : {}), minimumHours, horizonDays, bufferMinutes, blockedDates, postalCodes, services: catalog };
 }

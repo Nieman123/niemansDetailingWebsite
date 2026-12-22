@@ -1,9 +1,10 @@
 import { appointmentsEnabled, auth } from "./firebase-client.js";
 import { slotPicker } from "./slot-picker.mjs?v=20261221";
-import { servicePicker } from "./service-picker.mjs?v=20261221";
+import { servicePicker } from "./service-picker.mjs?v=20261223";
 import { appointmentRequest, shortMoney, appointmentTime, durationLabel, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
 import { rememberBooking } from "./booking-analytics.mjs";
-import { bookingExtras, priceRange } from "./booking-extras.mjs?v=20261221";
+import { bookingExtras, priceRange } from "./booking-extras.mjs?v=20261223";
+import { isFullDetail } from "./bundle-price.mjs";
 
 const el = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -65,8 +66,11 @@ function showSummary() {
   const mainRange = priceRange(service);
   const quoted = quote?.service === service.id && quote.vehicle === vehicle && Number.isFinite(quote.estimateCents);
   const items = bookingItems();
+  // Some services cost less when the same vehicle also gets a full detail.
+  const withFull = item => items.some(other => other.vehicleIndex === item.vehicleIndex && isFullDetail(serviceFor(other)));
+  const rangeFor = item => priceRange(serviceFor(item), item.vehicleType, withFull(item));
   // Each service is priced for its vehicle's size; one without a size counts as its price range.
-  const ranges = items.map((item, index) => index === 0 && quoted ? { min: quote.estimateCents, max: quote.estimateCents } : priceRange(serviceFor(item), item.vehicleType));
+  const ranges = items.map((item, index) => index === 0 && quoted ? { min: quote.estimateCents, max: quote.estimateCents } : rangeFor(item));
   const min = ranges.reduce((total, range) => total + range.min, 0), max = ranges.reduce((total, range) => total + range.max, 0);
   const estimate = min === max ? shortMoney(min) : shortMoney(min) + " to " + shortMoney(max);
   fields.vehicleType.required = mainRange.min !== mainRange.max || items.some(item => item.vehicleIndex === 0 && (() => { const range = priceRange(serviceFor(item)); return range.min !== range.max; })());
