@@ -362,7 +362,7 @@
       } else {
         line.textContent = ceramic || consult ? 'I’ll look at the details and text you a price.' : 'Select options to see your quote.';
       }
-      if (state.vehicle) $('#estimate-vehicle')?.setAttribute('href', `/images/vehicles.svg?v=3#${state.vehicle}`);
+      if (state.vehicle) $('#estimate-vehicle')?.setAttribute('href', `/images/vehicles.svg?v=4#${state.vehicle}`);
       const summary = $('#ceramic-summary');
       if (summary) summary.textContent = [PAINT[state.paint_condition], COATINGS[state.coating_package]].filter(Boolean).join(', ');
     }
