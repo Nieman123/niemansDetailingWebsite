@@ -29,10 +29,10 @@ assert(!('phone' in options) && !('name' in options) && !('addon_token_hash' in 
 await post('leadOptions', { ...auth, token: token(), action: 'read' }, 403);
 await post('leadOptions', { ...auth, action: 'save', addons: ['evil'] }, 400);
 options = await post('leadOptions', { ...auth, action: 'save', addons: ['wax', 'pethair'], quoted_total: 1, name: 'attacker' });
-assert.equal(options.quoted_total, 405);
+assert.equal(options.quoted_total, 450);
 const record = (await db.collection('leads').doc(lead.id).get()).data();
 assert.deepEqual(record.addons, ['wax', 'pethair']);
-assert.equal(record.quoted_total, 405);
+assert.equal(record.quoted_total, 450);
 assert.equal(record.name, 'Local test');
 assert.equal((await post('leadOptions', { ...auth, action: 'save', addons: ['wax', 'wax'] })).quoted_total, 375);
 assert.equal((await post('leadOptions', { ...auth, action: 'save', addons: [] })).quoted_total, 300);

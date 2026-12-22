@@ -25,7 +25,7 @@ const fs = require('node:fs');
      if(failSave) {failSave=false; return route.fulfill({status:500,json:{ok:false}});}
      addons=body.addons;
     }
-    return route.fulfill({json:{ok:true,vehicle:'sedan',service:'full',addons,quoted_total:300+addons.reduce((s,k)=>s+({wax:75,pethair:30,soiled:40,headlights:120}[k]),0),addon_prices:{wax:75,pethair:30,soiled:40,headlights:120}}});
+    return route.fulfill({json:{ok:true,vehicle:'sedan',service:'full',addons,quoted_total:300+addons.reduce((s,k)=>s+({wax:75,pethair:75,soiled:40,headlights:120}[k]),0),addon_prices:{wax:75,pethair:75,soiled:40,headlights:120}}});
    }
    return route.continue();
   });

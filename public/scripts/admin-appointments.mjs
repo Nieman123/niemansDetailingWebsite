@@ -6,7 +6,7 @@ import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsTex
 import { servicePicker } from "./service-picker.mjs?v=20261222b";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261222b";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261222c";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
