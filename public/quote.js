@@ -825,4 +825,25 @@
   const stop = () => { dragging = false; };
   frame.addEventListener('pointerup', stop);
   frame.addEventListener('pointercancel', stop);
+
+  // The first time the photo is on screen, the divider sways once to show that it drags.
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let touched = false;
+  const touch = () => { touched = true; };
+  frame.addEventListener('pointerdown', touch);
+  range?.addEventListener('input', touch);
+  range?.addEventListener('focus', touch);
+  const seen = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    seen.disconnect();
+    const began = performance.now();
+    const sway = now => {
+      if (touched) return;
+      const t = Math.min(1, Math.max(0, now - began) / 1800);
+      setSplit(50 + 24 * Math.sin(t * Math.PI * 2) * (1 - t));
+      if (t < 1) requestAnimationFrame(sway);
+    };
+    requestAnimationFrame(sway);
+  }, { threshold: .6 });
+  seen.observe(frame);
 })();

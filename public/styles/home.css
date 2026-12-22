@@ -86,7 +86,8 @@
 /* ---------- Steps ---------- */
 
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(24px, 4vw, 56px); margin: 0; padding: 0; list-style: none; counter-reset: s; }
-.steps li { counter-increment: s; padding-top: 18px; border-top: 3px solid var(--nd-purple-hover); }
+.steps li { position: relative; counter-increment: s; padding-top: 21px; }
+.steps li::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--nd-purple-hover); transform-origin: left; }
 .steps h3 { margin-bottom: 8px; font-size: 24px; }
 .steps h3::before { content: counter(s) ". "; }
 .steps p { color: var(--nd-text-2); }
@@ -254,3 +255,34 @@
   .fade-gallery__dots button { width: 20px; }
   .fade-gallery__dots button::before { inset: 10px 6px; }
 }
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The opening photo eases back into place; the words and buttons never wait for it. */
+  .hero__media img { animation: hero-settle 1.8s cubic-bezier(.2, .7, .2, 1) both; }
+
+  .vehicle-price .vehicle-icon { transition: translate .3s var(--nd-ease); }
+  .vehicle-price:active .vehicle-icon { translate: -8px 0; }
+
+  @media (min-width: 761px) { .vehicle-price .vehicle-icon { --drive-from: 120%; } }
+
+  /* One, then two, then three. */
+  .steps[data-reveal="wait"] li::before { transform: scaleX(0); }
+  .steps[data-reveal="play"] li::before { animation: step-line .5s cubic-bezier(.45, 0, .15, 1) both; }
+  .steps[data-reveal="play"] li:nth-child(2)::before { animation-delay: .4s; }
+  .steps[data-reveal="play"] li:nth-child(3)::before { animation-delay: .8s; }
+
+  .gift-promo__card { position: relative; overflow: hidden; }
+  .gift-promo__card::after { content: ""; position: absolute; inset: -20% auto -20% 0; width: 22%; background: #fff; opacity: .2; transform: translateX(-250%) rotate(18deg); }
+  .gift-promo__card[data-reveal="wait"] { opacity: 0; }
+  .gift-promo__card[data-reveal="play"] { animation: card-dealt .8s cubic-bezier(.16, .84, .3, 1) both; }
+  .gift-promo__card[data-reveal="play"]::after { animation: card-shine .8s ease-in-out .55s both; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vehicle-price:hover .vehicle-icon { translate: -8px 0; }
+}
+@keyframes hero-settle { from { transform: scale(1.07); } }
+@keyframes step-line { from { transform: scaleX(0); } }
+@keyframes card-dealt { from { opacity: 0; transform: translate(-40px, 50px) rotate(-14deg); } 40% { opacity: 1; } }
+@keyframes card-shine { to { transform: translateX(620%) rotate(18deg); } }
