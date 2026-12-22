@@ -83,7 +83,7 @@ const PROBLEMS: Record<string, string> = {
   credits_exceed_total: "The credits are more than the invoice total.",
   negative_total: "The invoice total can't be negative.",
   service_not_found: "There's no service by that name in Settings > Services. Check the name, or add it as a new service.",
-  service_exists: "Another service already has that name. Pick a different name.",
+  service_exists: "Another service already has that name (or id). Pick a different one.",
   service_incomplete: "A new service needs a name, a length (durationMinutes) and a price.",
   invalid_service: "Those service details aren't valid: names up to 100 characters, descriptions up to 140, a length from 30 minutes to 12 hours, and prices of at least $50 (the full-detail price can be lower).",
   too_many_services: "Settings can hold at most 25 services.",
@@ -456,6 +456,7 @@ const serviceSchema: Schema = {
     action: { type: "string", enum: ["edit", "add"], maxLength: 4, description: "\"edit\" changes an existing service; \"add\" makes a new one." },
     service: { type: "string", maxLength: 150, description: "For edit: the service's current name (or id) in Settings > Services." },
     name: { type: "string", maxLength: 100, description: "The name customers see. For edit, only to rename it." },
+    id: { type: "string", pattern: "^[a-z][a-z0-9_-]{0,30}$", maxLength: 31, description: "Add only, optional: the service's id. Use the id from the admin app's standard services when the service is one of them (like engine_bay or maintenance_detail). Default: made from the name." },
     description: { type: "string", maxLength: 140, description: "The short line under the name on the booking page (140 characters max). An empty string removes it." },
     durationMinutes: { type: "integer", minimum: 30, maximum: 720, description: "How long the job takes, which sets the booking slot length." },
     price: { ...servicePrice, description: "One price in US dollars for every vehicle size." },
@@ -494,6 +495,10 @@ async function previewService(args: Row, context: ToolContext) {
     }
     change.serviceId = match.id;
   } else if (args.service) throw new ToolInputError("For a new service, give its name in name (service is only for edit).");
+  if (args.id !== undefined) {
+    if (editing) throw new ToolInputError("id is only for adding a service; an existing service keeps its id.");
+    change.newId = args.id as string;
+  }
   if (args.removeFullDetailPrice === true && !editing) throw new ToolInputError("removeFullDetailPrice is only for editing a service.");
   const sizes = [args.sedanPrice, args.suvTruckPrice, args.vanPrice];
   if (sizes.some(value => value !== undefined) && !sizes.every(value => typeof value === "number")) throw new ToolInputError("Give all three sizes: sedanPrice, suvTruckPrice and vanPrice.");
