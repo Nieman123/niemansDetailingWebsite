@@ -218,7 +218,7 @@ const ADDONS = {
     engine: { sedan: 25, suv_truck: 25, van_3row: 30 },
     soiled: { sedan: 40, suv_truck: 60, van_3row: 80 },
     ceramic: { sedan: 0, suv_truck: 0, van_3row: 0 },
-    headlights: { sedan: 75, suv_truck: 85, van_3row: 95 },
+    headlights: { sedan: 120, suv_truck: 120, van_3row: 120 },
 };
 const INTERIOR_ONLY_ADDONS = new Set(["pethair", "soiled", "headlights"]);
 function coerceVehicle(v) {

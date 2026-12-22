@@ -53,6 +53,7 @@
   margin: 0 0 clamp(28px, 4vw, 40px) !important;
 }
 .service-lede { font-size: clamp(17px, 1.6vw, 19px); color: var(--nd-text-2); }
+.service-lede + .service-meta { margin-top: 20px !important; }
 
 .service-grid {
   display: grid;
@@ -78,6 +79,8 @@
 .service-section p { color: var(--nd-text-2); }
 .service-section ul, .service-section ol { margin: 0; padding-left: 20px; }
 .service-section li { margin: 6px 0; }
+.service-section ul + p, .service-section p + ul { margin-top: 12px; }
+.service-intro-grid + .service-grid { margin-top: clamp(24px, 3vw, 36px); }
 .service-section li::marker { color: var(--nd-purple-text); }
 .service-section strong { color: var(--nd-text); }
 
@@ -95,6 +98,8 @@
 /* Small source photos show at their real size instead of being stretched. */
 .service-intro-photo--small { justify-self: center; width: fit-content; max-width: 100%; }
 .service-intro-photo--small img { width: auto; max-width: 100%; aspect-ratio: auto; }
+/* Job photos taken in landscape. */
+.service-intro-photo--wide img { aspect-ratio: 4 / 3; }
 .service-intro-photo figcaption { padding: 10px 6px 4px; font-size: 13px; color: var(--nd-muted); }
 
 .service-block { margin: clamp(36px, 5vw, 56px) 0; }

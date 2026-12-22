@@ -1,6 +1,6 @@
 import { appointmentMoney, appointmentTime, detailOptionPicks, easternStart, fillDurationSelect, taxOn, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
 import { jobPhotoBoard, jobPhotosSection } from "./appointment-photos.mjs?v=20261205b";
-import { standardServices } from "./service-picker.mjs?v=20261221";
+import { standardServices } from "./service-picker.mjs?v=20261222b";
 import { easternInput, slotCalendar, slotPicker } from "./slot-picker.mjs?v=20261221";
 import { showTimeCheck, showTimeCheckMessage } from "./owner-time-check.mjs";
 
@@ -321,7 +321,7 @@ const addOnPrices = {
   "Premium Sealant": { sedan: 75, suv_truck: 75, van_3row: 75 },
   "Overnight Odor Refresh": { sedan: 40, suv_truck: 40, van_3row: 40 },
   "Engine bay": { sedan: 25, suv_truck: 25, van_3row: 30 },
-  "Headlights": { sedan: 75, suv_truck: 85, van_3row: 95 },
+  "Headlights": { sedan: 120, suv_truck: 120, van_3row: 120 },
 };
 const noteChips = ["Pet hair", "Heavy soil", "Stains noted", "Paint damage noted", "Customer not home", "Keys with customer", "No water access", "No power access"];
 const vehicleSize = text => /van|3-row|three-row|minivan|full-size/i.test(text) ? "van_3row" : /suv|truck|crossover|4runner|tahoe|pickup/i.test(text) ? "suv_truck" : "sedan";
