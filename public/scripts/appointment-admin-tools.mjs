@@ -312,12 +312,13 @@ export function privateNotesCard(record, request) {
   return card;
 }
 
-// Quote add-on prices by vehicle size, in dollars, matching the quote form.
+// Quick-add charges by vehicle size, in dollars. Premium Sealant and Overnight Odor Refresh cost the same for
+// every size, matching "Customize your detail" (functions/appointment-options.ts).
 const addOnPrices = {
   "Pet hair": { sedan: 30, suv_truck: 40, van_3row: 50 },
   "Heavy soil": { sedan: 40, suv_truck: 60, van_3row: 80 },
-  "Wax / sealant": { sedan: 25, suv_truck: 30, van_3row: 35 },
-  "Odor / ozone": { sedan: 35, suv_truck: 45, van_3row: 55 },
+  "Premium Sealant": { sedan: 75, suv_truck: 75, van_3row: 75 },
+  "Overnight Odor Refresh": { sedan: 40, suv_truck: 40, van_3row: 40 },
   "Engine bay": { sedan: 25, suv_truck: 25, van_3row: 30 },
   "Headlights": { sedan: 75, suv_truck: 85, van_3row: 95 },
 };

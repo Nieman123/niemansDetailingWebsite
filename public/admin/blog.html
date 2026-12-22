@@ -212,6 +212,11 @@
       box-shadow: none;
     }
 
+    /* Sit above the bottom navigation on phones. */
+    @media (max-width: 800px) {
+      #admin-status { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    }
+
     #admin-status[data-type="error"] {
       border-color: var(--danger);
       color: var(--danger);
@@ -266,8 +271,8 @@
     }
   </style>
 <link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles/brand.css?v=20261221">
-  <link rel="stylesheet" href="/styles/workspace.css?v=20261221">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261222">
+  <link rel="stylesheet" href="/styles/workspace.css?v=20261222">
   <meta name="theme-color" content="#000000">
   <link rel="manifest" href="/admin/appointments.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
@@ -393,7 +398,7 @@
   </div>
 
   <script type="module" src="/scripts/admin-blog.js"></script>
-<script type="module" src="/scripts/workspace.mjs?v=20261204b"></script>
+<script type="module" src="/scripts/workspace.mjs?v=20261222"></script>
 </body>
 
 </html>

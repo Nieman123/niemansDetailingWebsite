@@ -331,16 +331,15 @@
 
 .record-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 18px; }
 .owner-app .record-tile {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-content: center; align-items: center; text-align: left;
   min-height: 72px; padding: 14px 16px; border: 0; border-radius: var(--nd-radius-lg); background: var(--nd-surface-2); color: var(--nd-text);
   font: inherit; cursor: pointer; transition: border-color .15s ease, transform .15s ease;
 }
 .owner-app .record-tile:hover { background: var(--nd-surface-3); }
 .owner-app .record-tile svg { grid-row: 1 / 3; width: 26px; height: 26px; color: var(--nd-purple-text); }
-.owner-app .record-tile strong { font-size: 16px; }
+.owner-app .record-tile strong { font-size: 16px; line-height: 1.3; }
 .owner-app .record-tile span { color: var(--nd-text-2); font-size: 13px; }
 .owner-app .record-tile--gold { background: var(--nd-surface-2); border-color: var(--nd-line-strong); }
-.owner-app .record-tile--danger svg { color: var(--nd-danger); }
 
 .record-view__back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--nd-purple-text); font: 600 15px var(--nd-font-sans); cursor: pointer; }
 .record-view__back::before { content: "\2190"; }
@@ -350,7 +349,7 @@
 .record-view form .btn { margin-top: 8px; }
 .record-view .appointment-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nd-purple-text); font-weight: 600; }
 .record-danger-actions { display: grid; gap: 10px; max-width: 420px; }
-.owner-app .btn-danger-outline { border-color: rgba(255,138,128,.45) !important; color: var(--nd-danger) !important; background: transparent !important; }
+.owner-app .btn-danger-outline { border-color: rgba(255,120,146,.45) !important; color: var(--nd-danger) !important; background: transparent !important; }
 .owner-app .btn-danger-outline:hover { background: var(--nd-danger-tint) !important; }
 
 /* ---------- Settings: weekly hours and services ---------- */
@@ -370,7 +369,7 @@
 .service-row > summary::after { content: ""; width: 8px; height: 8px; border: solid var(--nd-purple-text); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 .service-row[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .service-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: end; }
-.owner-app .btn-remove { margin-top: 6px; color: var(--nd-danger); border-color: rgba(255,138,128,.4); }
+.owner-app .btn-remove { margin-top: 6px; color: var(--nd-danger); border-color: rgba(255,120,146,.4); }
 @media (max-width: 640px) {
   .weekly-hours__row { grid-template-columns: 1fr 1fr; }
   .weekly-hours__day { grid-column: 1 / -1; }

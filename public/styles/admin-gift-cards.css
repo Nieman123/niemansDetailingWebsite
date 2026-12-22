@@ -16,7 +16,7 @@
 .gift-history b { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; }
 .gift-history b.back { color: var(--nd-success); }
 .gift-history a { color: var(--nd-purple-text); }
-.gift-amount-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 14px; }
+.gift-amount-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .gift-inline { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .gift-inline .field { margin: 0; }
 @media (max-width: 640px) { .gift-inline { grid-template-columns: 1fr; } }

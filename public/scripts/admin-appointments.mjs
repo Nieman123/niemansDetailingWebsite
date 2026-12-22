@@ -6,7 +6,7 @@ import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsTex
 import { servicePicker } from "./service-picker.mjs?v=20261221";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261221";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261222";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -462,7 +462,8 @@ function renderRow(record) {
 
 // Rows sit under a heading for their day. Upcoming views run soonest first; the rest show the latest day first.
 function appendRows(records) {
-  if (search.value.trim() || !["open", "today"].includes(filter.value)) records = [...records].sort((a, b) => b.start - a.start);
+  const soonestFirst = !search.value.trim() && ["open", "today"].includes(filter.value);
+  if (!soonestFirst) records = [...records].sort((a, b) => b.start - a.start);
   const today = dayKey.format(Date.now()), tomorrow = dayKey.format(Date.now() + 86_400_000);
   const thisYear = eastern({ year: "numeric" }).format(Date.now());
   for (const record of records) {
@@ -476,7 +477,10 @@ function appendRows(records) {
       const heading = create("h3", "", key === today ? "Today" : key === tomorrow ? "Tomorrow" : date);
       if (key === today || key === tomorrow) heading.append(create("small", "", date));
       day.append(heading, create("div", "queue-day__rows"));
-      list.append(day);
+      // Pages load by when a booking was made, so an older page can hold a later day. Keep the days in order.
+      day.dataset.start = record.start;
+      const next = soonestFirst ? null : [...list.children].find(other => Number(other.dataset.start) < record.start);
+      list.insertBefore(day, next ?? null);
     }
     day.lastElementChild.append(renderRow(record));
   }
@@ -735,7 +739,7 @@ function renderDetail(record) {
       const list = Object.assign(document.createElement("div"), { className: "record-danger-actions" });
       for (const button of more) { button.classList.add("btn-danger-outline"); list.append(button); }
       return list;
-    }, { tone: "danger", hint: "Cancel, refund, no-show" }));
+    }, { hint: "Cancel, refund, no-show" }));
   }
   // Job photos get their own tile so they aren't buried inside Balance and payments after closeout.
   if (["confirmed", "in_progress", "completed"].includes(record.status)) {

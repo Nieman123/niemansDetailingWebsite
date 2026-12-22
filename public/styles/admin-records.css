@@ -113,7 +113,7 @@
   .records-app .detail-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .records-app .detail-actions .btn { min-width: 0; }
   .records-app .detail-actions .pill { margin-right: 0; }
-  .records-app .detail-actions .btn { padding: 8px 6px; font-size: 14px; }
+  .records-app .detail-actions .btn { padding: 8px 6px; font-size: 14px; line-height: 1.2; white-space: normal; }
   .records-app .detail-grid { grid-template-columns: 1fr 1fr; }
   .records-app .detail-grid .row:has(.v:is(:empty)) { display: none; }
   .records-app :is(.form-grid, .form-grid-3, .booking-form) { grid-template-columns: 1fr !important; }
