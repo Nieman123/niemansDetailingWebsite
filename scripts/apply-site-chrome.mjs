@@ -10,7 +10,7 @@ const partial = name => readFileSync(`templates/partials/${name}.html`, 'utf8').
 const blocks = {
   head: [
     '<link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>',
-    '<link rel="stylesheet" href="/styles/brand.css?v=20261223">',
+    '<link rel="stylesheet" href="/styles/brand.css?v=20261223b">',
   ].join('\n  '),
   sprite: partial('sprite'),
   header: partial('header'),
