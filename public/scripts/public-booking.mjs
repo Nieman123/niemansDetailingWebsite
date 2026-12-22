@@ -169,6 +169,7 @@ function loadMonth() {
   el("schedule-summary").hidden = !service;
   el("booking-extras-field").hidden = !service || options.services.length < 2;
   extras?.refresh();
+  if (!form.hidden) placeMessage();
   if (!service) {
     updateBar();
     state.textContent = "Choose a service to see available times.";
@@ -202,14 +203,32 @@ async function openForm() {
     loader.classList.add("is-leaving");
     await wait(220);
   }
-  // From here on, messages are about openings, so they sit with the calendar.
-  el("schedule-calendar").before(state, retry);
+  placeMessage();
   loader.remove();
   form.hidden = false;
   form.classList.add("is-entering");
   setTimeout(() => form.classList.remove("is-entering"), 1600);
   dayWave.observe(days);
 }
+
+// Once the form is open, messages are about openings. They go under the days, where the times would be,
+// so they never push the calendar down. With no service picked there is no calendar, so they go in its place.
+function placeMessage() {
+  if (service) days.after(state, retry);
+  else el("schedule-calendar").before(state, retry);
+}
+// Months and days have different numbers of times. Keeping the tallest height seen stops the page from
+// getting shorter under the customer, which would make the browser scroll it.
+function holdHeight() {
+  const calendarBox = el("schedule-calendar");
+  if (calendarBox.offsetHeight) calendarBox.style.minHeight = calendarBox.offsetHeight + "px";
+}
+let pageWidth = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === pageWidth) return;
+  pageWidth = innerWidth;
+  el("schedule-calendar").style.minHeight = "";
+});
 
 // Open days pop in as a wave whenever a month loads, once the calendar is on screen.
 const days = el("days");
@@ -303,6 +322,7 @@ async function begin() {
       unavailable: error => errors[error.code] || "The calendar couldn't load. Try again.",
       onClear() {
         start = null;
+        holdHeight();
         delete days.dataset.fresh;
         el("pick-time").hidden = false;
         el("contact-step").hidden = true;

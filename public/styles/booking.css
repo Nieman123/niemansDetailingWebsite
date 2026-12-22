@@ -116,7 +116,7 @@
 .month-grid { font-variant-numeric: tabular-nums; }
 .month-grid[aria-busy=true] { opacity: .5; }
 /* The calendar shows its own loading state, so the message only needs to be read out. */
-#pick-time:has(.month-grid[aria-busy=true]) > #booking-state { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#pick-time:has(.month-grid[aria-busy=true]) #booking-state { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Open days are solid; closed days are just numbers. */
 .month-grid button { height: 56px; padding: 0; border: 0; border-radius: var(--nd-radius-sm); background: var(--nd-surface-3); color: #fff; font-size: 18px; font-weight: 700; }
 .month-grid button:hover:not(:disabled) { background: #48316c; }
@@ -124,6 +124,8 @@
 .month-grid button[aria-current=date] { text-decoration: underline; text-underline-offset: 5px; }
 .month-grid button[aria-pressed=true], .month-grid button[aria-pressed=true]:hover { background: var(--nd-purple-text); color: #1b0a45; }
 .calendar-key, .slot-note { margin: 12px 0; color: var(--nd-text-2); font-size: 15px; }
+#schedule-calendar #booking-state { margin: 20px 0 16px; font-weight: 600; }
+.booking-page .time-section:has(.time-grid:empty) { display: none; }
 .time-section { margin-top: 32px; scroll-margin-top: 24px; }
 .time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
 .time-grid .time-group { grid-column: 1 / -1; margin: 10px 0 0; color: var(--nd-text-2); font-size: 15px; font-weight: 600; }
