@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.serviceAddress = serviceAddress;
 exports.jobWorkedMs = jobWorkedMs;
+exports.remainingBalance = remainingBalance;
 exports.checkConnectorAppointment = checkConnectorAppointment;
 exports.createConnectorAppointment = createConnectorAppointment;
 exports.connectorOpenTimes = connectorOpenTimes;

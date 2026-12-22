@@ -336,32 +336,59 @@ async function reportProblem(input: { source: string; code: string; level?: "err
 // A customer's booking lands on the calendar once their deposit is paid (it then waits for approval
 // or is confirmed), or right away for a returning customer who needs no deposit.
 // Owner-created appointments don't alert.
+// The same trigger alerts when a customer pays an appointment online: the deposit or the balance. It keeps its
+// original name because renaming a deployed trigger deletes and recreates it. Payments Nieman records himself
+// don't alert, and invoices, gift cards and gift card redemptions send their own messages.
 export const notifyAppointmentBooked = onDocumentWritten({
   document: "appointments/{appointmentId}", region: "us-east1", retry: true,
 }, async (event) => {
   if (!event.data || !telegramEnabled()) return;
   const before = event.data.before.data();
   const after = event.data.after.data();
-  if (!after || !["pending_approval", "confirmed"].includes(after.status)) return;
-  const depositCleared = before?.status === "awaiting_deposit";
-  const noDepositRequest = !before && after.bookingChannel === "public";
-  if (!depositCleared && !noDepositRequest) return;
+  if (!after) return;
+  const booked = ["pending_approval", "confirmed"].includes(after.status);
+  const depositCleared = booked && before?.status === "awaiting_deposit";
+  const noDepositRequest = booked && !before && after.bookingChannel === "public";
+  const depositPaid = before && !before.paidDeposit && after.paidDeposit ? after.paidDeposit as number : 0;
+  type Payment = { id: string; method: string; amount: number; tipCents?: number };
+  const known = new Set(((before?.payments ?? []) as Payment[]).map(payment => payment.id));
+  const paidOnline = before ? ((after.payments ?? []) as Payment[]).filter(payment => payment.method === "stripe" && !known.has(payment.id)) : [];
+  if (!depositCleared && !noDepositRequest && !depositPaid && !paidOnline.length) return;
 
   const receipt = event.data.after.ref.collection("telegramNotifications")
     .doc(createHash("sha256").update(event.id).digest("hex"));
   if ((await receipt.get()).exists) return;
 
-  const { eventDetails } = await import("./appointment-calendar");
-  const details = eventDetails(event.params.appointmentId, after as Parameters<typeof eventDetails>[1], HOSTING_ORIGIN_PARAM.value());
   const when = (ms: number, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", ...options }).format(new Date(ms));
-  const text = [
-    (after.status === "pending_approval" ? "New booking (needs your approval)" : "New booking (confirmed)") +
-      (noDepositRequest ? " · returning customer, no deposit" : ""),
-    `When: ${when(after.start, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` +
-      ` to ${when(after.end, { hour: "numeric", minute: "2-digit" })} ET`,
-    details.description,
-  ].join("\n");
+  const money = (cents: number) => "$" + (cents / 100).toFixed(2);
+  let text: string;
+  if (depositCleared || noDepositRequest) {
+    const { eventDetails } = await import("./appointment-calendar");
+    const details = eventDetails(event.params.appointmentId, after as Parameters<typeof eventDetails>[1], HOSTING_ORIGIN_PARAM.value());
+    text = [
+      depositPaid ? `💳 ${after.name || "A customer"} paid their deposit: ${money(depositPaid)}` : null,
+      (after.status === "pending_approval" ? "New booking (needs your approval)" : "New booking (confirmed)") +
+        (noDepositRequest ? " · returning customer, no deposit" : ""),
+      `When: ${when(after.start, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` +
+        ` to ${when(after.end, { hour: "numeric", minute: "2-digit" })} ET`,
+      details.description,
+    ].filter(line => line !== null).join("\n");
+  } else {
+    const { remainingBalance } = await import("./appointments");
+    const amount = paidOnline.reduce((sum, payment) => sum + payment.amount, 0);
+    const tip = paidOnline.reduce((sum, payment) => sum + (payment.tipCents ?? 0), 0);
+    const balance = remainingBalance(after as Parameters<typeof remainingBalance>[0]);
+    text = [
+      paidOnline.length
+        ? `💳 ${after.name || "A customer"} paid online: ${money(amount)}${tip ? ` + ${money(tip)} tip` : ""}.` +
+          (balance === null ? "" : balance ? ` ${money(balance)} still due.` : " Paid in full.")
+        // The deposit settled after the appointment's start, so the booking was cancelled and a refund queued.
+        : `💳 ${after.name || "A customer"} paid their deposit too late: ${money(depositPaid)}. The appointment time had passed, so it's being refunded.`,
+      [after.service, after.vehicle, when(after.start, { weekday: "short", month: "short", day: "numeric" })].filter(Boolean).join(" · "),
+      `Open: ${HOSTING_ORIGIN_PARAM.value()}/admin/appointments?appointment=${encodeURIComponent(event.params.appointmentId)}`,
+    ].join("\n");
+  }
   try { await sendTelegramMessage(text); }
   catch (error) {
     // Firebase retries this event; the Health page shows the failure in the meantime.
