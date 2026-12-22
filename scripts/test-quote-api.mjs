@@ -29,12 +29,12 @@ assert(!('phone' in options) && !('name' in options) && !('addon_token_hash' in 
 await post('leadOptions', { ...auth, token: token(), action: 'read' }, 403);
 await post('leadOptions', { ...auth, action: 'save', addons: ['evil'] }, 400);
 options = await post('leadOptions', { ...auth, action: 'save', addons: ['wax', 'pethair'], quoted_total: 1, name: 'attacker' });
-assert.equal(options.quoted_total, 355);
+assert.equal(options.quoted_total, 405);
 const record = (await db.collection('leads').doc(lead.id).get()).data();
 assert.deepEqual(record.addons, ['wax', 'pethair']);
-assert.equal(record.quoted_total, 355);
+assert.equal(record.quoted_total, 405);
 assert.equal(record.name, 'Local test');
-assert.equal((await post('leadOptions', { ...auth, action: 'save', addons: ['wax', 'wax'] })).quoted_total, 325);
+assert.equal((await post('leadOptions', { ...auth, action: 'save', addons: ['wax', 'wax'] })).quoted_total, 375);
 assert.equal((await post('leadOptions', { ...auth, action: 'save', addons: [] })).quoted_total, 300);
 assert.equal((await db.collection('quotePageSessions').doc(body.session_id).get()).data().completed, true);
 const recovered = await post('createLead', { ...body, name: '', capture_method: 'exit_intent', update_token: token() });

@@ -50,11 +50,11 @@ const event = (id, before, after) => ({
 (async () => {
   assert.equal(triggerOptions.document, 'leads/{leadId}');
   assert.equal(triggerOptions.retry, true);
-  const updated = { ...lead, addons: ['wax', 'pethair'], quoted_total: 355 };
+  const updated = { ...lead, addons: ['wax', 'pethair'], quoted_total: 405 };
   await notify(event('added', lead, updated));
   assert.equal(requests.length, 1);
   assert.equal(requests[0].chat_id, 'test-chat');
-  for (const text of ['Quote updated:', 'Test Customer', '+18285550123', 'Added: Pet Hair, Wax/Sealant', 'Previous total: $300', 'Updated total: $355', 'https://example.test/admin/index.html?id=test-lead']) {
+  for (const text of ['Quote updated:', 'Test Customer', '+18285550123', 'Added: Pet Hair, Premium Sealant', 'Previous total: $300', 'Updated total: $405', 'https://example.test/admin/index.html?id=test-lead']) {
     assert(requests[0].text.includes(text), text);
   }
   assert(!requests[0].text.includes('Removed:'));
@@ -67,7 +67,7 @@ const event = (id, before, after) => ({
   assert.equal(requests.length, 1, 'No duplicate or unrelated alerts');
   await notify(event('removed', updated, lead));
   assert.equal(requests.length, 2);
-  assert(requests[1].text.includes('Removed: Pet Hair, Wax/Sealant'));
+  assert(requests[1].text.includes('Removed: Pet Hair, Premium Sealant'));
   assert(requests[1].text.includes('Current add-ons: None'));
   nextResponse = { ok: false, status: 503 };
   await assert.rejects(notify(event('retry', lead, updated)), /503/);
