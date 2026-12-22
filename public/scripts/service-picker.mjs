@@ -87,7 +87,7 @@ export const standardServices = [
   { id: "full", name: "The Works (Full Detail)", featured: true, description: "Interior and exterior, wheels, engine bay, steam cleaning, and TEC582 ceramic spray sealant.", duration: 240, vehiclePrices: { sedan: 30000, suv_truck: 35000, van_3row: 40000 } },
   { id: "quick", name: "Quick Once Over", description: "Lighter upkeep detail with an SiO₂ spray sealant.", duration: 150, vehiclePrices: { sedan: 20000, suv_truck: 25000, van_3row: 30000 } },
   { id: "interior_only", name: "Interior Only", description: "Full interior clean without exterior service.", duration: 180, vehiclePrices: { sedan: 20000, suv_truck: 25000, van_3row: 30000 } },
-  { id: "headlights", name: "Headlight Restoration", duration: 90, vehiclePrices: { sedan: 7500, suv_truck: 8500, van_3row: 9500 } },
+  { id: "headlights", name: "Headlight Restoration", duration: 90, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 } },
   { id: "trim", name: "Trim Restoration", duration: 120, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 } },
   { id: "new_car", name: "New Car Decontamination", duration: 180, vehiclePrices: { sedan: 12500, suv_truck: 12500, van_3row: 12500 } },
   { id: "hard_water", name: "Hard Water Spot Removal", duration: 90, vehiclePrices: { sedan: 8000, suv_truck: 8000, van_3row: 8000 } },

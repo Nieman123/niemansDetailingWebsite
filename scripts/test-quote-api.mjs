@@ -42,7 +42,7 @@ assert.equal((await db.collection('leads').doc(recovered.id).get()).data().captu
 const interior = await post('createLead', { ...body, service: 'interior_only', update_token: token() });
 options = await post('leadOptions', { id: interior.id, token: interior.update_token, action: 'save', addons: ['wax', 'headlights'] });
 assert.deepEqual(options.addons, ['headlights']);
-assert.equal(options.quoted_total, 275);
+assert.equal(options.quoted_total, 320);
 assert(!('wax' in options.addon_prices));
 const consult = await post('createLead', { ...body, service: 'other', update_token: token() });
 assert.equal((await post('leadOptions', { id: consult.id, token: consult.update_token, action: 'save', addons: ['pethair'] })).quoted_total, null);
