@@ -37,6 +37,7 @@ exports.WRITE_SCOPES = {
     "expenses.write": { setting: "allowExpenses", label: "Log expenses and mileage" },
     "clients.write": { setting: "allowClientUpdates", label: "Set client follow-up dates and notes" },
     "invoices.write": { setting: "allowInvoices", label: "Create invoices (not sent)" },
+    "services.write": { setting: "allowServices", label: "Edit and add services in Settings" },
 };
 const WRITE_SCOPE_NAMES = Object.keys(exports.WRITE_SCOPES);
 const ACCEPTED_SCOPES = new Set([exports.SCOPE, ...WRITE_SCOPE_NAMES, "offline_access"]);

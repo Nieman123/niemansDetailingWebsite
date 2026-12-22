@@ -9,6 +9,7 @@ exports.easternDate = easternDate;
 exports.eastDateTime = eastDateTime;
 exports.businessHours = businessHours;
 exports.bookingSlots = bookingSlots;
+exports.applyServiceChange = applyServiceChange;
 const DAY = 86400000;
 const MINUTE = 60000;
 const zone = "America/New_York";
@@ -140,4 +141,61 @@ function bookingSlots(settings, date, service, now) {
             result.push(candidate);
     }
     return result;
+}
+const serviceKey = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function applyServiceChange(settings, change) {
+    const services = settings.services ?? [];
+    const next = services.map(service => ({ ...service }));
+    let id;
+    if (change.serviceId) {
+        const index = next.findIndex(service => service.id === change.serviceId);
+        if (index === -1)
+            return { ok: false, code: "service_not_found" };
+        id = change.serviceId;
+        const row = { ...next[index] };
+        if (change.name !== undefined)
+            row.name = change.name;
+        if (change.description !== undefined) {
+            if (change.description.trim())
+                row.description = change.description;
+            else
+                delete row.description;
+        }
+        if (change.duration !== undefined)
+            row.duration = change.duration;
+        if (change.vehiclePrices) {
+            row.vehiclePrices = change.vehiclePrices;
+            row.cents = change.vehiclePrices.sedan;
+        }
+        if (change.fullDetailCents === null)
+            delete row.fullDetailCents;
+        else if (change.fullDetailCents !== undefined)
+            row.fullDetailCents = change.fullDetailCents;
+        if (change.featured !== undefined)
+            row.featured = change.featured;
+        next[index] = row;
+    }
+    else {
+        if (!change.name || !change.duration || !change.vehiclePrices)
+            return { ok: false, code: "service_incomplete" };
+        if (next.length >= 25)
+            return { ok: false, code: "too_many_services" };
+        const base = serviceKey(change.name).replace(/ /g, "_").slice(0, 28).replace(/^[^a-z]+/, "") || "service";
+        id = base;
+        for (let n = 2; next.some(service => service.id === id); n++)
+            id = `${base}_${n}`;
+        next.push({
+            id, name: change.name, duration: change.duration, cents: change.vehiclePrices.sedan, vehiclePrices: change.vehiclePrices,
+            ...(change.description?.trim() ? { description: change.description } : {}),
+            ...(typeof change.fullDetailCents === "number" ? { fullDetailCents: change.fullDetailCents } : {}),
+            ...(change.featured ? { featured: true } : {}),
+        });
+    }
+    const after = next.find(service => service.id === id);
+    if (next.some(service => service.id !== id && serviceKey(service.name) === serviceKey(after.name)))
+        return { ok: false, code: "service_exists" };
+    const parsed = parseBookingSettings({ ...settings, services: next });
+    if (!parsed)
+        return { ok: false, code: "invalid_service" };
+    return { ok: true, services: parsed.services, before: services.find(service => service.id === id) ?? null, after: parsed.services.find(service => service.id === id) };
 }

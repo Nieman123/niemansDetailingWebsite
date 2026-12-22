@@ -26,6 +26,7 @@ export const WRITE_SCOPES = {
   "expenses.write": { setting: "allowExpenses", label: "Log expenses and mileage" },
   "clients.write": { setting: "allowClientUpdates", label: "Set client follow-up dates and notes" },
   "invoices.write": { setting: "allowInvoices", label: "Create invoices (not sent)" },
+  "services.write": { setting: "allowServices", label: "Edit and add services in Settings" },
 } as const;
 export type WriteScope = keyof typeof WRITE_SCOPES;
 const WRITE_SCOPE_NAMES = Object.keys(WRITE_SCOPES) as WriteScope[];
@@ -54,7 +55,7 @@ export type ConnectorConfig = {
   allowClaudeCode: boolean;
   sessionDays: number;
   // The changes Claude may make (each previewed, then saved after the owner says yes). Each is on unless its
-  // setting (allowAppointments, allowExpenses, allowClientUpdates, allowInvoices) is false.
+  // setting (allowAppointments, allowExpenses, allowClientUpdates, allowInvoices, allowServices) is false.
   writeScopes: WriteScope[];
 };
 
