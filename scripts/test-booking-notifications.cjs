@@ -26,6 +26,7 @@ const sandbox = {
       case 'firebase-admin/firestore': return { FieldValue: { serverTimestamp: () => 'server-timestamp' } };
       case 'node:crypto': return crypto;
       case './appointment-calendar': return require(path.resolve('functions/lib/appointment-calendar.js'));
+      case './appointments': return require(path.resolve('functions/lib/appointments.js'));
       default: throw new Error(`Unexpected dependency: ${name}`);
     }
   },
@@ -63,7 +64,7 @@ const event = (id, before, after) => ({
   await notify(event('paid', booking, { ...booking, status: 'pending_approval', paidDeposit: 5_000 }));
   assert.equal(requests.length, 1, 'Retries of a delivered alert are skipped');
   await notify(event('preapproved', booking, { ...booking, status: 'confirmed', paidDeposit: 5_000 }));
-  assert(requests[1].text.startsWith('New booking (confirmed)'));
+  assert(requests[1].text.startsWith('💳 Test Customer paid their deposit: $50.00\nNew booking (confirmed)'));
   await notify(event('owner-approval', { ...booking, status: 'pending_approval' }, { ...booking, status: 'confirmed' }));
   await notify(event('owner-created', { ...booking, status: 'draft' }, { ...booking, status: 'confirmed' }));
   await notify(event('expired', booking, { ...booking, status: 'cancelled' }));
@@ -76,8 +77,28 @@ const event = (id, before, after) => ({
   await notify(created('public-hold', { ...booking, bookingChannel: 'public' }));
   await notify({ ...event('deleted', booking, null), data: { ...event('deleted', booking, null).data, after: { data: () => undefined } } });
   assert.equal(requests.length, 3, 'Owner bookings, unpaid holds and deletions do not alert');
+  // Online payments on a finished job.
+  const job = { ...booking, status: 'completed', paidDeposit: 5_000, finalCents: 35_000, taxCents: 2_450, payments: [] };
+  const stripe = { id: 'cs_1', method: 'stripe', amount: 32_450, tipCents: 4_000 };
+  const cash = { id: 'cash_1', method: 'cash', amount: 10_000 };
+  const paidJob = event('balance', job, { ...job, payments: [stripe] });
+  await notify(paidJob);
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3].text, '💳 Test Customer paid online: $324.50 + $40.00 tip. Paid in full.\n' +
+    'Full Detail · SUV or truck · Sun, Nov 22\nOpen: https://example.test/admin/appointments?appointment=appt-1');
+  await notify(paidJob);
+  await notify(event('later-edit', { ...job, payments: [stripe] }, { ...job, payments: [stripe], workNotes: 'x' }));
+  await notify(event('cash', job, { ...job, payments: [cash] }));
+  await notify(event('finished', { ...job, status: 'in_progress' }, job));
+  assert.equal(requests.length, 4, 'Retries, later edits, payments the owner records and finishing a job do not alert');
+  await notify(event('part', job, { ...job, payments: [{ ...stripe, amount: 20_000, tipCents: undefined }] }));
+  assert(requests[4].text.startsWith('💳 Test Customer paid online: $200.00. $124.50 still due.'));
+  await notify(event('late', booking, { ...booking, status: 'cancelled', paidDeposit: 5_000 }));
+  assert(requests[5].text.startsWith('💳 Test Customer paid their deposit too late: $50.00.'));
+  assert.equal(requests.length, 6);
   sandbox.process.env.ENABLE_TELEGRAM_NOTIFICATIONS = 'false';
   await notify(event('staging', booking, { ...booking, status: 'confirmed' }));
-  assert.equal(requests.length, 3, 'Staging must not send Telegram messages');
-  console.log('PASS: booking alerts on paid deposits with time, customer and admin link; no alerts for approvals, owner bookings, expiries, retries or staging.');
+  await notify(event('staging-balance', job, { ...job, payments: [stripe] }));
+  assert.equal(requests.length, 6, 'Staging must not send Telegram messages');
+  console.log('PASS: alerts on online balance payments and paid deposits with time, customer and admin link; no alerts for approvals, owner bookings, expiries, retries or staging.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
