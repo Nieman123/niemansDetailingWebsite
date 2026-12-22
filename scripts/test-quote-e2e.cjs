@@ -34,12 +34,12 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => document.querySelector('#addon-status').textContent.startsWith('Saved'));
     const saved = (await ref.get()).data();
     assert.deepEqual(saved.addons, ['wax', 'pethair']);
-    assert.equal(saved.quoted_total, 420);
+    assert.equal(saved.quoted_total, 465);
     assert.equal(saved.phone_normalized, '+18285550123');
     await page.reload();
     await page.locator('#addon-section').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-addon="wax"]').getAttribute('aria-pressed'), 'true');
-    assert((await page.locator('#saved-quote').innerText()).includes('$420'));
+    assert((await page.locator('#saved-quote').innerText()).includes('$465'));
     assert.deepEqual(errors, []);
     console.log('PASS: real browser → Hosting rewrite → Function → Firestore → thank-you → add-on update → reload, with a deduplicated Ads transaction ID.');
   } finally {

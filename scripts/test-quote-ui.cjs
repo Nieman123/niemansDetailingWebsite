@@ -25,7 +25,7 @@ const fs = require('node:fs');
      if(failSave) {failSave=false; return route.fulfill({status:500,json:{ok:false}});}
      addons=body.addons;
     }
-    return route.fulfill({json:{ok:true,vehicle:'sedan',service:'full',addons,quoted_total:300+addons.reduce((s,k)=>s+({wax:25,pethair:30,soiled:40,headlights:75}[k]),0),addon_prices:{wax:25,pethair:30,soiled:40,headlights:75}}});
+    return route.fulfill({json:{ok:true,vehicle:'sedan',service:'full',addons,quoted_total:300+addons.reduce((s,k)=>s+({wax:75,pethair:30,soiled:40,headlights:75}[k]),0),addon_prices:{wax:75,pethair:30,soiled:40,headlights:75}}});
    }
    return route.continue();
   });
@@ -75,7 +75,7 @@ const fs = require('node:fs');
  await main.page.waitForFunction(()=>document.querySelector('#addon-status').textContent.includes('didn’t save'));
  await main.page.locator('#save-addons').click();
  await main.page.waitForFunction(()=>document.querySelector('#addon-status').textContent.startsWith('Saved'));
- assert((await main.page.locator('#saved-quote').innerText()).includes('$325'));
+ assert((await main.page.locator('#saved-quote').innerText()).includes('$375'));
  await main.page.reload();
  await main.page.locator('#addon-section').waitFor({state:'visible'});
  assert.equal(await main.page.locator('[data-addon="wax"]').getAttribute('aria-pressed'),'true');

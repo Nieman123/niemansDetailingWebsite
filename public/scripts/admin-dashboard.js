@@ -322,6 +322,11 @@ function leadStatus(lead) {
   return String(lead.status || "new").toLowerCase();
 }
 
+const addonLabels = {
+  wax: "Premium Sealant", pethair: "Pet hair", soiled: "Heavy soil", headlights: "Headlight restoration",
+  odor: "Odor treatment", engine: "Engine bay", ceramic: "Ceramic consult",
+};
+
 function serviceLabel(lead) {
   const map = {
     quick: "Quick Once Over",
@@ -596,7 +601,7 @@ function showLeadDetails(lead) {
   }
 
   if (els.detailBody) {
-    const addonText = Array.isArray(lead.addons) && lead.addons.length ? lead.addons.join(", ") : "None";
+    const addonText = Array.isArray(lead.addons) && lead.addons.length ? lead.addons.map((addon) => addonLabels[addon] || addon).join(", ") : "None";
     els.detailBody.innerHTML = detailRowsHtml([
       { label: "Service", value: serviceLabel(lead) },
       { label: "Vehicle", value: vehicleLabel(lead) },
