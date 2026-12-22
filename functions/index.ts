@@ -184,9 +184,9 @@ const BASE: Record<Vehicle, Partial<Record<Service, number>>> = {
   van_3row: { quick: 300, full: 400, interior_only: 300 },
 };
 const ADDONS: Record<Addon, Record<Vehicle, number>> = {
-  // Same price for every size as in "Customize your detail" (appointment-options.ts). The key stays "wax" for saved leads.
+  // Premium Sealant is the same price for every size as in "Customize your detail" (appointment-options.ts). The key stays "wax" for saved leads.
   wax: { sedan: 75, suv_truck: 75, van_3row: 75 },
-  pethair: { sedan: 30, suv_truck: 40, van_3row: 50 },
+  pethair: { sedan: 75, suv_truck: 75, van_3row: 75 },
   odor: { sedan: 35, suv_truck: 45, van_3row: 55 },
   engine: { sedan: 25, suv_truck: 25, van_3row: 30 },
   soiled: { sedan: 40, suv_truck: 60, van_3row: 80 },

@@ -50,11 +50,11 @@ const event = (id, before, after) => ({
 (async () => {
   assert.equal(triggerOptions.document, 'leads/{leadId}');
   assert.equal(triggerOptions.retry, true);
-  const updated = { ...lead, addons: ['wax', 'pethair'], quoted_total: 405 };
+  const updated = { ...lead, addons: ['wax', 'pethair'], quoted_total: 450 };
   await notify(event('added', lead, updated));
   assert.equal(requests.length, 1);
   assert.equal(requests[0].chat_id, 'test-chat');
-  for (const text of ['Quote updated:', 'Test Customer', '+18285550123', 'Added: Pet Hair, Premium Sealant', 'Previous total: $300', 'Updated total: $405', 'https://example.test/admin/index.html?id=test-lead']) {
+  for (const text of ['Quote updated:', 'Test Customer', '+18285550123', 'Added: Pet Hair, Premium Sealant', 'Previous total: $300', 'Updated total: $450', 'https://example.test/admin/index.html?id=test-lead']) {
     assert(requests[0].text.includes(text), text);
   }
   assert(!requests[0].text.includes('Removed:'));

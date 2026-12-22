@@ -168,7 +168,7 @@ export function jobWorkspace(record, request, refresh, report) {
     const final = inputField(form, "final", "Final total ($)", { type: "number", step: .01, min: record.paidDeposit / 100 },
       record.estimateCents == null ? "" : (record.estimateCents / 100).toFixed(2));
     const invoice = inputField(form, "invoice", "Itemized charges (optional)", { tag: "textarea", rows: 3, maxLength: 4200,
-      placeholder: "Full detail | 300.00\nPet hair | 25.00\nDiscount | -10.00" });
+      placeholder: "Full detail | 300.00\nPet hair | 75.00\nDiscount | -10.00" });
     const accepted = inputField(form, "scopeAccepted", "Customer approved any price increase", { type: "checkbox" });
     const autoInvite = record.email && /\b(full detail|the works)\b/i.test(record.service)
       ? inputField(form, "maintenanceInviteAfterPayment", "Email a maintenance invitation after full payment (customer agreed)", { type: "checkbox" })
@@ -312,10 +312,11 @@ export function privateNotesCard(record, request) {
   return card;
 }
 
-// Quick-add charges by vehicle size, in dollars. Premium Sealant and Overnight Odor Refresh cost the same for
+// Quick-add charges by vehicle size, in dollars. Pet hair is $75 for every size, matching the quote add-ons
+// (functions/index.ts). Premium Sealant and Overnight Odor Refresh cost the same for
 // every size, matching "Customize your detail" (functions/appointment-options.ts).
 const addOnPrices = {
-  "Pet hair": { sedan: 30, suv_truck: 40, van_3row: 50 },
+  "Pet hair": { sedan: 75, suv_truck: 75, van_3row: 75 },
   "Heavy soil": { sedan: 40, suv_truck: 60, van_3row: 80 },
   "Premium Sealant": { sedan: 75, suv_truck: 75, van_3row: 75 },
   "Overnight Odor Refresh": { sedan: 40, suv_truck: 40, van_3row: 40 },
