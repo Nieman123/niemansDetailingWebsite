@@ -1,4 +1,5 @@
 import { shortMoney } from "./appointment-utils.mjs?v=20261221";
+import { isFullDetail, pricesFor } from "./bundle-price.mjs";
 
 // Customer add-ons on /schedule: more services for the first vehicle, and more vehicles with their own
 // services. The main service and first vehicle stay in the existing pickers; this adds everything after them.
@@ -10,15 +11,14 @@ const make = (tag, props = {}, ...children) => {
   return node;
 };
 
-const pricesOf = service => service.vehiclePrices ?? { sedan: service.cents, suv_truck: service.cents, van_3row: service.cents };
-export const priceRange = (service, size) => {
-  const prices = pricesOf(service);
+export const priceRange = (service, size, withFullDetail = false) => {
+  const prices = pricesFor(service, withFullDetail);
   if (size && prices[size] != null) return { min: prices[size], max: prices[size] };
   const values = Object.values(prices);
   return { min: Math.min(...values), max: Math.max(...values) };
 };
-const priceText = (service, size) => {
-  const { min, max } = priceRange(service, size);
+const priceText = (service, size, withFullDetail) => {
+  const { min, max } = priceRange(service, size, withFullDetail);
   return min === max ? shortMoney(min) : "from " + shortMoney(min);
 };
 
@@ -36,16 +36,30 @@ export function bookingExtras(container, { services, mainService, mainSize, onCh
   function chip(service, size, checked) {
     const input = make("input", { type: "checkbox", className: "sr-only", value: service.id, checked });
     const price = make("small", { textContent: priceText(service, size) });
-    input.addEventListener("change", onChange);
+    input.addEventListener("change", () => { reprice(); onChange(); });
     return make("label", { className: "booking-extras__chip" }, input, make("span", { textContent: service.name }), price);
   }
   const checkedIn = host => new Set([...host.querySelectorAll("input[type=checkbox]:checked")].map(input => input.value));
+
+  // Prices that drop when the same vehicle also gets a full detail follow the current picks.
+  function repriceChips(host, size, main) {
+    const picked = checkedIn(host);
+    const full = isFullDetail(main) || services.some(service => picked.has(service.id) && isFullDetail(service));
+    for (const input of host.querySelectorAll("input")) {
+      input.parentElement.querySelector("small").textContent = priceText(services.find(service => service.id === input.value), size, full);
+    }
+  }
+  function reprice() {
+    repriceChips(firstChips, mainSize(), mainService());
+    for (const block of extraHost.children) block.reprice();
+  }
 
   // Add-ons for the first vehicle: every service except the main one, priced for its size.
   function renderFirst() {
     const keep = checkedIn(firstChips);
     const main = mainService()?.id;
     firstChips.replaceChildren(...services.filter(service => service.id !== main).map(service => chip(service, mainSize(), keep.has(service.id))));
+    repriceChips(firstChips, mainSize(), mainService());
   }
 
   function vehicleBlock() {
@@ -62,11 +76,13 @@ export function bookingExtras(container, { services, mainService, mainSize, onCh
     const renderChips = () => {
       const keep = checkedIn(chips);
       chips.replaceChildren(...services.map(service => chip(service, size(), keep.has(service.id))));
+      repriceChips(chips, size());
     };
     sizeRow.addEventListener("change", () => { renderChips(); onChange(); });
     about.addEventListener("input", onChange);
     remove.addEventListener("click", () => { block.remove(); renumber(); onChange(); });
     block.read = () => ({ size: size(), vehicle: about.value.trim(), serviceIds: [...checkedIn(chips)] });
+    block.reprice = () => repriceChips(chips, size());
     block.flag = () => sizeRow.querySelector("input");
     renderChips();
     return block;

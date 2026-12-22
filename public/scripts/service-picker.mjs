@@ -84,12 +84,14 @@ export function servicePicker(container, select, services, { valueFor = service 
 
 // Nieman's current bookable services. Durations are starting points to adjust in Settings.
 export const standardServices = [
-  { id: "full", name: "The Works (Full Detail)", featured: true, description: "Interior and exterior, wheels, engine bay, steam cleaning, and TEC582 ceramic spray sealant.", duration: 240, vehiclePrices: { sedan: 30000, suv_truck: 35000, van_3row: 40000 } },
-  { id: "quick", name: "Quick Once Over", description: "Lighter upkeep detail with an SiO₂ spray sealant.", duration: 150, vehiclePrices: { sedan: 20000, suv_truck: 25000, van_3row: 30000 } },
+  { id: "full", name: "The Works (Full Detail)", featured: true, description: "Interior and exterior, wheels, engine bay wash, steam cleaning, and TEC582 ceramic spray sealant.", duration: 240, vehiclePrices: { sedan: 30000, suv_truck: 35000, van_3row: 40000 } },
+  { id: "quick", name: "Quick Once Over", description: "Lighter one-time detail with an SiO₂ spray sealant.", duration: 150, vehiclePrices: { sedan: 20000, suv_truck: 25000, van_3row: 30000 } },
   { id: "interior_only", name: "Interior Only", description: "Full interior clean without exterior service.", duration: 180, vehiclePrices: { sedan: 20000, suv_truck: 25000, van_3row: 30000 } },
   { id: "headlights", name: "Headlight Restoration", duration: 90, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 } },
   { id: "trim", name: "Trim Restoration", duration: 120, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 } },
   { id: "new_car", name: "New Car Decontamination", duration: 180, vehiclePrices: { sedan: 12500, suv_truck: 12500, van_3row: 12500 } },
   { id: "hard_water", name: "Hard Water Spot Removal", duration: 90, vehiclePrices: { sedan: 8000, suv_truck: 8000, van_3row: 8000 } },
-  { id: "monthly_mini", name: "Monthly Mini", description: "Maintenance visit within 60 days of a full detail.", duration: 75, vehiclePrices: { sedan: 10000, suv_truck: 14000, van_3row: 14000 } },
+  { id: "monthly_mini", name: "Maintenance Wash", description: "Wash, quick vacuum and wipe-down within 60 days of a full detail.", duration: 75, vehiclePrices: { sedan: 10000, suv_truck: 14000, van_3row: 14000 } },
+  { id: "maintenance_detail", name: "Maintenance Detail", description: "Monthly detail to bring it back, within 60 days of a full detail.", duration: 150, vehiclePrices: { sedan: 20000, suv_truck: 22500, van_3row: 25000 } },
+  { id: "engine_bay", name: "Engine Bay Detail", description: "Degreased, scrubbed, dried and dressed. $50 with a full detail.", duration: 60, fullDetailCents: 5000, vehiclePrices: { sedan: 12000, suv_truck: 12000, van_3row: 12000 } },
 ];

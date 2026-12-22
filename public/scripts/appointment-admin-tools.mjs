@@ -1,6 +1,7 @@
 import { appointmentMoney, appointmentTime, detailOptionPicks, easternStart, fillDurationSelect, taxOn, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
 import { jobPhotoBoard, jobPhotosSection } from "./appointment-photos.mjs?v=20261205b";
-import { standardServices } from "./service-picker.mjs?v=20261222b";
+import { standardServices } from "./service-picker.mjs?v=20261223";
+import { isFullDetail } from "./bundle-price.mjs";
 import { easternInput, slotCalendar, slotPicker } from "./slot-picker.mjs?v=20261221";
 import { showTimeCheck, showTimeCheckMessage } from "./owner-time-check.mjs";
 
@@ -320,7 +321,7 @@ const addOnPrices = {
   "Heavy soil": { sedan: 40, suv_truck: 60, van_3row: 80 },
   "Premium Sealant": { sedan: 75, suv_truck: 75, van_3row: 75 },
   "Overnight Odor Refresh": { sedan: 40, suv_truck: 40, van_3row: 40 },
-  "Engine bay": { sedan: 25, suv_truck: 25, van_3row: 30 },
+  "Engine bay detail": { sedan: 120, suv_truck: 120, van_3row: 120, withFullDetail: 50 },
   "Headlights": { sedan: 120, suv_truck: 120, van_3row: 120 },
 };
 const noteChips = ["Pet hair", "Heavy soil", "Stains noted", "Paint damage noted", "Customer not home", "Keys with customer", "No water access", "No power access"];
@@ -621,8 +622,9 @@ export function jobScreen(record, request, refresh, report) {
   saved.forEach(line => lineRow(line.description, line.cents ? (line.cents / 100).toFixed(2) : ""));
   const addOns = elm("div", "", "job-chips");
   for (const [label, prices] of Object.entries(addOnPrices)) {
-    const chip = Object.assign(elm("button", `+ ${label} $${prices[size]}`, "job-chip job-chip--gold"), { type: "button" });
-    chip.onclick = () => { lineRow(label, prices[size].toFixed(2)); update(); };
+    const price = isFullDetail({ name: record.service }) && prices.withFullDetail ? prices.withFullDetail : prices[size];
+    const chip = Object.assign(elm("button", `+ ${label} $${price}`, "job-chip job-chip--gold"), { type: "button" });
+    chip.onclick = () => { lineRow(label, price.toFixed(2)); update(); };
     addOns.append(chip);
   }
   const custom = Object.assign(elm("button", "+ Custom line", "job-chip"), { type: "button" });
@@ -955,6 +957,9 @@ export function setupBookingSettings(form, request, report) {
       const amount = service.vehiclePrices?.[key] ?? service.cents;
       price.value = amount == null ? "" : (amount / 100).toFixed(2);
     }
+    const bundled = control(pricing, "fullDetailPrice", "With a full detail ($, optional)", document.createElement("input"), false);
+    Object.assign(bundled, { type: "number", min: "1", max: "100000", step: ".01", inputMode: "decimal" });
+    bundled.value = service.fullDetailCents == null ? "" : (service.fullDetailCents / 100).toFixed(2);
     const extra = elm("div", "", "service-extra");
     const description = control(extra, "description", "Short description (optional)", document.createElement("input"), false);
     description.maxLength = 140;
@@ -968,7 +973,7 @@ export function setupBookingSettings(form, request, report) {
     const title = elm("strong", ""), price = elm("span", "");
     heading.append(title, price);
     const summarize = () => {
-      const amounts = [...pricing.querySelectorAll("input")].map(input => Number(input.value)).filter(Boolean);
+      const amounts = [...pricing.querySelectorAll("input")].filter(input => input !== bundled).map(input => Number(input.value)).filter(Boolean);
       const low = Math.min(...amounts), high = Math.max(...amounts);
       title.textContent = name.value.trim() || "New service";
       price.textContent = !amounts.length ? "" : low === high ? "$" + low : `$${low} to $${high}`;
@@ -1035,6 +1040,7 @@ export function setupBookingSettings(form, request, report) {
       return {
         id: values.id, name: values.name, duration: Number(values.duration), cents: vehiclePrices.sedan, vehiclePrices,
         ...(values.featured ? { featured: true } : {}), ...(values.description ? { description: values.description } : {}),
+        ...(values.fullDetailPrice ? { fullDetailCents: cents(values.fullDetailPrice) } : {}),
       };
     });
     button.disabled = true;

@@ -3,10 +3,11 @@ import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from
 import { easternInput, slotPicker } from "./slot-picker.mjs?v=20261221";
 import { showTimeCheck } from "./owner-time-check.mjs";
 import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsText, easternStart, fillDurationSelect, taxRateLabel, shortMoney, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
-import { servicePicker } from "./service-picker.mjs?v=20261222b";
+import { servicePicker } from "./service-picker.mjs?v=20261223";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
-import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261222c";
+import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs?v=20261223";
+import { pricesFor } from "./bundle-price.mjs";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261223";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -182,7 +183,7 @@ function checkStart() {
 function primaryItem() {
   const service = services.find(item => item.name === fields.service.value);
   const vehicleType = fields.vehicleType.value;
-  const prices = service?.vehiclePrices;
+  const prices = service && pricesFor(service, extras.hasFullDetail(0));
   const price = vehicleType ? prices?.[vehicleType] : prices && new Set(Object.values(prices)).size === 1 ? prices.sedan : undefined;
   return {
     ...(service?.id ? { serviceId: service.id } : {}), name: fields.service.value, vehicleIndex: 0,
@@ -205,15 +206,11 @@ function syncLength() {
 }
 const extras = itemsEditor(byId("owner-extra-items"), {
   firstVehicle: "external",
-  vehicleOne: () => ({ vehicleType: fields.vehicleType.value, vehicle: fields.vehicle.value.trim() }),
+  vehicleOne: () => ({ vehicleType: fields.vehicleType.value, vehicle: fields.vehicle.value.trim(), service: fields.service.value }),
   onChange() { syncEstimate(); syncLength(); refreshCalendar(); },
 });
-fields.service.onchange = () => {
-  syncLength();
-  syncEstimate();
-  refreshCalendar();
-};
-fields.vehicleType.onchange = () => { extras.refresh(); syncEstimate(); servicePickerView?.refreshPrices(); };
+fields.service.onchange = () => extras.refresh();
+fields.vehicleType.onchange = () => { extras.refresh(); servicePickerView?.refreshPrices(); };
 fields.durationMinutes.addEventListener("change", refreshCalendar);
 fields.start.addEventListener("input", () => {
   selectedSlot = null;

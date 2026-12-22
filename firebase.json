@@ -197,6 +197,11 @@
         "type": 301
       },
       {
+        "source": "/services/monthly-mini",
+        "destination": "/services/maintenance-wash",
+        "type": 301
+      },
+      {
         "source": "/links/index.html",
         "destination": "/links",
         "type": 301
