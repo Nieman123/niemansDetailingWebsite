@@ -10,27 +10,6 @@
     document.head.appendChild(errorReport);
   }
 
-  // Meta (Facebook) pixel: page views on every public page, so Facebook ads can measure visits and purchases.
-  // Like Google, it only reports from the production domain. Gift card purchases are sent from gift-cards.mjs.
-  var META_PIXEL_ID = '29522799194038474';
-  if (location.origin === 'https://niemansdetailing.com' && !window.fbq) {
-    var fbq = window.fbq = function () {
-      if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments);
-      else fbq.queue.push(arguments);
-    };
-    if (!window._fbq) window._fbq = fbq;
-    fbq.push = fbq;
-    fbq.loaded = true;
-    fbq.version = '2.0';
-    fbq.queue = [];
-    var pixel = document.createElement('script');
-    pixel.async = true;
-    pixel.src = 'https://connect.facebook.net/en_US/fbevents.js';
-    document.head.appendChild(pixel);
-    fbq('init', META_PIXEL_ID);
-    fbq('track', 'PageView');
-  }
-
   if (typeof window.trackEvent !== 'function') {
     window.trackEvent = function (category, action, label) {
       var clean = function (value) {

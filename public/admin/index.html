@@ -10,19 +10,19 @@
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <style>
     :root {
-      --bg: #0e0f10;
-      --card: #171a1d;
-      --panel: #0a0b0d;
-      --text: #f2f4f8;
-      --muted: #9ca3af;
-      --border: #2d3342;
-      --brand: #f59e0b;
-      --danger: #ef4444;
-      --ok: #34d399;
-      --warn: #fbbf24;
-      --contacted: #38bdf8;
-      --booked: #22c55e;
-      --archived: #9ca3af;
+      --bg: var(--nd-bg);
+      --card: var(--nd-surface);
+      --panel: var(--nd-bg-raised);
+      --text: var(--nd-text);
+      --muted: var(--nd-text-2);
+      --border: var(--nd-line);
+      --brand: var(--nd-purple);
+      --danger: var(--nd-danger);
+      --ok: var(--nd-success);
+      --warn: var(--nd-warning);
+      --contacted: var(--nd-purple-text);
+      --booked: var(--nd-success);
+      --archived: var(--nd-muted);
     }
 
     * {
@@ -80,7 +80,7 @@
       padding: 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      background: #121419;
+      background: var(--nd-bg-raised);
     }
 
     .filters .split {
@@ -101,7 +101,7 @@
     select,
     textarea {
       width: 100%;
-      background: #050505;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 10px;
@@ -132,7 +132,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
-      background: #121419;
+      background: var(--nd-bg-raised);
     }
 
     .summary-card .label {
@@ -179,11 +179,11 @@
     }
 
     .lead-item:hover {
-      background: rgba(255, 255, 255, 0.04);
+      background: var(--nd-surface);
     }
 
     .lead-item-active {
-      background: rgba(245, 158, 11, 0.12);
+      background: var(--nd-surface-3);
       border-left: 3px solid var(--brand);
       padding-left: 9px;
     }
@@ -217,7 +217,7 @@
     .pill {
       display: inline-flex;
       align-items: center;
-      border-radius: 999px;
+      border-radius: 6px;
       padding: 3px 8px;
       font-size: 0.72rem;
       font-weight: 700;
@@ -225,39 +225,39 @@
     }
 
     .pill-status {
-      background: rgba(251, 191, 36, 0.18);
+      background: var(--nd-surface-3);
       color: var(--warn);
-      border-color: rgba(251, 191, 36, 0.35);
+      border-color: transparent;
     }
 
     .pill-new {
-      background: rgba(251, 191, 36, 0.18);
+      background: var(--nd-surface-3);
       color: var(--warn);
-      border-color: rgba(251, 191, 36, 0.35);
+      border-color: transparent;
     }
 
     .pill-contacted {
-      background: rgba(56, 189, 248, 0.18);
+      background: var(--nd-surface-3);
       color: var(--contacted);
-      border-color: rgba(56, 189, 248, 0.35);
+      border-color: transparent;
     }
 
     .pill-booked {
-      background: rgba(34, 197, 94, 0.18);
+      background: var(--nd-surface-3);
       color: var(--booked);
-      border-color: rgba(34, 197, 94, 0.35);
+      border-color: transparent;
     }
 
     .pill-archived {
-      background: rgba(156, 163, 175, 0.18);
+      background: var(--nd-surface);
       color: var(--archived);
-      border-color: rgba(156, 163, 175, 0.35);
+      border-color: var(--nd-line);
     }
 
     .pill-spam {
-      background: rgba(239, 68, 68, 0.18);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
+      background: var(--nd-surface-3);
+      color: var(--nd-danger);
+      border-color: transparent;
     }
 
     .btn {
@@ -275,11 +275,11 @@
 
     .btn-primary {
       background: var(--brand);
-      color: #111;
+      color: #fff;
     }
 
     .btn-primary:hover {
-      background: #d97706;
+      background: var(--nd-purple-hover);
     }
 
     .btn-ghost {
@@ -294,7 +294,7 @@
     }
 
     .btn-action {
-      background: #121419;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--border);
       color: var(--text);
     }
@@ -305,14 +305,14 @@
     }
 
     .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      color: #fecaca;
-      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: var(--nd-surface-3);
+      color: var(--nd-danger);
+      border: 1px solid transparent;
     }
 
     .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.24);
-      border-color: rgba(239, 68, 68, 0.7);
+      background: var(--nd-surface-3);
+      border-color: transparent;
     }
 
     .sidebar-footer {
@@ -337,16 +337,16 @@
 
     .empty-state {
       border: 1px dashed var(--border);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 24px;
       text-align: center;
       color: var(--muted);
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--nd-surface);
     }
 
     .detail-card {
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 10px;
       background: var(--card);
       padding: 18px;
       display: grid;
@@ -379,7 +379,7 @@
     .funnel-metric {
       border: 1px solid var(--border);
       border-radius: 10px;
-      background: #121419;
+      background: var(--nd-bg-raised);
       padding: 8px 10px;
     }
 
@@ -404,7 +404,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px;
-      background: #121419;
+      background: var(--nd-bg-raised);
       display: grid;
       gap: 6px;
     }
@@ -424,8 +424,8 @@
 
     .funnel-bar {
       height: 10px;
-      border-radius: 999px;
-      background: #08090d;
+      border-radius: 6px;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--border);
       overflow: hidden;
     }
@@ -434,7 +434,7 @@
       display: block;
       height: 100%;
       width: 0%;
-      background: var(--nd-purple, #6b3fd8);
+      background: var(--nd-purple, var(--nd-purple-text));
     }
 
     .funnel-empty {
@@ -485,7 +485,7 @@
       grid-template-columns: 170px 1fr;
       gap: 8px;
       padding: 7px 0;
-      border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+      border-bottom: 1px dashed var(--nd-line);
     }
 
     .detail-grid .row:last-child {
@@ -508,8 +508,8 @@
       padding: 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #101217;
-      color: #d6dbe7;
+      background: var(--nd-bg-raised);
+      color: var(--nd-text);
       max-height: 220px;
       overflow: auto;
       font-size: 0.8rem;
@@ -535,19 +535,19 @@
       position: fixed;
       right: 18px;
       bottom: 18px;
-      background: #111;
+      background: var(--nd-bg-raised);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 8px;
       padding: 9px 13px;
       z-index: 1000;
       font-size: 0.9rem;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      box-shadow: none;
     }
 
     #admin-status[data-type="error"] {
-      color: #fecaca;
-      border-color: rgba(239, 68, 68, 0.7);
+      color: var(--nd-danger);
+      border-color: transparent;
     }
 
     #lead-list-empty {
@@ -578,7 +578,7 @@
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      background: #121419;
+      background: var(--nd-bg-raised);
       color: var(--text);
       font-size: 0.9rem;
       font-weight: 700;
@@ -617,9 +617,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 14px;
+      border-radius: 10px;
       color: oklch(96% 0.018 82);
-      background: var(--nd-surface-2, #1e1a37);
+      background: var(--nd-surface-2, var(--nd-bg-raised));
     }
 
     .vacation-preview-icon svg {
@@ -697,16 +697,14 @@
       }
     }
   </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
-  <link rel="stylesheet" href="/styles/workspace.css?v=20261214d">
-  <link rel="stylesheet" href="/styles/admin-records.css?v=20261206u">
-  <meta name="theme-color" content="#0a0912">
+<link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/brand.css?v=20261221">
+  <link rel="stylesheet" href="/styles/workspace.css?v=20261221">
+  <link rel="stylesheet" href="/styles/admin-records.css?v=20261221">
+  <meta name="theme-color" content="#000000">
   <link rel="manifest" href="/admin/appointments.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
-  <script src="/scripts/admin-shell.js?v=20261214"></script>
+  <script src="/scripts/admin-shell.js?v=20261221"></script>
 </head>
 
 <body class="owner-app records-app" data-records="Leads"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="index"></nav><script>NDShell.renderNav()</script></header>
@@ -820,8 +818,7 @@
 
       <div class="sidebar-footer">
         <div>
-          User: <span id="admin-user-email">-</span><br />
-          ID: <span id="admin-uid" style="font-family:monospace;opacity:0.75">-</span>
+          <span id="admin-user-email">-</span><span id="admin-uid" hidden>-</span>
         </div>
         <button id="sign-out-btn" type="button" class="btn btn-ghost">Sign Out</button>
       </div>
@@ -830,7 +827,7 @@
     <main class="main">
       <div class="main-content">
 
-        <details class="work-disclosure"><summary>Quote performance</summary><section id="quote-funnel-card" class="detail-card funnel-card">
+        <details class="work-disclosure"><summary>Quote page performance</summary><section id="quote-funnel-card" class="detail-card funnel-card">
           <header class="funnel-head">
             <div>
               <h3>Quote Page Funnel</h3>
@@ -877,7 +874,7 @@
           </header>
 
           <section class="detail-section">
-            <h4>Lead Details</h4>
+            <h4>What they asked for</h4>
             <div id="lead-detail-body" class="detail-grid"></div>
           </section>
 
@@ -922,7 +919,7 @@
     </main>
   </div>
 
-  <script type="module" src="/scripts/admin-dashboard.js?v=20261013"></script>
+  <script type="module" src="/scripts/admin-dashboard.js?v=20261221"></script>
 <script type="module" src="/scripts/workspace.mjs?v=20261204b"></script>
 </body>
 

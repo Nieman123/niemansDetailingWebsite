@@ -173,12 +173,10 @@
   }
   </script>
 <!-- site:head -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261214seo">
+  <link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/brand.css?v=20261221">
   <!-- /site:head -->
-  <link rel="stylesheet" href="/styles/service-page.css?v=20261214seo">
+  <link rel="stylesheet" href="/styles/service-page.css?v=20261221">
 </head>
 
 <body class="nd has-action-bar">
@@ -323,7 +321,7 @@
   </main>
   <!-- site:footer -->
   <footer class="site-footer">
-    <div class="container">
+    <div class="site-footer__band"><div class="container">
       <div class="site-footer__cta">
         <div>
           <h2>Ready for that showroom shine?</h2>
@@ -334,6 +332,8 @@
           <a class="btn btn-ghost btn-lg" href="/quote" data-track="Footer Quote">Get my price</a>
         </div>
       </div>
+    </div></div>
+    <div class="container">
       <div class="site-footer__grid">
         <div class="site-footer__brand">
           <img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman's Detailing" width="300" height="30" loading="lazy">
@@ -374,7 +374,7 @@
       </div>
       <div class="site-footer__bottom">
         <span>© <span data-year>2026</span> Nieman's Detailing</span>
-        <span><a href="/faq">FAQ</a> · <a href="/blog">Blog</a> · <a href="/gift-cards">Gift cards</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+        <span class="site-footer__links"><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/gift-cards">Gift cards</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
       </div>
     </div>
   </footer>
@@ -385,7 +385,8 @@
   </div>
   <!-- /site:footer -->
 <!-- site:scripts -->
-  <script defer src="/scripts/site.js?v=20261213"></script>
+  <script defer src="/scripts/meta-pixel.js?v=20261221"></script>
+  <script defer src="/scripts/site.js?v=20261221"></script>
   <!-- /site:scripts -->
 </body>
 

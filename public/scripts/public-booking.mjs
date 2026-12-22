@@ -1,9 +1,9 @@
 import { appointmentsEnabled, auth } from "./firebase-client.js";
-import { slotPicker } from "./slot-picker.mjs";
-import { servicePicker } from "./service-picker.mjs";
-import { appointmentRequest, appointmentMoney, appointmentTime, durationLabel, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs";
+import { slotPicker } from "./slot-picker.mjs?v=20261221";
+import { servicePicker } from "./service-picker.mjs?v=20261221";
+import { appointmentRequest, shortMoney, appointmentTime, durationLabel, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
 import { rememberBooking } from "./booking-analytics.mjs";
-import { bookingExtras, priceRange } from "./booking-extras.mjs";
+import { bookingExtras, priceRange } from "./booking-extras.mjs?v=20261221";
 
 const el = id => document.getElementById(id);
 const form = el("public-booking");
@@ -67,7 +67,7 @@ function showSummary() {
   // Each service is priced for its vehicle's size; one without a size counts as its price range.
   const ranges = items.map((item, index) => index === 0 && quoted ? { min: quote.estimateCents, max: quote.estimateCents } : priceRange(serviceFor(item), item.vehicleType));
   const min = ranges.reduce((total, range) => total + range.min, 0), max = ranges.reduce((total, range) => total + range.max, 0);
-  const estimate = min === max ? appointmentMoney(min) : appointmentMoney(min) + " to " + appointmentMoney(max);
+  const estimate = min === max ? shortMoney(min) : shortMoney(min) + " to " + shortMoney(max);
   fields.vehicleType.required = mainRange.min !== mainRange.max || items.some(item => item.vehicleIndex === 0 && (() => { const range = priceRange(serviceFor(item)); return range.min !== range.max; })());
   const duration = items.reduce((total, item) => total + serviceFor(item).duration, 0);
   const several = new Set(items.map(item => item.vehicleIndex)).size > 1;
@@ -78,11 +78,11 @@ function showSummary() {
     const name = serviceFor(item).name + (several ? ` (vehicle ${item.vehicleIndex + 1})` : "");
     const row = document.createElement("li");
     row.append(Object.assign(document.createElement("span"), { textContent: name }),
-      Object.assign(document.createElement("span"), { textContent: range.min === range.max ? appointmentMoney(range.min) : "from " + appointmentMoney(range.min) }));
+      Object.assign(document.createElement("span"), { textContent: range.min === range.max ? shortMoney(range.min) : "from " + shortMoney(range.min) }));
     return row;
   })));
   const length = durationLabel(duration);
-  const deposit = depositWaived ? "No deposit" : appointmentMoney(options.depositCents);
+  const deposit = depositWaived ? "No deposit" : shortMoney(options.depositCents);
   // Sales tax goes on the final invoice, so the estimate is shown before tax with the rate beside it.
   const taxRate = options.salesTax?.enabled ? options.salesTax.rateBasisPoints : 0;
   const plusTax = taxRate ? " + tax" : "";
@@ -93,13 +93,28 @@ function showSummary() {
   el("summary-price").textContent = estimate;
   el("summary-deposit").textContent = deposit;
   const depositFact = depositWaived ? "no deposit (returning customer)" : deposit + " deposit";
-  el("service-facts").textContent = length + " · " + estimate + plusTax + " estimated · " + depositFact;
-  el("contact-cost").textContent = el("summary-service").textContent + " · " + estimate + plusTax + " estimated · " + depositFact;
+  el("contact-cost").replaceChildren(...[el("summary-service").textContent, length, estimate + plusTax, depositFact].map((textContent, index) =>
+    Object.assign(document.createElement("li"), { textContent, className: index === 2 ? "is-price" : "" })));
+  const icon = el("summary-vehicle");
+  icon.toggleAttribute("hidden", !vehicle);
+  if (vehicle) icon.firstElementChild.setAttribute("href", "/images/vehicles.svg?v=4#" + vehicle);
+  el("bar-price").textContent = min === max ? estimate : "From " + shortMoney(min);
+  el("bar-service").textContent = el("summary-service").textContent + ", " + length;
+  updateBar();
   el("deposit-note").textContent = depositWaived
     ? "Welcome back! As a returning customer you don't need a deposit. Nieman reviews your request and texts to confirm."
     : "The deposit goes toward your total. Nieman reviews your request after payment and texts to confirm.";
   el("summary-time").textContent = start ? appointmentTime({ start, end: start + duration * 60000 }) : "Choose a date and start time.";
 }
+// The phone bar names the next step and jumps to it. Details have their own button, so it steps aside there.
+function updateBar() {
+  el("booking-bar").hidden = !service || !el("contact-step").hidden;
+  el("bar-next").textContent = fields.vehicleType.required && !fields.vehicleType.value ? "Choose your car" : "Pick a time";
+}
+el("bar-next").onclick = () => {
+  const target = fields.vehicleType.required && !fields.vehicleType.value ? el("booking-vehicle") : el("schedule-calendar");
+  target.scrollIntoView({ block: "start", behavior: calmMotion.matches ? "auto" : "smooth" });
+};
 const vehicleChoices = [...document.querySelectorAll('[name="vehicleChoice"]')];
 const syncVehicle = () => vehicleChoices.forEach(input => { input.checked = input.value === fields.vehicleType.value; });
 vehicleChoices.forEach(input => input.addEventListener("change", () => {
@@ -150,11 +165,11 @@ function loadMonth() {
   service = options.services.find(item => item.id === fields.serviceId.value);
   el("schedule-calendar").hidden = !service;
   el("booking-vehicle").hidden = false;
-  el("service-facts").hidden = !service;
   el("schedule-summary").hidden = !service;
   el("booking-extras-field").hidden = !service || options.services.length < 2;
   extras?.refresh();
   if (!service) {
+    updateBar();
     state.textContent = "Choose a service to see available times.";
     return;
   }
@@ -165,6 +180,7 @@ el("change-time").onclick = () => {
   el("contact-step").hidden = true;
   el("pick-time").hidden = false;
   showStep(0);
+  updateBar();
   calendar.focusTime();
 };
 fields.serviceId.onchange = loadMonth;
@@ -252,7 +268,9 @@ async function begin() {
         el("pick-time").hidden = true;
         el("contact-step").hidden = false;
         showStep(1);
-        el("contact-heading").focus();
+        updateBar();
+        el("booking-steps").scrollIntoView({ block: "start", behavior: "auto" });
+        el("contact-heading").focus({ preventScroll: true });
       },
     });
     calendar.setHorizon(options.horizonDays);

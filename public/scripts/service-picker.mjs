@@ -1,4 +1,4 @@
-import { appointmentMoney, durationLabel } from "./appointment-utils.mjs";
+import { shortMoney, durationLabel } from "./appointment-utils.mjs?v=20261221";
 
 // Renders a service catalog as radio cards (featured) and chips (everything else),
 // and keeps a native <select> in sync so existing form code keeps reading select.value.
@@ -15,10 +15,10 @@ export function servicePicker(container, select, services, { valueFor = service 
   function priceText(service) {
     const prices = service.vehiclePrices ?? { sedan: service.cents };
     const chosen = vehicle();
-    if (chosen && prices[chosen] != null) return appointmentMoney(prices[chosen]);
+    if (chosen && prices[chosen] != null) return shortMoney(prices[chosen]);
     const values = Object.values(prices);
     const min = Math.min(...values), max = Math.max(...values);
-    return min === max ? appointmentMoney(min) : "From " + appointmentMoney(min);
+    return min === max ? shortMoney(min) : "From " + shortMoney(min);
   }
 
   function option(service, size) {

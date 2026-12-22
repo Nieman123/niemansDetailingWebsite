@@ -2,7 +2,7 @@
 .expense-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .expense-head h2 { margin: 0; }
 .expense-year { margin: 0; min-width: 110px; }
-.expenses-app h3 { margin: 22px 0 6px; font: 700 1.05rem/1.3 var(--nd-font-display); }
+.expenses-app h3 { margin: 22px 0 6px; font: 800 1.05rem/1.3 var(--nd-font-display); }
 
 .expense-add { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 6px; }
 .expense-upload { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -12,12 +12,12 @@
 .expense-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
 .expense-upload:focus-within { outline: 2px solid var(--nd-focus, #f5f2fb); outline-offset: 2px; }
 .expense-tip { margin: 0 0 4px; }
-.expense-progress { min-height: 1.4em; margin: 4px 0 8px; color: var(--nd-gold); font-weight: 600; }
+.expense-progress { min-height: 1.4em; margin: 4px 0 8px; color: var(--nd-purple-text); font-weight: 600; }
 .expense-progress:empty { min-height: 0; margin: 0; }
 .expense-paste { margin-bottom: 16px; }
 .expense-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 16px; }
 
-.expense-callout { display: grid; gap: 6px; margin: 12px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(242, 180, 90, .5); background: var(--nd-warning-tint); }
+.expense-callout { display: grid; gap: 6px; margin: 12px 0; padding: 14px 16px; border-radius: var(--nd-radius-lg); border: 1px solid rgba(242, 180, 90, .5); background: var(--nd-warning-tint); }
 .expense-callout[hidden] { display: none; }
 .expense-callout.quiet { border-color: var(--nd-line, rgba(255,255,255,.12)); background: transparent; }
 .expense-callout strong { color: var(--nd-text); }
@@ -33,14 +33,14 @@
   .expense-edit:has(.expense-receipt:not([hidden])) { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; }
   .expense-receipt { position: sticky; top: 80px; }
 }
-.expense-receipt { margin: 0; padding: 10px; border: 1px solid var(--nd-line); border-radius: 14px; background: var(--nd-bg); }
+.expense-receipt { margin: 0; padding: 10px; border-radius: var(--nd-radius-lg); background: var(--nd-surface); }
 .expense-receipt[hidden] { display: none; }
 .expense-receipt img { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 8px; background: #fff; }
 .expense-line { display: grid; grid-template-columns: minmax(0, 1fr) 190px 110px 44px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .expense-line .field { margin: 0; }
 .expense-line .btn.quiet { min-width: 44px; padding: 0; font-size: 1.3rem; }
 @media (max-width: 640px) {
-  .expense-line { grid-template-columns: minmax(0, 1fr) 100px 44px; padding: 10px; border: 1px solid var(--nd-line); border-radius: 12px; }
+  .expense-line { grid-template-columns: minmax(0, 1fr) 100px 44px; padding: 10px; border: 1px solid var(--nd-line); border-radius: var(--nd-radius); }
   .expense-line > .field:first-child { grid-column: 1 / -1; }
   .expense-tiles { grid-template-columns: minmax(0, 1fr); }
   .expense-tiles .health-tile { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

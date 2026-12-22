@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
     }));
     await page.goto('http://127.0.0.1:5010/quote');
     await page.locator('[data-value="suv_truck"]').click();
-    assert.equal(await page.locator('[data-service-price="full"]').innerText(), 'Starting at $350');
+    assert.equal((await page.locator('[data-service-price="full"]').innerText()).replace(/\s+/g, ' '), 'Starting at $350');
     await page.locator('[data-value="full"]').click();
     await page.locator('#name').fill('Emulator Browser Test');
     await page.locator('#phone').fill('8285550123');

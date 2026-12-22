@@ -1,5 +1,5 @@
 import { appointmentsEnabled, auth, db } from "/scripts/firebase-client.js?v=20261119";
-import { appointmentMoney, appointmentRequest, appointmentTime } from "/scripts/appointment-utils.mjs";
+import { appointmentMoney, appointmentRequest, appointmentTime } from "/scripts/appointment-utils.mjs?v=20261221";
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -759,7 +759,7 @@ function renderClientList() {
     const activeClass = !state.creatingNew && client.id === state.activeClientId ? " client-item-active" : "";
     const followup = followupLabel(client);
     const bucket = followupBucket(client);
-    const subline = [client.phone || client.email || "No phone/email", client.neighborhood || client.city || ""].filter(Boolean).join(" | ");
+    const subline = [client.phone || client.email || "No phone/email", client.neighborhood || client.city || ""].filter(Boolean).join(", ");
 
     return `
       <li class="record-row">

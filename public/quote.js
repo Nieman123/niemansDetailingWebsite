@@ -22,8 +22,8 @@
 
   // Canonical keys
   const VEHICLES = { sedan: 'Sedan/Coupe', suv_truck: 'SUV/Truck', van_3row: 'Van/3-Row SUV' };
+  const VEHICLE_WORDS = { sedan: 'sedan or coupe', suv_truck: 'SUV or truck', van_3row: 'van or 3-row SUV' };
   const SERVICES = { quick: 'Quick Once Over', full: 'Full Detail', interior_only: 'Interior Only', other: 'Other' };
-  const HERO_SERVICE_LABELS = { quick: 'Quick Detail', full: 'Full Detail', interior_only: 'Interior Only' };
   // Pricing model
   const PRICES = {
     base: {
@@ -240,6 +240,12 @@
 
   const formatUSD = (n) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 
+  // "Starting at $300", with the amount in its own element so it can be set large.
+  const setPrice = (el, lead, amount, fallback) => {
+    if (typeof amount !== 'number') { el.textContent = fallback; return; }
+    el.replaceChildren(lead, Object.assign(document.createElement('b'), { textContent: formatUSD(amount) }));
+  };
+
   const updateServicePrices = () => {
     $$('[data-service-price]').forEach((el) => {
       const service = el.getAttribute('data-service-price');
@@ -248,20 +254,16 @@
         return;
       }
       const price = state.vehicle ? PRICES.base[state.vehicle]?.[service] : null;
-      el.textContent = typeof price === 'number' ? `Starting at ${formatUSD(price)}` : 'Select vehicle';
+      setPrice(el, 'Starting at ', price ?? null, 'Select vehicle');
     });
   };
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let hasRenderedStep = false;
 
-  const STEP_TITLES = ceramic ? {
-    1: 'Choose your vehicle', 2: 'Tell me about your paint', 3: 'Choose your coating package', 4: 'Get your ceramic quote',
-  } : {
-    1: 'Choose your vehicle',
-    2: 'Choose your package',
-    3: 'Get your quote',
-  };
+  const STEP_TITLES = ceramic
+    ? { 1: 'Vehicle', 2: 'Paint condition', 3: 'Package', 4: 'Your quote' }
+    : { 1: 'Vehicle', 2: 'Package', 3: 'Your quote' };
 
   const updateProgress = (n) => {
     const pct = n / totalSteps;
@@ -276,15 +278,11 @@
 
     const track = $('#progress-track');
     if (track) track.setAttribute('aria-valuenow', String(n));
-
-    $$('[data-progress-step]').forEach((item) => {
-      const step = Number(item.getAttribute('data-progress-step'));
-      item.classList.toggle('is-current', step === n);
-      item.classList.toggle('is-complete', step < n);
-      if (step === n) item.setAttribute('aria-current', 'step');
-      else item.removeAttribute('aria-current');
-    });
   };
+
+  const submitLabel = () => !ceramic && state.consult ? 'Ask for a quote' : 'Text me my quote';
+  const scrollToForm = () => $('#quote-box').scrollIntoView({ block: 'start', behavior: reduceMotion ? 'instant' : 'smooth' });
+  let formInView = true;
 
   const updateStickyAction = () => {
     const actionBar = $('#quote-action-bar');
@@ -293,36 +291,17 @@
     const back = $('#quote-action-back');
     if (!actionBar || !primary || !label || !back) return;
 
-    actionBar.hidden = completed;
-    back.hidden = state.step <= 1;
-
-    let nextLabel = 'Continue';
-    let disabled = false;
-
-    if (ceramic) {
-      const key = stepKeys[state.step - 1];
-      nextLabel = state.step === totalSteps ? 'Text Me My Ceramic Quote' : state[key] ? `Next: ${state.step === 1 ? 'Paint Condition' : state.step === 2 ? 'Coating Package' : 'Your Quote'}` : `Select ${state.step === 1 ? 'a vehicle' : state.step === 2 ? 'your paint condition' : 'a package'} above`;
-      disabled = state.step < totalSteps && !state[key];
-      if (state.step === 1 && !state.vehicle) {
-        nextLabel = 'Start My Ceramic Quote';
-        disabled = false;
-      }
-    } else if (state.step === 1) {
-      nextLabel = state.vehicle ? 'Next: Choose Package' : 'Select a vehicle above';
-      disabled = !state.vehicle;
-    } else if (state.step === 2) {
-      nextLabel = state.service ? 'Next: Your Quote' : 'Select a package above';
-      disabled = !state.service;
-    } else if (state.step === 3) {
-      nextLabel = state.consult ? 'Request My Consultation' : 'Text Me My Quote';
-    }
+    // Tapping an answer moves on by itself, so the bar only shows when it has something to do:
+    // sending the form on the last step, or getting back to the form from further down the page.
+    const atContact = state.step === totalSteps;
+    actionBar.hidden = completed || (!atContact && formInView);
+    back.hidden = !atContact;
+    const nextLabel = atContact ? submitLabel() : ceramic ? 'Price my coating' : 'See my price';
 
     label.textContent = nextLabel;
-    primary.disabled = disabled || submitting;
-    primary.setAttribute('aria-label', nextLabel);
+    primary.disabled = submitting;
   };
 
-  let skeletonTimer;
   const setStep = (n) => {
     if (submitting || completed) return;
     const prevStep = state.step;
@@ -338,20 +317,21 @@
     nextScreen?.removeAttribute('hidden');
     if (nextScreen && hasRenderedStep && n !== prevStep && !reduceMotion) {
       nextScreen.classList.add('step-enter');
-      const skeleton = $('#step-skeleton');
-      skeleton.hidden = false;
-      clearTimeout(skeletonTimer);
-      skeletonTimer = setTimeout(() => { skeleton.hidden = true; }, 160);
       nextScreen.addEventListener('animationend', () => {
         nextScreen.classList.remove('step-enter');
       }, { once: true });
     }
+    const firstRender = !hasRenderedStep;
     hasRenderedStep = true;
     updateProgress(n);
     recalculate();
-    // Move focus to step heading for accessibility
+    if (firstRender) return;
+    // Move focus to the new question, and bring the form up if the last answer was further down.
+    const box = $('#quote-box');
+    if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start', behavior: 'instant' });
     const heading = $(`#step-${n} h2`);
-    if (heading) requestAnimationFrame(() => heading.focus());
+    // Skip it if they already tapped into a field: moving focus would drop the phone's keyboard.
+    if (heading) requestAnimationFrame(() => { if (!document.activeElement?.matches('input, textarea')) heading.focus({ preventScroll: true }); });
   };
 
   // When sales tax is on, estimates say tax is added. Booking may be off, so a failed lookup just shows no note.
@@ -360,7 +340,7 @@
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store',
   }).then(response => response.ok ? response.json() : null).then(data => {
     if (!data?.result?.enabled) return;
-    plusTax = ' + tax';
+    plusTax = ', plus tax';
     recalculate();
   }).catch(() => {});
 
@@ -373,54 +353,32 @@
     // Update the estimate before contact submission
     const line = $('#quote-line');
     if (line) {
-      if (ceramic) {
-        line.textContent = total === null ? 'Your ceramic coating price will be confirmed by text.' : `Your ceramic estimate: ${formatUSD(total)}${plusTax}`;
-        const summary = $('#ceramic-summary');
-        if (summary) summary.textContent = [ceramicVehicleLabel(), PAINT[state.paint_condition], COATINGS[state.coating_package]].filter(Boolean).join(' · ');
-      } else if (consult) {
-        line.textContent = 'I’ll confirm pricing by text.';
-      } else if (typeof total === 'number') {
-        line.textContent = `Your estimate: ${formatUSD(total)}${plusTax}`;
+      const vehicle = ceramic ? ceramicVehicleLabel() : VEHICLE_WORDS[state.vehicle];
+      if (typeof total === 'number') {
+        const what = ceramic ? 'Correction and coating' : SERVICES[state.service];
+        line.replaceChildren('Your estimate: ',
+          Object.assign(document.createElement('b'), { textContent: formatUSD(total) }),
+          Object.assign(document.createElement('span'), { textContent: `${what}, ${vehicle}${plusTax}` }));
       } else {
-        line.textContent = 'Select options to see your quote.';
+        line.textContent = ceramic || consult ? 'I’ll look at the details and text you a price.' : 'Select options to see your quote.';
       }
+      if (state.vehicle) $('#estimate-vehicle')?.setAttribute('href', `/images/vehicles.svg?v=4#${state.vehicle}`);
+      const summary = $('#ceramic-summary');
+      if (summary) summary.textContent = [PAINT[state.paint_condition], COATINGS[state.coating_package]].filter(Boolean).join(', ');
     }
 
-    const heroPeek = $('#hero-quote-peek');
-    if (heroPeek) {
-      if (ceramic) {
-        heroPeek.textContent = typeof total === 'number' ? `Correction + coating: ${formatUSD(total)}` : 'Sedans from $1,000 · SUVs from $1,400';
-      } else if (consult) {
-        heroPeek.textContent = 'I’ll confirm pricing by text.';
-      } else if (typeof total === 'number') {
-        const serviceLabel = HERO_SERVICE_LABELS[state.service] || SERVICES[state.service] || 'Detail';
-        heroPeek.textContent = `${serviceLabel} estimate: ${formatUSD(total)}`;
-      } else {
-        heroPeek.textContent = 'Quick Detail from $200 (select options to see your quote)';
-      }
-    }
-
-    // CTA swap
     const submitBtn = $('#submit');
     if (submitBtn) {
-      if (ceramic) {
-        submitBtn.textContent = 'Text Me My Ceramic Quote';
-        submitBtn.dataset.mode = 'ceramic';
-      } else if (state.consult) {
-        submitBtn.textContent = 'Request My Consultation';
-        submitBtn.dataset.mode = 'consult';
-      } else {
-        submitBtn.textContent = 'Text Me My Quote';
-        submitBtn.dataset.mode = 'quote';
-      }
+      submitBtn.textContent = submitLabel();
+      submitBtn.dataset.mode = ceramic ? 'ceramic' : state.consult ? 'consult' : 'quote';
     }
     updateStickyAction();
     if (ceramic) $$('[data-coating-price]').forEach(el => {
       const base = { single_step: 1000, two_step: 1400 }[el.dataset.coatingPrice];
-      el.textContent = state.vehicle === 'van_3row' || !base ? 'Custom quote' : `Starting at ${formatUSD(base + (state.vehicle === 'suv_truck' ? 400 : 0))}`;
+      setPrice(el, 'Starting at ', state.vehicle === 'van_3row' || !base ? null : base + (state.vehicle === 'suv_truck' ? 400 : 0), 'Custom quote');
     });
   };
-  const ceramicVehicleLabel = () => ({ sedan: 'Sedan/Coupe', suv_truck: 'SUV/Crossover', van_3row: 'Truck/Van/Other' })[state.vehicle];
+  const ceramicVehicleLabel = () => ({ sedan: 'sedan or coupe', suv_truck: 'SUV or crossover', van_3row: 'truck, van or other' })[state.vehicle];
 
   const sanitize = (s) => (s || '').replace(/<[^>]*>/g, '').trim();
 
@@ -578,11 +536,9 @@
     const stickyPrimary = $('#quote-action-primary');
     if (stickyPrimary) {
       stickyPrimary.addEventListener('click', () => {
-        if (ceramic && state.step === 1 && !state.vehicle) {
-          $('#quote-box').scrollIntoView({ block: 'start', behavior: reduceMotion ? 'instant' : 'smooth' });
-          $('#step1-label').focus({ preventScroll: true });
-        } else if (state.step === totalSteps) submit();
-        else if (state[stepKeys[state.step - 1]]) goNext(state.step + 1);
+        if (state.step === totalSteps) { submit(); return; }
+        scrollToForm();
+        $(`#step-${state.step} h2`)?.focus({ preventScroll: true });
       });
     }
 
@@ -721,11 +677,11 @@
     };
     submitting = true;
     $('#submit').disabled = true;
-    $('#submit').textContent = 'Sending…';
+    $('#submit').textContent = 'Sending';
     $('#exit-submit').disabled = true;
-    $('#exit-submit').textContent = 'Sending…';
+    $('#exit-submit').textContent = 'Sending';
     updateStickyAction();
-    $('#quote-action-label').textContent = 'Sending…';
+    $('#quote-action-label').textContent = 'Sending';
     try {
       const res = await fetch(buildApiUrl('/api/createLead'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -739,6 +695,7 @@
       clearStoredPii();
       if (!payload.honeypot) {
         trackLeadSubmitted(method);
+        window.fbq?.('track', 'Lead', { value: state.quote || 0, currency: 'USD', content_name: ceramic ? 'Ceramic quote' : 'Detailing quote' }, { eventID: data.id });
         window.gtag?.('event', 'lead_submit', { method, value: state.quote || 0, service: state.service, vehicle: state.vehicle });
       }
       let navigating = false;
@@ -812,6 +769,8 @@
     if (presetService && Object.prototype.hasOwnProperty.call(SERVICES, presetService)) state.service = presetService;
     saveState(state);
   }
+  // The bottom bar offers a way back once the form has scrolled off screen.
+  new IntersectionObserver(([entry]) => { formInView = entry.isIntersecting; updateStickyAction(); }).observe($('#quote-box'));
   hydrateSelections();
   wire();
   wireCallFab();
@@ -821,7 +780,7 @@
   recalculate();
 })();
 
-// Before/After slider wiring (square frame, no visible range)
+// Before/after slider
 (function () {
   const frame = document.querySelector('.ba-frame');
   if (!frame) return;
@@ -837,7 +796,7 @@
     const right = 100 - pct;
     after.style.clipPath = `inset(0 ${right}% 0 0)`;
     bar.style.left = pct + '%';
-    grip.style.left = `calc(${pct}% - 18px)`;
+    grip.style.left = `calc(${pct}% - 24px)`;
     if (range) {
       range.value = String(pct);
       range.setAttribute('aria-valuenow', String(Math.round(pct)));

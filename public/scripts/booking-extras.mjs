@@ -1,4 +1,4 @@
-import { appointmentMoney } from "./appointment-utils.mjs";
+import { shortMoney } from "./appointment-utils.mjs?v=20261221";
 
 // Customer add-ons on /schedule: more services for the first vehicle, and more vehicles with their own
 // services. The main service and first vehicle stay in the existing pickers; this adds everything after them.
@@ -19,7 +19,7 @@ export const priceRange = (service, size) => {
 };
 const priceText = (service, size) => {
   const { min, max } = priceRange(service, size);
-  return min === max ? appointmentMoney(min) : "from " + appointmentMoney(min);
+  return min === max ? shortMoney(min) : "from " + shortMoney(min);
 };
 
 export function bookingExtras(container, { services, mainService, mainSize, onChange }) {
@@ -28,7 +28,7 @@ export function bookingExtras(container, { services, mainService, mainSize, onCh
   const first = make("fieldset", { className: "booking-extras__vehicle" },
     make("legend", { textContent: "Add to this vehicle" }), firstChips);
   const extraHost = make("div", { className: "booking-extras" });
-  const addVehicle = make("button", { type: "button", className: "quiet booking-extras__add", textContent: "+ Add another vehicle" });
+  const addVehicle = make("button", { type: "button", className: "quiet booking-extras__add", textContent: "Add another vehicle" });
   container.classList.add("booking-extras");
   container.replaceChildren(first, extraHost, addVehicle);
   let counter = 0;

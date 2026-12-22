@@ -1,7 +1,7 @@
-import { appointmentMoney, appointmentTime, detailOptionPicks, easternStart, fillDurationSelect, taxOn, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261206";
+import { appointmentMoney, appointmentTime, detailOptionPicks, easternStart, fillDurationSelect, taxOn, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
 import { jobPhotoBoard, jobPhotosSection } from "./appointment-photos.mjs?v=20261205b";
-import { standardServices } from "./service-picker.mjs";
-import { easternInput, slotCalendar, slotPicker } from "./slot-picker.mjs";
+import { standardServices } from "./service-picker.mjs?v=20261221";
+import { easternInput, slotCalendar, slotPicker } from "./slot-picker.mjs?v=20261221";
 import { showTimeCheck, showTimeCheckMessage } from "./owner-time-check.mjs";
 
 export const statusLabels = {
@@ -920,8 +920,10 @@ export function setupBookingSettings(form, request, report) {
   };
 
   function addServiceRow(service = {}) {
-    const row = document.createElement("div");
+    // Folded to its name and price; opens to edit. New, empty rows start open.
+    const row = document.createElement("details");
     row.className = "service-row";
+    row.open = !service.id;
     const info = document.createElement("div");
     const pricing = document.createElement("div");
     info.className = "service-fields";
@@ -960,7 +962,20 @@ export function setupBookingSettings(form, request, report) {
     featured.dataset.key = "featured";
     featureLabel.append(featured, elm("span", "Featured on the booking page"));
     extra.append(featureLabel);
-    row.append(info, pricing, extra);
+    const heading = elm("summary", "");
+    const title = elm("strong", ""), price = elm("span", "");
+    heading.append(title, price);
+    const summarize = () => {
+      const amounts = [...pricing.querySelectorAll("input")].map(input => Number(input.value)).filter(Boolean);
+      const low = Math.min(...amounts), high = Math.max(...amounts);
+      title.textContent = name.value.trim() || "New service";
+      price.textContent = !amounts.length ? "" : low === high ? "$" + low : `$${low} to $${high}`;
+    };
+    row.addEventListener("input", summarize);
+    // A missing value in a folded row would block saving with nothing on screen, so unfold it.
+    row.addEventListener("invalid", () => { row.open = true; }, true);
+    summarize();
+    row.append(heading, info, pricing, extra);
     const remove = Object.assign(document.createElement("button"), { type: "button", className: "btn secondary btn-remove", textContent: "Remove service" });
     remove.onclick = () => row.remove();
     row.append(remove); rows.append(row);

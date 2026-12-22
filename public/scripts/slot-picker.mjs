@@ -79,9 +79,12 @@ export function slotPicker(root, { getSlots, onSelect, onClear, status, retry, e
   }
   function drawTimes() {
     slotHeading.textContent = day ? dayName.format(noon(day)) : "Available times";
-    slotNote.textContent = day ? "Choose a start time in Eastern time." : "";
+    slotNote.textContent = day ? "Start times, Eastern time." : "";
     times.replaceChildren();
+    let part;
     for (const value of slots.get(day) || []) {
+      const next = Number(clock.format(value).slice(0, 2)) < 12 ? "Morning" : "Afternoon";
+      if (next !== part) times.append(Object.assign(document.createElement("p"), { className: "time-group", textContent: part = next }));
       const button = Object.assign(document.createElement("button"), { type: "button", textContent: time.format(value) });
       button.dataset.start = value;
       button.setAttribute("aria-pressed", String(value === selected));

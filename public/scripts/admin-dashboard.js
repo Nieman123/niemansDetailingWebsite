@@ -481,9 +481,9 @@ function renderQuoteFunnel() {
     if (typeof nextCount === "number") {
       const dropCount = Math.max(count - nextCount, 0);
       const dropPct = count ? (dropCount / count) * 100 : 0;
-      meta += ` • Drop-off to next step: ${dropCount} (${dropPct.toFixed(1)}%)`;
+      meta += `. Drop-off to next step: ${dropCount} (${dropPct.toFixed(1)}%)`;
     } else {
-      meta += " • Final conversion point";
+      meta += ". Final step";
     }
 
     return `
@@ -534,7 +534,7 @@ function renderLeadList() {
               <span class="lead-item-name">${escapeHtml(lead.name || "Unnamed lead")}</span>
               <span class="pill pill-status pill-${escapeHtml(status)}">${escapeHtml(status)}</span>
             </span>
-            <span class="lead-item-mid">${escapeHtml(serviceLabel(lead))} • ${escapeHtml(vehicleLabel(lead))}</span>
+            <span class="lead-item-mid">${escapeHtml(serviceLabel(lead))}, ${escapeHtml(vehicleLabel(lead))}</span>
             <span class="lead-item-bottom">
               <span>${escapeHtml(priceLabel(lead))}</span>
               <span>${escapeHtml(formatDateTime(leadCreatedDate(lead)))}</span>

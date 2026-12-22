@@ -1,4 +1,4 @@
-import { appointmentMoney, durationLabel, vehicleLabels } from "./appointment-utils.mjs";
+import { appointmentMoney, durationLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
 
 // Owner editor for the services on a booking: each row is one service on one vehicle, with its price and
 // time. Rows start from the booking catalog but stay editable, so add-ons and custom work fit too.

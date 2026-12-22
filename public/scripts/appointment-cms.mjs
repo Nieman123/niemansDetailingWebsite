@@ -1,7 +1,7 @@
 import { appointmentsEnabled, auth, firebaseConfig } from "./firebase-client.js";
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { loadVacation } from "./admin-vacation.mjs";
-import { appointmentRequest } from "./appointment-utils.mjs";
+import { appointmentRequest } from "./appointment-utils.mjs?v=20261221";
 
 const id = name => document.getElementById(name);
 // Production runs on the niemansdetailing project; staging deploys swap in their own Firebase config.

@@ -9,15 +9,13 @@ import fg from 'fast-glob';
 const partial = name => readFileSync(`templates/partials/${name}.html`, 'utf8').replace(/\r\n/g, '\n').trimEnd();
 const blocks = {
   head: [
-    '<link rel="preconnect" href="https://fonts.googleapis.com">',
-    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">',
-    '<link rel="stylesheet" href="/styles/brand.css?v=20261214seo">',
+    '<link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>',
+    '<link rel="stylesheet" href="/styles/brand.css?v=20261221">',
   ].join('\n  '),
   sprite: partial('sprite'),
   header: partial('header'),
   footer: partial('footer'),
-  scripts: '<script defer src="/scripts/site.js?v=20261213"></script>',
+  scripts: '<script defer src="/scripts/meta-pixel.js?v=20261221"></script>\n  <script defer src="/scripts/site.js?v=20261221"></script>',
 };
 
 const CONVERT = [

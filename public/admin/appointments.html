@@ -5,19 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Appointments | Nieman's Detailing</title>
-  <meta name="theme-color" content="#0a0912">
+  <meta name="theme-color" content="#000000">
   <link rel="manifest" href="/admin/appointments.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles/brand.css?v=20261206z">
-  <link rel="stylesheet" href="/quote.css?v=20261206w">
-  <link rel="stylesheet" href="/styles/appointments.css?v=20261206u">
-<link rel="stylesheet" href="/styles/workspace.css?v=20261214d">
-<link rel="stylesheet" href="/styles/booking.css?v=20261206b2">
-<link rel="stylesheet" href="/styles/booking-items.css">
+  <link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/brand.css?v=20261221">
+  <link rel="stylesheet" href="/quote.css?v=20261221">
+  <link rel="stylesheet" href="/styles/appointments.css?v=20261221">
+<link rel="stylesheet" href="/styles/workspace.css?v=20261221">
+<link rel="stylesheet" href="/styles/booking.css?v=20261221">
+<link rel="stylesheet" href="/styles/booking-items.css?v=20261221">
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
-  <script src="/scripts/admin-shell.js?v=20261214"></script>
+  <script src="/scripts/admin-shell.js?v=20261221"></script>
 </head>
 <body class="quote-page appointment-app owner-app"><header class="work-header"><a class="work-brand" href="/admin/appointments" data-work-home><img src="/images/ND-logo-white-transparentbg-horizontal-300.webp" alt="Nieman’s Detailing"><span>Workspace</span></a><nav class="work-nav" aria-label="Workspace" data-section="appointments"></nav><script>NDShell.renderNav()</script></header>
   <main class="wrap">
@@ -33,17 +31,22 @@
     <div id="workspace" hidden>
 <nav class="work-switch" aria-label="Appointment tools"><button type="button" data-view="queue" aria-pressed="true">Queue</button><button type="button" data-view="new" aria-pressed="false">New booking</button><button type="button" data-view="hours" aria-pressed="false">Settings</button></nav>
         <section id="view-queue" class="panel" aria-labelledby="recent-heading">
-          <h2 id="recent-heading">Recent appointments</h2>
-          <label class="field"><span>Filter</span><select id="filter-appointments">
-            <option value="open" selected>Open, soonest first</option><option value="all">All</option><option value="today">Today</option><option value="pending_approval">Pending approval</option>
-            <option value="awaiting_deposit">Awaiting deposit</option><option value="confirmed">Confirmed</option>
-            <option value="in_progress">In progress</option><option value="completed">Completed</option><option value="due">Balance due</option><option value="refunds">Refunds</option><option value="cancelled">Canceled</option>
-          </select></label>
-          <label class="field"><span>Search</span><input id="search-appointments" type="search" maxlength="80" autocomplete="off" placeholder="Name, phone, email, address or vehicle"></label>
-          <button class="btn secondary" id="export-payments" type="button">Export payment ledger</button>
+          <h2 id="recent-heading" class="sr-only">Appointments by day</h2>
+          <div class="queue-tools">
+            <label class="field records-search"><span class="sr-only">Search appointments</span><input id="search-appointments" type="search" maxlength="80" autocomplete="off" placeholder="Search name, phone, address or vehicle"></label>
+            <div class="chip-filter" data-for="filter-appointments" data-values="open,today,pending_approval,awaiting_deposit,completed,due,refunds,cancelled,all" data-labels="Upcoming,Today,Needs approval,Awaiting deposit,Completed,Balance due,Refunds,Canceled,All" aria-label="Filter appointments"></div>
+            <label hidden><span>Filter</span><select id="filter-appointments">
+              <option value="open" selected>Open, soonest first</option><option value="all">All</option><option value="today">Today</option><option value="pending_approval">Pending approval</option>
+              <option value="awaiting_deposit">Awaiting deposit</option><option value="confirmed">Confirmed</option>
+              <option value="in_progress">In progress</option><option value="completed">Completed</option><option value="due">Balance due</option><option value="refunds">Refunds</option><option value="cancelled">Canceled</option>
+            </select></label>
+          </div>
           <p id="list-status" role="status"></p>
           <div id="appointments-list"></div>
-          <button class="btn secondary" id="load-older" type="button" hidden>Show older appointments</button>
+          <div class="queue-foot">
+            <button class="btn secondary" id="load-older" type="button" hidden>Show older appointments</button>
+            <button class="btn secondary" id="export-payments" type="button">Download payment ledger</button>
+          </div>
         </section>
         <section id="view-detail" class="panel" aria-labelledby="owner-detail-heading" hidden>
           <a class="back-action" id="back-to-queue" href="/admin/appointments">Back to queue</a>
@@ -149,7 +152,7 @@
       </section>
     </div>
   </main>
-  <script type="module" src="/scripts/admin-appointments.mjs?v=20261214d"></script>
+  <script type="module" src="/scripts/admin-appointments.mjs?v=20261221"></script>
   <script type="module" src="/scripts/address-autocomplete.mjs"></script>
   <script type="module" src="/scripts/appointment-install.mjs"></script>
 <script type="module" src="/scripts/workspace.mjs?v=20261204b"></script>

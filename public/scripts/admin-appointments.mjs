@@ -1,12 +1,12 @@
 import { appointmentsEnabled, auth } from "./firebase-client.js";
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { easternInput, slotPicker } from "./slot-picker.mjs";
+import { easternInput, slotPicker } from "./slot-picker.mjs?v=20261221";
 import { showTimeCheck } from "./owner-time-check.mjs";
-import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsText, easternStart, fillDurationSelect, taxRateLabel, vehicleLabels } from "./appointment-utils.mjs?v=20261206";
-import { servicePicker } from "./service-picker.mjs";
+import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsText, easternStart, fillDurationSelect, taxRateLabel, shortMoney, vehicleLabels } from "./appointment-utils.mjs?v=20261221";
+import { servicePicker } from "./service-picker.mjs?v=20261221";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs";
-import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261214d";
+import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261221";
 
 const byId = id => document.getElementById(id);
 const form = byId("create-booking");
@@ -44,7 +44,7 @@ listStatus.before(refundBanner);
 // Keep the queue current when you come back to the app or leave it open.
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !recordId && !byId("workspace").hidden) refreshList(); });
 // Skip the auto-refresh after "Show older" so the extra rows don't vanish while you read them.
-setInterval(() => { if (document.visibilityState === "visible" && !recordId && !byId("workspace").hidden && !byId("view-queue").hidden && list.childElementCount <= 50) refreshList(); }, 60000);
+setInterval(() => { if (document.visibilityState === "visible" && !recordId && !byId("workspace").hidden && !byId("view-queue").hidden && list.querySelectorAll(".appointment-queue-row").length <= 50) refreshList(); }, 60000);
 const messages = {
   access_denied: "This account isn’t on the admin list for this site.",
   sign_in_required: "Sign in to manage appointments.",
@@ -433,27 +433,53 @@ for (const button of workspace.querySelectorAll("[data-view]")) {
 const refundLabels = { queued: "refund queued", pending: "refund processing", succeeded: "deposit refunded", failed: "refund failed, needs attention" };
 function recordStatus(record) {
   const status = statusLabels[record.status] ?? record.status;
-  if (record.refundState) return status + " · " + (refundLabels[record.refundState] ?? "refund " + record.refundState);
-  return status + (record.paidDeposit ? " · " + appointmentMoney(record.paidDeposit) + " deposit received" : "");
+  if (record.refundState) return status + ", " + (refundLabels[record.refundState] ?? "refund " + record.refundState);
+  return status + (record.paidDeposit ? ", " + shortMoney(record.paidDeposit) + " deposit received" : "");
 }
 const refundOpen = record => ["queued", "pending", "failed"].includes(record.refundState);
 
+const eastern = options => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", ...options });
+const dayKey = eastern({ year: "numeric", month: "2-digit", day: "2-digit" });
+const clock = eastern({ hour: "numeric", minute: "2-digit" });
+const create = (tag, className, textContent = "") => Object.assign(document.createElement(tag), { className, textContent });
+
 function renderRow(record) {
-  const row = Object.assign(document.createElement("a"), { className: "appointment-queue-row", href: appointmentUrl(record.id) });
-  const dateMark = Object.assign(document.createElement("span"), { className: "date-mark" });
-  dateMark.setAttribute("aria-hidden", "true");
-  for (const part of ["month", "day"]) {
-    const value = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", [part]: part === "month" ? "short" : "numeric" }).format(record.start);
-    dateMark.append(Object.assign(document.createElement("span"), { textContent: value }));
-  }
-  const identity = document.createElement("span");
-  const name = Object.assign(document.createElement("strong"), { textContent: record.name + " · " + record.service });
-  const when = Object.assign(document.createElement("span"), { textContent: appointmentTime(record) });
-  const state = Object.assign(document.createElement("span"), { className: "queue-status", textContent: recordStatus(record) });
+  const row = Object.assign(create("a", "appointment-queue-row"), { href: appointmentUrl(record.id) });
+  const time = create("span", "queue-time");
+  time.append(create("b", "", clock.format(record.start)), create("span", "", record.end ? "to " + clock.format(record.end) : ""));
+  const who = create("span", "queue-who");
+  who.append(create("strong", "", record.name), create("span", "", [record.service, record.vehicle].filter(Boolean).join(", ")));
+  if (record.dropOff || record.address) who.append(create("span", "", record.dropOff ? "Drop-off" : record.address));
+  const side = create("span", "queue-side");
+  const cents = record.finalCents ?? record.estimateCents;
+  if (cents) side.append(create("b", "", shortMoney(cents)));
+  const state = create("span", "queue-status", recordStatus(record));
   state.dataset.status = record.status;
-  identity.append(name, when, state);
-  row.append(dateMark, identity);
+  side.append(state);
+  row.append(time, who, side);
   return row;
+}
+
+// Rows sit under a heading for their day. Upcoming views run soonest first; the rest show the latest day first.
+function appendRows(records) {
+  if (search.value.trim() || !["open", "today"].includes(filter.value)) records = [...records].sort((a, b) => b.start - a.start);
+  const today = dayKey.format(Date.now()), tomorrow = dayKey.format(Date.now() + 86_400_000);
+  const thisYear = eastern({ year: "numeric" }).format(Date.now());
+  for (const record of records) {
+    const key = dayKey.format(record.start);
+    let day = list.querySelector(`[data-day="${key}"]`);
+    if (!day) {
+      const date = eastern({ weekday: "long", month: "short", day: "numeric", ...(key.endsWith(thisYear) ? {} : { year: "numeric" }) }).format(record.start);
+      day = create("section", "queue-day");
+      day.dataset.day = key;
+      day.toggleAttribute("data-today", key === today);
+      const heading = create("h3", "", key === today ? "Today" : key === tomorrow ? "Tomorrow" : date);
+      if (key === today || key === tomorrow) heading.append(create("small", "", date));
+      day.append(heading, create("div", "queue-day__rows"));
+      list.append(day);
+    }
+    day.lastElementChild.append(renderRow(record));
+  }
 }
 
 const icons = {
@@ -548,7 +574,7 @@ function renderDetail(record) {
   // Summary
   const pill = Object.assign(document.createElement("span"), { className: "status-pill", textContent: statusLabels[record.status] ?? record.status });
   pill.dataset.status = record.status;
-  const when = Object.assign(document.createElement("p"), { className: "record-when", textContent: record.service + " · " + appointmentTime(record) });
+  const when = Object.assign(document.createElement("p"), { className: "record-when", textContent: record.service + "\n" + appointmentTime(record) });
   hub.append(pill, when);
 
   // Quick contact and navigation
@@ -747,9 +773,10 @@ async function refreshList() {
     if (session !== scope || recordId) return;
     refundBanner.hidden = !refunds.open;
     refundBanner.textContent = refunds.open
-      ? `${refunds.open} deposit refund${refunds.open === 1 ? "" : "s"} in progress${refunds.failed ? `, ${refunds.failed} failed and need${refunds.failed === 1 ? "s" : ""} attention in Stripe` : ""}. Choose "Refunds" in the filter to see them.`
+      ? `${refunds.open} deposit refund${refunds.open === 1 ? "" : "s"} in progress${refunds.failed ? `, ${refunds.failed} failed and need${refunds.failed === 1 ? "s" : ""} attention in Stripe` : ""}. Choose “Refunds” to see them.`
       : "";
-    list.replaceChildren(...records.map(renderRow));
+    list.replaceChildren();
+    appendRows(records);
     olderCursor = next;
     loadOlder.hidden = !next;
     status.textContent = records.length ? (query && records.length === 100 ? "Showing the first 100 matches. Add more of the name or number to narrow it." : "")
@@ -899,7 +926,7 @@ loadOlder.addEventListener("click", async () => {
   loadOlder.disabled = true;
   try {
     const { records, next } = await ownerRequest("list", { view: "all", before: olderCursor });
-    list.append(...records.map(renderRow));
+    appendRows(records);
     olderCursor = next;
     loadOlder.hidden = !next;
   } catch (error) { listStatus.textContent = explain(error); }
