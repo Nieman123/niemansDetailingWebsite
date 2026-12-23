@@ -1,5 +1,8 @@
 /* Homepage. Builds on brand.css tokens. */
 
+/* On very wide screens the column grows with the full-width photos. Up to about 1800px it's the site's usual width. */
+:root { --nd-container: clamp(1184px, 66vw, 1480px); }
+
 /* ---------- Hero: the photo is the page ---------- */
 
 .hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: min(860px, calc(100vh - var(--nd-header-h))); padding-block: 48px clamp(36px, 5vw, 64px); }
@@ -23,7 +26,8 @@
 
 /* ---------- What are you driving? ---------- */
 
-.price-strip { padding-block: clamp(40px, 6vw, 72px); background: var(--nd-surface); }
+/* Black, so the photo above fades straight into it. */
+.price-strip { padding-block: clamp(40px, 6vw, 72px); background: #000; }
 .price-strip__intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-bottom: 24px; }
 .price-strip h2 { font-size: clamp(26px, 3.4vw, 40px); }
 .price-strip__intro p { color: var(--nd-text-2); }
