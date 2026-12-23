@@ -288,14 +288,12 @@
     const actionBar = $('#quote-action-bar');
     const primary = $('#quote-action-primary');
     const label = $('#quote-action-label');
-    const back = $('#quote-action-back');
-    if (!actionBar || !primary || !label || !back) return;
+    if (!actionBar || !primary || !label) return;
 
-    // Tapping an answer moves on by itself, so the bar only shows when it has something to do:
-    // sending the form on the last step, or getting back to the form from further down the page.
+    // Every step has its own buttons, and a phone's keyboard would cover this bar on the last one,
+    // so it only shows once the form has scrolled off screen.
     const atContact = state.step === totalSteps;
-    actionBar.hidden = completed || (!atContact && formInView);
-    back.hidden = !atContact;
+    actionBar.hidden = completed || formInView;
     const nextLabel = atContact ? submitLabel() : ceramic ? 'Price my coating' : 'See my price';
 
     label.textContent = nextLabel;
@@ -542,15 +540,31 @@
       });
     }
 
-    const stickyBack = $('#quote-action-back');
-    if (stickyBack) {
-      stickyBack.addEventListener('click', () => {
-        if (state.step > 1) goPrev(state.step - 1);
-      });
-    }
-
     // Submit
     $('#contact-form').addEventListener('submit', event => { event.preventDefault(); submit(); });
+  };
+
+  // A phone's keyboard covers the page instead of shrinking it. When it opens on the contact form, scroll just
+  // enough to show the submit button too, and never so far that the field being typed in leaves the screen.
+  const wireKeyboardScroll = () => {
+    const view = window.visualViewport;
+    if (!view) return;
+    let fullHeight = view.height;
+    let timer;
+    view.addEventListener('resize', () => {
+      fullHeight = Math.max(fullHeight, view.height);
+      clearTimeout(timer);
+      if (fullHeight - view.height < 120 || view.scale > 1.05) return;
+      // Wait for the browser's own scroll to the field to finish.
+      timer = setTimeout(() => {
+        const field = document.activeElement?.closest('#contact-form .field');
+        if (!field) return;
+        const hidden = $('#submit').getBoundingClientRect().bottom + 12 - (view.offsetTop + view.height);
+        const room = field.getBoundingClientRect().top - view.offsetTop - 12;
+        const distance = Math.min(hidden, room);
+        if (distance > 0) window.scrollBy({ top: distance, behavior: reduceMotion ? 'instant' : 'smooth' });
+      }, 250);
+    });
   };
 
   const wireCallFab = () => {
@@ -773,6 +787,7 @@
   new IntersectionObserver(([entry]) => { formInView = entry.isIntersecting; updateStickyAction(); }).observe($('#quote-box'));
   hydrateSelections();
   wire();
+  wireKeyboardScroll();
   wireCallFab();
   wireExitIntent();
   const firstMissing = stepKeys.findIndex(key => !state[key]);

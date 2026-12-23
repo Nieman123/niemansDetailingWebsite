@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
     await page.locator('[data-value="full"]').click();
     await page.locator('#name').fill('Emulator Browser Test');
     await page.locator('#phone').fill('8285550123');
-    await page.locator('#quote-action-primary').click();
+    await page.locator('#submit').click();
     await page.waitForURL('**/thank-you*');
     await page.locator('#addon-section').waitFor({ state: 'visible' });
     const receipt = await page.evaluate(() => JSON.parse(sessionStorage.getItem('quoteLeadReceipt')));
