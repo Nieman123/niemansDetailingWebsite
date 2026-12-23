@@ -54,14 +54,17 @@ const fs = require('node:fs');
  }
  const main=await setup();
  await choose(main.page);
- await main.page.locator('#quote-action-primary').click();
+ // The submit button sits in the form, where a phone's keyboard can't cover it, and the bottom bar stays away.
+ assert(await main.page.locator('#submit').isVisible());
+ assert(await main.page.locator('#quote-action-bar').isHidden());
+ await main.page.locator('#submit').click();
  assert(await main.page.locator('#name-error').isVisible());
  await main.page.locator('#name').fill('Local test');
  await main.page.locator('#phone').fill('8285550123');
  main.failSubmit();
- await main.page.locator('#quote-action-primary').click();
+ await main.page.locator('#submit').click();
  await main.page.locator('#submit-error').waitFor({state:'visible'});
- await main.page.locator('#quote-action-primary').click();
+ await main.page.locator('#submit').click();
  await main.page.waitForURL('**/thank-you*');
  await main.page.locator('#addon-section').waitFor({state:'visible'});
  assert.equal(main.requests.length,2);
