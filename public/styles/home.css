@@ -1,7 +1,7 @@
 /* Homepage. Builds on brand.css tokens. */
 
 /* On very wide screens the column grows with the window. Up to about 1800px it's the site's usual width. */
-:root { --nd-container: clamp(1184px, 66vw, 1480px); }
+:root { --nd-container: clamp(1184px, 66vw, 1480px); --list-gap: clamp(24px, 5vw, 64px); }
 
 /* ---------- Hero ---------- */
 
@@ -74,20 +74,26 @@
 .overview-service-copy { max-width: 46ch; color: var(--nd-text-2); }
 .service-feature__price { color: var(--nd-text-2); }
 .service-feature__price .price { margin-left: 2px; font-size: 32px; }
-.service-feature--top { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); align-items: center; }
+/* Takes its columns from the grid, so its photo lines up with the ones below it. */
+.service-feature--top { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: 24px; column-gap: inherit; align-items: center; }
 .service-feature--top img { aspect-ratio: 5 / 4; }
 .service-feature--top .service-feature__body { gap: 16px; padding: 0; }
 .service-feature--top .overview-service-copy { font-size: 19px; }
 .service-feature--top .price { font-size: 44px; }
 
 .service-list-title { margin: clamp(56px, 7vw, 88px) 0 14px !important; font-size: clamp(24px, 3vw, 32px) !important; }
-.service-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 64px); margin: 0; padding: 0; list-style: none; }
+.service-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--list-gap); margin: 0; padding: 0; list-style: none; }
 .nd .service-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; border-top: 1px solid var(--nd-line); color: var(--nd-text); font-weight: 550; text-decoration: none; }
 .nd .service-list a:hover { border-color: var(--nd-purple-text); color: var(--nd-purple-text); }
 .service-list__price { color: var(--nd-gold); font-weight: 700; white-space: nowrap; }
 
-.price-table { width: 100%; border-collapse: collapse; }
+/* Prices sit on the right of each column. The first one ends where the left half of the list below does, and the last reaches its right edge. */
+.price-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.price-table thead th:first-child { width: 30%; }
+.price-table thead th:nth-child(2) { width: 20%; }
 .price-table th, .price-table td { padding: 18px 12px 18px 0; border-top: 1px solid var(--nd-line); text-align: left; vertical-align: baseline; }
+.price-table tr > :not(:first-child) { padding-right: 0; text-align: right; }
+.price-table tr > :nth-child(2) { padding-right: calc(var(--list-gap) / 2); }
 .price-table thead th { border: 0; color: var(--nd-text-2); font-size: 15px; font-weight: 600; }
 .price-table tbody th { font-size: 19px; font-weight: 650; }
 .nd .price-table tbody th a { color: var(--nd-text); text-decoration: none; }
@@ -95,11 +101,13 @@
 .price-table tbody th span { display: block; margin-top: 2px; color: var(--nd-text-2); font-size: 15px; font-weight: 400; }
 .price-table td { color: var(--nd-gold); font: 800 26px/1 var(--nd-font-display); letter-spacing: -.04em; white-space: nowrap; }
 @media (max-width: 720px) {
-  .service-feature-grid, .service-feature--top, .service-list { grid-template-columns: minmax(0, 1fr); }
+  .service-feature-grid, .service-list { grid-template-columns: minmax(0, 1fr); }
   .service-feature--top img { aspect-ratio: 4 / 3; }
-  .price-table th, .price-table td { padding: 14px 6px 14px 0; }
+  .price-table th, .price-table td, .price-table tr > :nth-child(2) { padding: 14px 0; }
   .price-table thead th { font-size: 13px; line-height: 1.25; }
-  .price-table tbody th { width: 43%; font-size: 16px; }
+  .price-table thead th:first-child { width: 43%; }
+  .price-table thead th:nth-child(2) { width: 19%; }
+  .price-table tbody th { font-size: 16px; }
   .price-table tbody th span { font-size: 14px; }
   .price-table td { font-size: 18px; }
 }
