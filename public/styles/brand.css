@@ -416,6 +416,7 @@ body.nd {
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
 }
 .nd .site-nav a:hover, .nd .site-nav a[aria-current="page"] { color: var(--nd-text); }
 .site-nav a[aria-current="page"]::after {
@@ -525,6 +526,16 @@ body.nd {
 }
 @media (min-width: 961px) {
   .mobile-menu { display: none !important; }
+}
+/* Tablets on their side and small windows: the phone number becomes its icon so the links and Book now all fit. */
+@media (min-width: 961px) and (max-width: 1170px) {
+  .site-header__inner { gap: 12px; }
+  .site-brand img { height: 26px; }
+  .site-nav a { padding: 0 8px; }
+  .nd .site-nav a[aria-current="page"]::after { left: 8px; right: 8px; }
+  .site-header__actions { gap: 8px; }
+  .site-header__actions .btn { min-height: 42px; padding: 8px 16px; font-size: 15px; }
+  .nd .site-phone { gap: 0; padding: 0 13px; font-size: 0; }
 }
 body.menu-open { overflow: hidden; }
 
@@ -678,4 +689,9 @@ body.nd { overflow-x: clip; }
   :root { --nd-header-h: 60px; }
   .site-brand img { width: min(200px, 48vw); height: auto; }
   .site-header__actions { gap: 4px; }
+}
+@media (max-width: 359px) {
+  .site-header__inner { gap: 8px; }
+  .site-brand img { width: 42vw; }
+  .site-header__actions .btn { padding-inline: 12px; }
 }
