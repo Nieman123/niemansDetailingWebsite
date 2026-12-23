@@ -1,6 +1,9 @@
 /* Homepage. Builds on brand.css tokens. */
 
-/* ---------- Hero: the photo is the page ---------- */
+/* On very wide screens the column grows with the window. Up to about 1800px it's the site's usual width. */
+:root { --nd-container: clamp(1184px, 66vw, 1480px); }
+
+/* ---------- Hero ---------- */
 
 .hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: min(860px, calc(100vh - var(--nd-header-h))); padding-block: 48px clamp(36px, 5vw, 64px); }
 .hero__media { position: absolute; inset: 0; z-index: -1; margin: 0; overflow: hidden; }
@@ -21,9 +24,27 @@
   .hero__actions .btn { flex: 1 1 0; padding-inline: 12px; }
 }
 
+/* Wide screens: the photo sits beside the words with its edges fading into the page, so the whole car shows however wide the window gets. */
+@media (min-width: 901px) {
+  .hero { --photo: min(47vw, 1060px); align-items: center; padding-block: 48px; }
+  .hero__media { inset: auto; top: 50%; left: min(52%, 100% - var(--photo)); width: var(--photo); height: min(100%, var(--photo) / 1.12); transform: translateY(-50%); }
+  .hero__media img { object-position: 50% 55%; }
+  .hero__media::after {
+    inset: -1px;
+    background:
+      linear-gradient(to right, #000 0, transparent 14%),
+      linear-gradient(to left, #000 0, transparent 9%),
+      linear-gradient(to top, #000 0, transparent 14%),
+      linear-gradient(to bottom, #000 0, transparent 12%);
+  }
+  .hero-copy h1 { font-size: clamp(38px, 3.75vw, 84px); }
+  .hero-copy .sub-title { max-width: min(29em, 44vw); }
+}
+
 /* ---------- What are you driving? ---------- */
 
-.price-strip { padding-block: clamp(40px, 6vw, 72px); background: var(--nd-surface); }
+/* Black, so the photo above fades straight into it. */
+.price-strip { padding-block: clamp(40px, 6vw, 72px); background: #000; }
 .price-strip__intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-bottom: 24px; }
 .price-strip h2 { font-size: clamp(26px, 3.4vw, 40px); }
 .price-strip__intro p { color: var(--nd-text-2); }
@@ -183,55 +204,58 @@
 .contact-tile__value { color: var(--nd-text-2); text-align: right; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; } }
 
-.work { padding-bottom: 0; }
+/* ---------- Recent work: crossfading gallery ---------- */
 
-/* ---------- Crossfading gallery ---------- */
+/* Beside the headline on wide screens, so the photo stays small enough to see the whole car at once. */
+@media (min-width: 901px) {
+  .work__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(32px, 4vw, 64px); align-items: center; }
+  .work__layout .section-head { display: block; margin: 0; }
+  .work__layout .text-link { display: inline-block; margin-top: 24px; }
+}
 
 .fade-gallery {
+  --bar: 52px;
   position: relative;
-  overflow: hidden;
-  height: min(86vh, 58vw);
-  background: var(--nd-surface);
+  padding-bottom: var(--bar);
+  touch-action: pan-y;
 }
-.fade-gallery__slide {
+/* Holds the 4:3 space; the slides stack on top of it. */
+.fade-gallery::before { content: ""; display: block; aspect-ratio: 4 / 3; }
+.fade-gallery__slide { position: absolute; inset: 0; margin: 0; }
+.fade-gallery__photo {
   position: absolute;
-  inset: 0;
-  margin: 0;
+  inset: 0 0 var(--bar);
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--nd-bg);
   opacity: 0;
   transition: opacity 1.8s ease-in-out;
 }
-.fade-gallery__slide.is-active { opacity: 1; }
 /* A swipe gets a quick fade so the photo answers the finger; autoplay keeps the slow one. */
-.fade-gallery { touch-action: pan-y; }
-.fade-gallery.is-swiping .fade-gallery__slide { transition-duration: .35s; }
-/* Each photo sets --focus-y (and --focus-x for wide sources) so the crop stays on the vehicle. */
-.fade-gallery__slide img { width: 100%; height: 100%; object-fit: cover; object-position: var(--focus-x, 50%) var(--focus-y, 50%); transform: scale(1.04); transition: transform 7s ease-out; }
+.fade-gallery.is-swiping .fade-gallery__photo { transition-duration: .35s; }
+/* Most photos are 4:3 and show whole. Square ones set --focus-y to keep the vehicle centered, and --fit: contain shows a photo that can't lose an edge. */
+.fade-gallery__slide img { width: 100%; height: 100%; object-fit: var(--fit, cover); object-position: 50% var(--focus-y, 50%); transform: scale(1.04); transition: transform 7s ease-out; }
 .fade-gallery__slide.is-active img { transform: scale(1); }
+/* The name and the dots sit under the photo, never on the car. The old name clears before the new one shows, so they never overlap. */
 .fade-gallery__slide figcaption {
   position: absolute;
-  left: var(--nd-gutter);
-  bottom: 22px;
-  padding: 7px 12px;
-  border-radius: 4px;
-  background: #000;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 650;
-}
-.fade-gallery__dots {
-  position: absolute;
-  right: var(--nd-gutter);
-  bottom: 22px;
+  left: 0;
+  bottom: 0;
   display: flex;
-  gap: 2px;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background: #000;
+  align-items: center;
+  height: 40px;
+  font-size: 18px;
+  font-weight: 650;
+  opacity: 0;
+  transition: opacity .2s ease;
 }
+.fade-gallery__slide.is-active > * { opacity: 1; }
+.fade-gallery__slide.is-active figcaption { transition: opacity .4s ease .2s; }
+.fade-gallery__dots { position: absolute; right: -10px; bottom: 0; display: flex; align-items: center; height: 40px; }
 .fade-gallery__dots button {
   position: relative;
   width: 28px;
-  height: 28px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: none;
@@ -240,20 +264,22 @@
 .fade-gallery__dots button::before {
   content: "";
   position: absolute;
-  inset: 10px;
+  top: calc(50% - 4px);
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.45);
   transition: background-color .3s ease, transform .3s ease;
 }
 .fade-gallery__dots button[aria-current="true"]::before { background: #fff; transform: scale(1.4); }
-@media (max-width: 640px) {
-  .fade-gallery { height: 100vw; max-height: 80vh; }
-  .fade-gallery__dots { left: 50%; right: auto; transform: translateX(-50%); bottom: 10px; }
-  .fade-gallery__slide figcaption { top: 12px; bottom: auto; left: 12px; }
-  /* Narrower dots so all fifteen fit across a phone. */
-  .fade-gallery__dots { gap: 0; padding: 4px; }
-  .fade-gallery__dots button { width: 20px; }
-  .fade-gallery__dots button::before { inset: 10px 6px; }
+@media (max-width: 900px) {
+  /* Edge to edge, with the name above a full-width row of dots. */
+  .fade-gallery { --bar: 88px; margin-inline: calc(var(--nd-gutter) * -1); }
+  .fade-gallery__photo { border-radius: 0; }
+  .fade-gallery__slide figcaption { left: var(--nd-gutter); bottom: 40px; }
+  .fade-gallery__dots { left: calc(var(--nd-gutter) - 7px); right: calc(var(--nd-gutter) - 7px); }
+  .fade-gallery__dots button { flex: 0 1 28px; min-width: 0; }
 }
 
 /* ---------- Motion ---------- */
