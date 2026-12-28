@@ -450,6 +450,8 @@ const draftContent = await post('cms-save', { content: { headline: 'Preview head
 assert.equal((await post('site-content', {})).result.headline, undefined);
 await post('cms-publish', { content: { headline: 'Published headline' }, revision: draftContent.result.draft.revision }, stranger.idToken);
 assert.equal((await post('site-content', {})).result.headline, 'Published headline');
+assert.equal((await post('blog-rebuild', {})).status, 401);
+assert.deepEqual((await post('blog-rebuild', {}, stranger.idToken)).result, { rebuild: 'not_configured' }, 'blog editors can start a rebuild');
 
 console.log('PASS: appointment authorization, lead/client prefill, capture reconciliation, ledger idempotency, reservations, private links, cancellation, check clearance, one maintenance invitation, and content roles.');
 

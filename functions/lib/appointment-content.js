@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ContentError = void 0;
 exports.publicSiteContent = publicSiteContent;
 exports.manageSiteContent = manageSiteContent;
+exports.rebuildSite = rebuildSite;
 const node_crypto_1 = require("node:crypto");
 const ops_health_1 = require("./ops-health");
 const site_rebuild_1 = require("./site-rebuild");
@@ -72,9 +73,13 @@ async function manageSiteContent(db, uid, action, body) {
     if (action !== "cms-publish")
         return saved;
     // Rebuild the static pages so the published text is in the HTML crawlers read.
+    return { ...saved, ...await rebuildSite(db) };
+}
+// Also called by /admin/blog, because published posts are static pages too.
+async function rebuildSite(db) {
     const rebuild = await (0, site_rebuild_1.requestSiteRebuild)();
     if (rebuild.result === "failed") {
         await (0, ops_health_1.recordOpsEvent)(db, { source: "content", code: "site_rebuild_failed", level: "warning", detail: rebuild.detail });
     }
-    return { ...saved, rebuild: rebuild.result };
+    return { rebuild: rebuild.result };
 }

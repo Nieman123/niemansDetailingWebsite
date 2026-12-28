@@ -2356,9 +2356,11 @@ async function handleAppointments(db, auth, req, res, action) {
             });
         }
         else {
-            const uid = await adminUid(db, auth, req, action.startsWith("cms-"));
+            const uid = await adminUid(db, auth, req, action.startsWith("cms-") || action === "blog-rebuild");
             if (action.startsWith("cms-"))
                 result = await (0, appointment_content_1.manageSiteContent)(db, uid, action, body);
+            else if (action === "blog-rebuild")
+                result = await (0, appointment_content_1.rebuildSite)(db);
             else if (action === "context")
                 result = await appointmentContext(db, body);
             else if (action === "admin-availability") {

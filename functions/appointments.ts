@@ -11,7 +11,7 @@ import { ReportError, businessReport, saveTaxFiling } from "./business-report";
 import { createShortLink, resolveShortLink, shortLinkPath } from "./appointment-short-links";
 import { liveMode } from "./appointment-secrets";
 import { emailSiteOrigin } from "./appointment-email-template";
-import { ContentError, manageSiteContent, publicSiteContent } from "./appointment-content";
+import { ContentError, manageSiteContent, publicSiteContent, rebuildSite } from "./appointment-content";
 import { busyWindows, calendarConfig, mirrorAppointment } from "./appointment-calendar";
 import { applyServiceChange, bookingPrices, bookingSlots, bookingVehicle, businessHours, easternDate, emptyBookingSettings, parseBookingSettings, type BookingService, type BookingSettings, type ServiceChange } from "./appointment-booking";
 import {
@@ -2244,8 +2244,9 @@ export async function handleAppointments(db: Firestore, auth: Auth, req: Request
         return customerDetails({ ...appointment, rescheduleRequest });
       });
     } else {
-      const uid = await adminUid(db, auth, req, action.startsWith("cms-"));
+      const uid = await adminUid(db, auth, req, action.startsWith("cms-") || action === "blog-rebuild");
       if (action.startsWith("cms-")) result = await manageSiteContent(db, uid, action, body);
+      else if (action === "blog-rebuild") result = await rebuildSite(db);
       else if (action === "context") result = await appointmentContext(db, body);
       else if (action === "admin-availability") {
         // The horizon lets the reschedule calendar page past this month.
