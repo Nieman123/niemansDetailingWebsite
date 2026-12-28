@@ -669,6 +669,19 @@ try {
   assert.equal(multi.result.service, 'Full Detail (Ford Explorer); Monthly Mini (Honda Civic)');
   assert.equal(multi.result.vehicle, 'Ford Explorer + Honda Civic');
   assert.equal(multi.result.items.length, 2);
+  // The customer upgrades the engine bay from their link; booking it as a service later charges it once.
+  const multiLink = { id: multi.result.id, token: multiBooking.token };
+  const offered = await post('details', multiLink);
+  assert(offered.result.optionGroups.some(group => group.id === 'engine'), JSON.stringify(offered));
+  const enginePicks = { tireShine: 'gloss', protection: 'ceramic', engine: 'detail', odor: 'none' };
+  assert.equal((await post('save-options', { ...multiLink, options: { ...enginePicks, engine: 'free' } })).error, 'invalid_options');
+  const upgraded = await post('save-options', { ...multiLink, options: enginePicks });
+  assert.equal(upgraded.result.estimateCents, 50_000, JSON.stringify(upgraded));
+  assert.equal(upgraded.result.detailOptions.totalCents, 5_000);
+  const asService = await asOwner('update-services', { id: multi.result.id, allowOverlap: true, estimateCents: 50_000, items: [
+    ...multi.result.items, { name: 'Engine Bay Detail', vehicleIndex: 0, vehicleType: 'suv_truck', vehicle: 'Ford Explorer', cents: 5_000, minutes: 60 } ] });
+  assert.equal(asService.result.detailOptions.totalCents, 0, JSON.stringify(asService));
+  assert(!asService.result.optionGroups.some(group => group.id === 'engine'));
 
   // The owner books a main service plus an add-on, then adds a second vehicle to the existing booking.
   const ownerStart = longer.result.slots[longer.result.slots.length - 1] - 3 * 60 * 60_000;
