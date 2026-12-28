@@ -31,6 +31,7 @@ import {
   renderRichText,
   slugify,
 } from "/scripts/blog-utils.js";
+import { appointmentRequest } from "/scripts/appointment-utils.mjs";
 
 const els = {
   status: document.getElementById("admin-status"),
@@ -236,6 +237,26 @@ async function uploadImage(file) {
   }
 }
 
+// Published posts are static pages, so the site has to rebuild before a change shows up.
+// The post is already saved here, so a failed rebuild is reported instead of thrown.
+async function rebuildBlog(done) {
+  let result = "failed";
+  try {
+    ({ rebuild: result } = await appointmentRequest("blog-rebuild", {}, await state.user.getIdToken()));
+  } catch (error) {
+    console.error("Blog rebuild request failed", error);
+  }
+  if (result === "started") {
+    setStatus(`${done} The site is rebuilding, so the change is live in a few minutes.`);
+  } else {
+    setStatus(
+      `${done} The site didn't start rebuilding${result === "not_configured" ? " because automatic rebuilds aren't set up" : ""}. ` +
+        "Run “Publish blog and site copy to production” in GitHub Actions to update the live blog.",
+      "error"
+    );
+  }
+}
+
 function validatePostInput() {
   const title = (els.postTitle?.value || "").trim().slice(0, 120);
   const slug = slugify((els.postSlug?.value || "").trim() || title);
@@ -279,6 +300,8 @@ async function savePost(event) {
     const existing = existingSnap.exists() ? existingSnap.data() : null;
     const previousSlug = state.activeSlug;
     const slugChanged = Boolean(previousSlug && previousSlug !== input.slug);
+    // Drafts never reach the live blog, but unpublishing or renaming a live post does change it.
+    let liveChanged = input.status === "published" || existing?.status === "published";
 
     const payload = {
       title: input.title,
@@ -306,6 +329,8 @@ async function savePost(event) {
         "Slug changed. Delete the old post document to avoid duplicates?"
       );
       if (shouldDeleteOld) {
+        const old = await getDoc(doc(db, "blogPosts", previousSlug));
+        if (old.data()?.status === "published") liveChanged = true;
         await deleteDoc(doc(db, "blogPosts", previousSlug));
       }
     }
@@ -323,7 +348,8 @@ async function savePost(event) {
     if (els.formHeading) els.formHeading.textContent = `Editing: ${input.title}`;
 
     await loadPostList();
-    setStatus("Post saved.");
+    if (liveChanged) await rebuildBlog("Post saved.");
+    else setStatus("Draft saved.");
   } catch (error) {
     console.error("Failed to save post", error);
     setStatus(error.message || "Could not save post.", "error");
@@ -340,10 +366,13 @@ async function deleteCurrentPost() {
   try {
     setSaving(true);
     setStatus("Deleting post...");
-    await deleteDoc(doc(db, "blogPosts", state.activeSlug));
+    const target = doc(db, "blogPosts", state.activeSlug);
+    const wasLive = (await getDoc(target)).data()?.status === "published";
+    await deleteDoc(target);
     resetEditor();
     await loadPostList();
-    setStatus("Post deleted.");
+    if (wasLive) await rebuildBlog("Post deleted.");
+    else setStatus("Post deleted.");
   } catch (error) {
     console.error("Failed to delete post", error);
     setStatus("Could not delete post.", "error");

@@ -58,9 +58,14 @@ export async function manageSiteContent(db: Firestore, uid: string, action: stri
   });
   if (action !== "cms-publish") return saved;
   // Rebuild the static pages so the published text is in the HTML crawlers read.
+  return { ...saved, ...await rebuildSite(db) };
+}
+
+// Also called by /admin/blog, because published posts are static pages too.
+export async function rebuildSite(db: Firestore) {
   const rebuild = await requestSiteRebuild();
   if (rebuild.result === "failed") {
     await recordOpsEvent(db, { source: "content", code: "site_rebuild_failed", level: "warning", detail: rebuild.detail });
   }
-  return { ...saved, rebuild: rebuild.result };
+  return { rebuild: rebuild.result };
 }

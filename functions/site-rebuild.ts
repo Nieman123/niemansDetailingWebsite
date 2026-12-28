@@ -1,6 +1,6 @@
 import { integrationConfig } from "./appointment-secrets";
 
-// Publishing site copy starts a GitHub Actions run that writes the published text into the pages
+// Publishing site copy or a blog post starts a GitHub Actions run that writes the published text into the pages
 // and redeploys Hosting, so crawlers that don't run scripts see it within a few minutes.
 // APPOINTMENT_SITE_REBUILD_CONFIG holds a fine-grained GitHub token with Actions: Read and write on
 // this repository only, plus the workflow and branch to run (production: build-blog-manual.yaml on
