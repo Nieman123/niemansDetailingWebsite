@@ -166,6 +166,8 @@ const optionIcons = {
   matte: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#24212e" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><g fill="currentColor" opacity=".35"><circle cx="10" cy="12" r=".9"/><circle cx="13" cy="8.5" r=".9"/><circle cx="22" cy="11" r=".9"/><circle cx="9.5" cy="20" r=".9"/><circle cx="22.5" cy="21" r=".9"/><circle cx="17" cy="25" r=".9"/></g></svg>',
   ceramic: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l10 4v8c0 6.5-4.3 11.6-10 14-5.7-2.4-10-7.5-10-14V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 16.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   sealant: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l10 4v8c0 6.5-4.3 11.6-10 14-5.7-2.4-10-7.5-10-14V7z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9.5l1.9 4 4.3.5-3.2 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.2-3 4.3-.5z" fill="currentColor"/></svg>',
+  wash: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c5 6.2 8.5 10.4 8.5 15a8.5 8.5 0 0 1-17 0C7.5 14.4 11 10.2 16 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.8 19.5a4.4 4.4 0 0 0 3.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  detail: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 12h4l2-3h6l2 3h3v4h3v8h-3v2H12l-4-4H6v-7h2z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 5h8M17 5v4M3 15v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   none: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 21c-2.8 0-5-2-5-4.6 0-2.3 1.8-4.2 4.1-4.5C8.8 8.5 11.7 6 15.2 6c3.3 0 6.1 2.2 6.9 5.3h.4c3 0 5.5 2.2 5.5 4.9S25.5 21 22.5 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   refresh: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.5 5.5a9.5 9.5 0 1 0 4 13.6 8 8 0 0 1-4-13.6z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
 };
@@ -184,6 +186,7 @@ function renderCustomize() {
   const pitch = [
     offers.includes("tireShine") ? "your tire finish" : "",
     offers.includes("protection") ? "paint protection" : "",
+    offers.includes("engine") ? "engine bay cleaning" : "",
     offers.includes("odor") ? "an overnight odor treatment" : "",
   ].filter(Boolean);
   const list = pitch.length > 1 ? pitch.slice(0, -1).join(", ") + (pitch.length > 2 ? "," : "") + " and " + pitch.at(-1) : pitch[0];

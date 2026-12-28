@@ -21,7 +21,7 @@ import {
 import { bookingIdFor, clientChanges, clientEmail, findClientForJob, saveCustomerEmail, saveJobToClient, type ClientJob } from "./appointment-clients";
 import { ItemError, catalogItems, itemInvoiceLines, itemSummary, itemsOf, parseOwnerItems, type AppointmentItem } from "./appointment-items";
 import { GiftCardError, changeGiftCard, readGiftCard } from "./gift-card-model";
-import { OptionsError, availableGroups, optionInvoiceLines, optionsCents, optionsSummary, optionsView, parseOptions, type DetailOptions } from "./appointment-options";
+import { OptionsError, availableGroups, optionInvoiceLines, optionsCents, optionsSummary, optionsView, parseOptions, sameOptions, withoutBookedEngine, type DetailOptions } from "./appointment-options";
 import { ReceiptError, appointmentReceiptPdf, emailAppointmentReceipt, receiptEmailContent } from "./appointment-receipt";
 import { defaultTaxSettings, parseTaxSettings, taxLineLabel, taxOn, taxPortion, taxRateLabel, type TaxSettings } from "./appointment-tax";
 
@@ -777,7 +777,8 @@ async function changeAppointment(db: Firestore, uid: string, id: string, action:
           appointment.end !== previous.end || appointment.start !== previous.start) throw new AppointmentError(409, "status_changed");
       const { items, end, estimateCents } = serviceChange!;
       const summary = itemSummary(items);
-      const update = { items, service: summary.service, vehicle: summary.vehicle || appointment.vehicle, estimateCents, end,
+      const detailOptions = withoutBookedEngine({ ...appointment, items });
+      const update = { items, ...(detailOptions ? { detailOptions } : {}), service: summary.service, vehicle: summary.vehicle || appointment.vehicle, estimateCents, end,
         ...(end !== appointment.end && appointment.linkHash ? { linkExpiresAt: end + 30 * DAY } : {}),
         ...(end !== appointment.end && allowOverlap ? { overlapApproved: true } : {}),
         ...calendarUpdate(now) };
@@ -1219,7 +1220,7 @@ async function saveDetailOptions(db: Firestore, id: string, body: Record<string,
     try { picked = parseOptions(body.options, availableGroups(appointment)); }
     catch (error) { throw error instanceof OptionsError ? new AppointmentError(400, error.code) : error; }
     const previous = appointment.detailOptions;
-    if (previous && (["tireShine", "protection", "odor"] as const).every(group => previous[group] === picked[group])) return { appointment, changed: false };
+    if (previous && sameOptions(previous, picked)) return { appointment, changed: false };
     const delta = optionsCents(picked) - optionsCents(previous);
     const detailOptions: DetailOptions = { ...picked, savedAt: now, savedBy: "customer_link" };
     const update = {
