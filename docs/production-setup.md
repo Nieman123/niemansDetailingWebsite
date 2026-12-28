@@ -12,7 +12,7 @@ There are two stages:
 | Workflow | Runs when | What it does |
 | --- | --- | --- |
 | `Deploy production` (`deploy.yaml`) | Every push to `main`, or manually from Actions on `main` | Checks secrets, builds and unit-tests Functions, runs the appointment API against emulators, builds images and the blog, runs Lighthouse (report only), deploys Functions + Firestore rules/indexes, deploys Hosting, then smoke-tests the live site. Any failure before the deploy steps stops the release. |
-| `Publish blog and site copy to production` (`build-blog-manual.yaml`) | Automatically when you publish in `/admin/content`, or manually from Actions on `main` | Rebuilds the blog from production Firestore, writes the published site copy into the pages, and redeploys Hosting only. Run it by hand after publishing posts in `/admin/blog`. |
+| `Publish blog and site copy to production` (`build-blog-manual.yaml`) | Automatically when you publish in `/admin/content` or `/admin/blog`, or manually from Actions on `main` | Rebuilds the blog from production Firestore, writes the published site copy into the pages, and redeploys Hosting only. Run it by hand after publishing posts in `/admin/blog`. |
 | `Deploy Firebase staging` (`deploy-staging.yaml`) | Every push to `staging` | Unchanged except for the image cache. |
 
 Both production workflows share one concurrency group, so they never deploy at the same time. Optimized images are cached between runs and only changed images are rebuilt.
@@ -113,7 +113,7 @@ The Firebase web key (`AIzaSyBgUnt…` in `firebase-config.mjs`) is a different 
 
 ## 6. Publishing blog posts
 
-After publishing a post in `/admin/blog`, run **Actions → Publish blog and site copy to production → Run workflow** on `main`. A normal deploy also rebuilds the blog.
+Publishing, updating, unpublishing or deleting a live post in `/admin/blog` starts **Publish blog and site copy to production** by itself, once `APPOINTMENT_SITE_REBUILD_CONFIG` is set (section 7b). Saving a draft doesn't. If the page says the rebuild didn't start, run that workflow from **Actions** on `main`. A normal deploy also rebuilds the blog.
 
 ## 7. Turning on appointments
 
@@ -147,7 +147,7 @@ Create each as a secret with one version whose value is the JSON shown.
 | `APPOINTMENT_GOOGLE_CONFIG` | `{"clientId":"…","clientSecret":"…","refreshToken":"…","detailingId":"…","personalId":"…","plutoId":"…"}` | An OAuth client (type Web) in the production project, authorized with offline access for `https://www.googleapis.com/auth/calendar.events` and `https://www.googleapis.com/auth/calendar.events.freebusy` by the owner of your real calendars. **Publish the OAuth consent screen to production**, or the refresh token expires after 7 days. Calendar IDs are under each calendar's Settings → Integrate calendar. Set them to America/New_York. |
 | `APPOINTMENT_EMAIL_CONFIG` | `{"apiKey":"re_…","from":"Nieman's Detailing <appointments@niemansdetailing.com>"}` | Resend: add and verify the `niemansdetailing.com` domain (it gives you DNS records to add), then create an API key with sending access. `testRecipients` is not needed in production. |
 | `EXPENSES_ANTHROPIC_CONFIG` (optional) | `{"apiKey":"sk-ant-…"}` | Lets `/admin/expenses` read receipts with Claude. console.anthropic.com → Settings → API keys. Without it, expenses and mileage still work, but receipts must be typed in. Also enable the **Routes API** (APIs & Services) so job mileage is measured; it signs in as the Functions runtime account, so it needs no key. |
-| `APPOINTMENT_SITE_REBUILD_CONFIG` (optional) | `{"token":"github_pat_…","repo":"Nieman123/niemansDetailingWebsite","workflow":"build-blog-manual.yaml","ref":"main"}` | Lets **Publish** in `/admin/content` rebuild the site, so search engines see the new copy in the page itself. GitHub → Settings → Developer settings → Fine-grained tokens: this repository only, permission **Actions: Read and write**, nothing else. Without it, publishing still updates the site for visitors, and the HTML catches up on the next deploy. |
+| `APPOINTMENT_SITE_REBUILD_CONFIG` (optional) | `{"token":"github_pat_…","repo":"Nieman123/niemansDetailingWebsite","workflow":"build-blog-manual.yaml","ref":"main"}` | Lets `/admin/content` and `/admin/blog` rebuild the site when you publish, so new posts go live and search engines see new copy in the page itself. GitHub → Settings → Developer settings → Fine-grained tokens: this repository only, permission **Actions: Read and write**, nothing else. Without it, site copy still updates for visitors, but blog posts wait until you run the workflow or deploy. |
 
 ### 7c. Stripe restricted key
 

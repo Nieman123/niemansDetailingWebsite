@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import stripe from '../functions/lib/appointment-stripe.js';
 import booking from '../functions/lib/appointment-booking.js';
+import detailOptions from '../functions/lib/appointment-options.js';
 import items from '../functions/lib/appointment-items.js';
 import calendarSync from '../functions/lib/appointment-calendar.js';
 import emailTemplate from '../functions/lib/appointment-email-template.js';
@@ -65,6 +66,32 @@ assert.deepEqual(engineCents(['full'], ['engine_bay', 1]), [12_000], 'a full det
 const { pricesFor, isFullDetail } = await import('../public/scripts/bundle-price.mjs');
 assert.deepEqual([pricesFor(engine).sedan, pricesFor(engine, true).sedan, pricesFor(custom, true)], [12_000, 5_000, custom.vehiclePrices], 'the booking page shows what the server charges');
 assert(isFullDetail({ name: 'The Works (Full Detail)' }) && !isFullDetail({ name: 'Maintenance Detail' }) && !isFullDetail(undefined));
+// "Customize your detail": a full detail includes the engine bay wash and offers the detail for $50.
+const groupIds = appointment => detailOptions.availableGroups(appointment).join();
+const full = { name: 'The Works (Full Detail)', vehicleIndex: 0, vehicle: 'Ford Explorer' };
+const engineItem = { name: 'Engine Bay Detail', vehicleIndex: 0 };
+const quickItem = { name: 'Quick Once Over', vehicleIndex: 0 };
+assert.equal(groupIds({ service: 'Full Detail' }), 'tireShine,protection,engine,odor');
+assert.equal(groupIds({ service: '', items: [full, engineItem] }), 'tireShine,protection,odor', 'already booked');
+assert.equal(groupIds({ service: 'Full Detail + Engine Bay Detail' }), 'tireShine,protection,odor');
+assert.equal(groupIds({ service: 'Quick Once Over' }), 'tireShine,protection', 'no engine bay wash without a full detail');
+assert.equal(groupIds({ service: '', items: [full, { ...full, vehicleIndex: 1 }] }), 'tireShine,protection,odor', 'unclear which engine bay');
+const twoCars = { service: '', items: [full, { ...quickItem, vehicleIndex: 1 }], status: 'confirmed', start: Date.now() + 86_400_000 };
+assert.equal(detailOptions.optionsView(twoCars).optionGroups.find(group => group.id === 'engine').detail, 'For your Ford Explorer.');
+const enginePick = { ...detailOptions.parseOptions({ tireShine: 'gloss', protection: 'sealant', engine: 'detail', odor: 'none' }, ['tireShine', 'protection', 'engine', 'odor']), savedAt: 1, savedBy: 'x' };
+assert.equal(detailOptions.optionsCents(enginePick), 12_500);
+assert.equal(detailOptions.optionsSummary(enginePick), 'High Gloss tires · Premium Sealant (+$75) · Engine Bay Detail (+$50)');
+assert.deepEqual(detailOptions.optionInvoiceLines({ detailOptions: enginePick }).at(-1), { description: 'Engine Bay Detail', cents: 5_000 });
+const beforeEngine = { tireShine: 'gloss', protection: 'ceramic', odor: 'none', cents: {}, savedAt: 1, savedBy: 'x' };
+const included = { tireShine: 'gloss', protection: 'ceramic', engine: 'wash', odor: 'none', cents: {} };
+assert(detailOptions.sameOptions(beforeEngine, included) && !detailOptions.sameOptions(beforeEngine, { ...included, engine: 'detail' }));
+// Booking the engine bay detail as a service replaces the upgrade, and the owner's estimate follows the same rule.
+const { engineUpgradeBooked } = await import('../public/scripts/bundle-price.mjs');
+for (const [rows, dropped] of [[[full], false], [[full, engineItem], true], [[quickItem], false], [[full, { ...engineItem, vehicleIndex: 1 }], false]]) {
+  const next = detailOptions.withoutBookedEngine({ service: '', items: rows, detailOptions: enginePick });
+  assert.equal(!!next, dropped); assert.equal(engineUpgradeBooked(rows), dropped);
+  if (next) assert.deepEqual([next.cents, next.engine], [{ protection: 7_500 }, undefined]);
+}
 assert.equal(booking.bookingSlots(settings, '2027-01-18', service, now)[0], Date.parse('2027-01-18T14:00:00Z'));
 assert.equal(booking.bookingSlots({ ...settings, blockedDates: ['2027-01-18'] }, '2027-01-18', service, now).length, 0);
 assert.equal(booking.bookingSlots(settings, '2027-01-19', service, now).length, 0);

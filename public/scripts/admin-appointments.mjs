@@ -6,7 +6,7 @@ import { appointmentMoney, appointmentRequest, appointmentTime, detailOptionsTex
 import { servicePicker } from "./service-picker.mjs?v=20261223";
 import { jobPhotoBoard } from "./appointment-photos.mjs?v=20261205b";
 import { itemLines, itemTotals, itemsEditor } from "./booking-items.mjs?v=20261223";
-import { pricesFor } from "./bundle-price.mjs";
+import { engineUpgradeBooked, pricesFor } from "./bundle-price.mjs?v=20261228";
 import { clearJobNotes, hasUnsavedJobNotes, jobScreen, jobWorkspace, privateNotesCard, rescheduleWorkspace, setupBookingSettings, setupFollowUpSettings, setupTaxSettings, statusLabels } from "./appointment-admin-tools.mjs?v=20261223";
 
 const byId = id => document.getElementById(id);
@@ -364,7 +364,8 @@ function servicesEditor(record) {
       const now = itemTotals(items);
       if (!lengthTouched) fillDurationSelect(length, Math.max(15, currentLength + now.minutes - original.minutes));
       if (!estimateTouched) {
-        const cents = record.estimateCents == null ? now.cents : record.estimateCents + (now.cents ?? 0) - (original.cents ?? 0);
+        const cents = record.estimateCents == null ? now.cents : record.estimateCents + (now.cents ?? 0) - (original.cents ?? 0)
+          - (engineUpgradeBooked(items) ? record.detailOptions?.cents?.engine ?? 0 : 0);
         estimate.value = cents == null ? "" : (Math.max(0, cents) / 100).toFixed(2);
       }
     },

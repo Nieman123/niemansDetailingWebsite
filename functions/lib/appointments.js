@@ -745,7 +745,8 @@ async function changeAppointment(db, uid, id, action, body) {
                 throw new AppointmentError(409, "status_changed");
             const { items, end, estimateCents } = serviceChange;
             const summary = (0, appointment_items_1.itemSummary)(items);
-            const update = { items, service: summary.service, vehicle: summary.vehicle || appointment.vehicle, estimateCents, end,
+            const detailOptions = (0, appointment_options_1.withoutBookedEngine)({ ...appointment, items });
+            const update = { items, ...(detailOptions ? { detailOptions } : {}), service: summary.service, vehicle: summary.vehicle || appointment.vehicle, estimateCents, end,
                 ...(end !== appointment.end && appointment.linkHash ? { linkExpiresAt: end + 30 * DAY } : {}),
                 ...(end !== appointment.end && allowOverlap ? { overlapApproved: true } : {}),
                 ...calendarUpdate(now) };
@@ -1231,7 +1232,7 @@ async function saveDetailOptions(db, id, body) {
             throw error instanceof appointment_options_1.OptionsError ? new AppointmentError(400, error.code) : error;
         }
         const previous = appointment.detailOptions;
-        if (previous && ["tireShine", "protection", "odor"].every(group => previous[group] === picked[group]))
+        if (previous && (0, appointment_options_1.sameOptions)(previous, picked))
             return { appointment, changed: false };
         const delta = (0, appointment_options_1.optionsCents)(picked) - (0, appointment_options_1.optionsCents)(previous);
         const detailOptions = { ...picked, savedAt: now, savedBy: "customer_link" };
@@ -2355,9 +2356,11 @@ async function handleAppointments(db, auth, req, res, action) {
             });
         }
         else {
-            const uid = await adminUid(db, auth, req, action.startsWith("cms-"));
+            const uid = await adminUid(db, auth, req, action.startsWith("cms-") || action === "blog-rebuild");
             if (action.startsWith("cms-"))
                 result = await (0, appointment_content_1.manageSiteContent)(db, uid, action, body);
+            else if (action === "blog-rebuild")
+                result = await (0, appointment_content_1.rebuildSite)(db);
             else if (action === "context")
                 result = await appointmentContext(db, body);
             else if (action === "admin-availability") {
