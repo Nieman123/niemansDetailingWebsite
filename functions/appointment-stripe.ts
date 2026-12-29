@@ -258,3 +258,12 @@ export function verifyStripeEvent(raw: Buffer, signature: string, secret: string
       typeof event.data?.object?.id === "string" ? event : null;
   } catch { return null; }
 }
+
+// One page of the account's balance transactions (payments, refunds, payouts, Stripe's own charges), oldest
+// fees included, for counting Stripe fees as expenses. Needs read access to Balance on a restricted key.
+export function stripeBalancePage(config: StripeConfig, input: { since: number; until: number; after?: string }) {
+  const query = new URLSearchParams({ limit: "100", "created[gte]": String(input.since), "created[lt]": String(input.until) });
+  if (input.after) query.set("starting_after", input.after);
+  return stripeRequest<{ data: Array<{ id: string; type: string; amount: number; fee: number; currency: string; created: number; description?: string | null }>; has_more: boolean }>(
+    config, `balance_transactions?${query}`);
+}

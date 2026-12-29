@@ -14,6 +14,7 @@ exports.linesFromReading = linesFromReading;
 exports.parseRecurring = parseRecurring;
 exports.recurringDates = recurringDates;
 exports.yearSummary = yearSummary;
+exports.stripeFeeDays = stripeFeeDays;
 class ExpenseError extends Error {
     constructor(status, code) {
         super(code);
@@ -251,3 +252,28 @@ function yearSummary(input) {
 const deductible = (category) => exports.CATEGORIES[category].line !== null;
 exports.deductible = deductible;
 const lineOrder = (line) => parseFloat(line) + (/[a-z]$/.test(line) ? (line.charCodeAt(line.length - 1) - 96) / 100 : 0);
+// Stripe charges for its own products (Billing, Radar, Tax, currency conversion) as transactions of their own.
+const STRIPE_CHARGE_TYPES = new Set(["stripe_fee", "stripe_fx_fee"]);
+const dollars = (cents) => `$${(Math.abs(cents) / 100).toFixed(2)}`;
+// One fee line per Stripe transaction that cost something, grouped by the Eastern day it happened.
+// Card processing fees come on the payment itself; a returned fee (a won dispute) is a negative line.
+function stripeFeeDays(transactions, dayOf) {
+    const days = new Map();
+    for (const item of [...transactions].sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))) {
+        if (item.currency !== "usd")
+            continue;
+        const own = STRIPE_CHARGE_TYPES.has(item.type);
+        const cents = own ? -item.amount : item.fee;
+        if (!Number.isInteger(cents) || cents === 0)
+            continue;
+        // Payment descriptions start with the business name ("Nieman's Detailing invoice 1042"), which says nothing here.
+        const what = (0, exports.text)(item.description, 90).replace(/^Nieman['’]s Detailing\s+/i, "");
+        const description = own ? (what || "Stripe service fee")
+            : item.type === "payout" ? `Instant payout fee (${dollars(item.amount)})`
+                : item.type === "charge" || item.type === "payment" ? `Fee on ${dollars(item.amount)} payment${what ? ` · ${what}` : ""}`
+                    : `${what || item.type.replace(/_/g, " ")} (Stripe fee)`;
+        const date = dayOf(item.created * 1000);
+        days.set(date, [...(days.get(date) ?? []), { description: description.slice(0, 120), cents, category: "fees" }]);
+    }
+    return days;
+}

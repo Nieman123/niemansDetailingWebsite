@@ -48,7 +48,7 @@ export const mileageCents = (miles: number, rateTenths: number) => Math.round(mi
 export const metersToMiles = (meters: number) => Math.round(meters / 1609.344 * 10) / 10;
 
 export type ExpenseLine = { description: string; cents: number; category: Category };
-export type ExpenseSource = "telegram" | "upload" | "manual" | "recurring";
+export type ExpenseSource = "telegram" | "upload" | "manual" | "recurring" | "stripe";
 export type ExpenseRecord = {
   date: string; vendor: string; totalCents: number; taxCents: number; lines: ExpenseLine[];
   note: string; source: ExpenseSource;
@@ -56,6 +56,8 @@ export type ExpenseRecord = {
   status: "confirmed" | "review"; reviewReason?: string;
   receipt: { path: string; contentType: string } | null;
   recurringId?: string | null;
+  // Set on the daily Stripe fee expense. While it equals updatedAt, the owner hasn't edited the expense.
+  stripeSyncedAt?: number;
   createdAt: number; updatedAt: number; createdBy: string;
 };
 
@@ -262,3 +264,34 @@ export function yearSummary(input: SummaryInput) {
 // Gas and upkeep are covered by the mileage rate, and personal lines aren't business costs.
 export const deductible = (category: Category) => CATEGORIES[category].line !== null;
 const lineOrder = (line: string) => parseFloat(line) + (/[a-z]$/.test(line) ? (line.charCodeAt(line.length - 1) - 96) / 100 : 0);
+
+// ---------- Stripe fees ----------
+
+// The parts of a Stripe balance transaction that fees are worked out from.
+export type StripeBalanceTransaction = {
+  id: string; type: string; amount: number; fee: number; currency: string; created: number; description?: string | null;
+};
+// Stripe charges for its own products (Billing, Radar, Tax, currency conversion) as transactions of their own.
+const STRIPE_CHARGE_TYPES = new Set(["stripe_fee", "stripe_fx_fee"]);
+const dollars = (cents: number) => `$${(Math.abs(cents) / 100).toFixed(2)}`;
+
+// One fee line per Stripe transaction that cost something, grouped by the Eastern day it happened.
+// Card processing fees come on the payment itself; a returned fee (a won dispute) is a negative line.
+export function stripeFeeDays(transactions: StripeBalanceTransaction[], dayOf: (ms: number) => string) {
+  const days = new Map<string, ExpenseLine[]>();
+  for (const item of [...transactions].sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))) {
+    if (item.currency !== "usd") continue;
+    const own = STRIPE_CHARGE_TYPES.has(item.type);
+    const cents = own ? -item.amount : item.fee;
+    if (!Number.isInteger(cents) || cents === 0) continue;
+    // Payment descriptions start with the business name ("Nieman's Detailing invoice 1042"), which says nothing here.
+    const what = text(item.description, 90).replace(/^Nieman['’]s Detailing\s+/i, "");
+    const description = own ? (what || "Stripe service fee")
+      : item.type === "payout" ? `Instant payout fee (${dollars(item.amount)})`
+        : item.type === "charge" || item.type === "payment" ? `Fee on ${dollars(item.amount)} payment${what ? ` · ${what}` : ""}`
+          : `${what || item.type.replace(/_/g, " ")} (Stripe fee)`;
+    const date = dayOf(item.created * 1000);
+    days.set(date, [...(days.get(date) ?? []), { description: description.slice(0, 120), cents, category: "fees" }]);
+  }
+  return days;
+}

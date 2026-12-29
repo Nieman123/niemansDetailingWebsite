@@ -12,6 +12,7 @@ exports.findCheckoutAttempt = findCheckoutAttempt;
 exports.stripeMoneyChange = stripeMoneyChange;
 exports.stripeRefund = stripeRefund;
 exports.verifyStripeEvent = verifyStripeEvent;
+exports.stripeBalancePage = stripeBalancePage;
 const node_crypto_1 = require("node:crypto");
 const appointment_secrets_1 = require("./appointment-secrets");
 async function stripeConfig() {
@@ -249,4 +250,12 @@ function verifyStripeEvent(raw, signature, secret, now = Date.now()) {
     catch {
         return null;
     }
+}
+// One page of the account's balance transactions (payments, refunds, payouts, Stripe's own charges), oldest
+// fees included, for counting Stripe fees as expenses. Needs read access to Balance on a restricted key.
+function stripeBalancePage(config, input) {
+    const query = new URLSearchParams({ limit: "100", "created[gte]": String(input.since), "created[lt]": String(input.until) });
+    if (input.after)
+        query.set("starting_after", input.after);
+    return stripeRequest(config, `balance_transactions?${query}`);
 }

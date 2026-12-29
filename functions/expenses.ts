@@ -169,6 +169,8 @@ async function overview(db: Firestore, year: string) {
     db.collection("recurringExpenses").limit(200).get(), anthropicKey(), telegramStatus(db),
     db.collection("mileageQueue").limit(1).get(),
   ]);
+  const { stripeFeeStateRef } = await import("./expense-stripe");
+  const fees = (await stripeFeeStateRef(db).get()).data();
   const rateTenths = mileageRate(year, settings.mileageRates);
   return {
     year, today: today(),
@@ -176,6 +178,7 @@ async function overview(db: Firestore, year: string) {
     irsRates: IRS_MILEAGE_RATES, rateTenths,
     ai: { configured: !!key, hint: key ? `…${key.slice(-4)}` : "" },
     telegram, mileagePending: !queued.empty,
+    stripeFees: { checkedAt: fees?.checkedAt ?? null, synced: typeof fees?.through === "number", problem: fees?.lastError ? (/_40[13]:/.test(fees.lastError) ? "permission" : "error") : null },
     categories: CATEGORY_KEYS.map(key => ({ key, ...CATEGORIES[key] })),
     expenses: records.expenses.map(({ createdBy: _by, ...expense }) => expense),
     trips: records.trips,
@@ -403,6 +406,12 @@ export async function handleExpenses(db: Firestore, auth: Auth, req: Request, re
         const { FieldValue } = await import("firebase-admin/firestore");
         await recurringRef(db, expense.recurringId).set({ skipped: FieldValue.arrayUnion(expense.date) }, { merge: true });
       }
+      // Deleting a day of Stripe fees keeps it deleted.
+      if (expense.source === "stripe") {
+        const { FieldValue } = await import("firebase-admin/firestore");
+        const { stripeFeeStateRef } = await import("./expense-stripe");
+        await stripeFeeStateRef(db).set({ skipped: FieldValue.arrayUnion(expense.date) }, { merge: true });
+      }
       if (expense.receipt?.path) await getStorage().bucket().file(expense.receipt.path).delete({ ignoreNotFound: true });
       await expenseRef(db, id).delete();
       result = { id };
@@ -455,6 +464,10 @@ export async function handleExpenses(db: Firestore, auth: Auth, req: Request, re
       if (trip.kind === "jobs") await tripRef(db, id).set({ manualMiles: 0, updatedAt: Date.now() }, { merge: true });
       else await tripRef(db, id).delete();
       result = { id };
+    } else if (action === "sync-stripe-fees") {
+      const { syncStripeFees } = await import("./expense-stripe");
+      const synced = await syncStripeFees(db);
+      result = { days: synced.days, overview: await overview(db, yearOf(body.year)) };
     } else if (action === "rebuild-mileage") {
       const year = yearOf(body.year);
       const end = year === today().slice(0, 4) ? today() : `${year}-12-31`;
