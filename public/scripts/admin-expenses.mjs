@@ -164,12 +164,12 @@ function renderList() {
     const categories = [...new Set(expense.lines.map(line => categoryLabel(line.category)))];
     const personal = expense.lines.filter(line => line.category === "personal").reduce((sum, line) => sum + line.cents, 0);
     const pill = (label, state) => { const node = el("span", { className: "invoice-pill", textContent: label }); node.dataset.state = state; return node; };
-    const pills = [expense.status === "review" ? pill("Check", "open") : null, expense.recurringId ? pill("Repeats", "void") : null].filter(Boolean);
+    const pills = [expense.status === "review" ? pill("Check", "open") : null, expense.recurringId ? pill("Repeats", "void") : null, expense.source === "stripe" ? pill("Automatic", "void") : null].filter(Boolean);
     row.append(
       el("span", { className: "invoice-row__main" },
         el("strong", { textContent: expense.vendor }),
         el("span", { textContent: [shortDate(expense.date), categories.slice(0, 2).join(", ") + (categories.length > 2 ? ` +${categories.length - 2}` : ""),
-          personal ? `${money(personal)} personal` : "", expense.receipt ? "" : expense.source === "recurring" ? "" : "No receipt"].filter(Boolean).join(" · ") })),
+          personal ? `${money(personal)} personal` : "", expense.receipt || ["recurring", "stripe"].includes(expense.source) ? "" : "No receipt"].filter(Boolean).join(" · ") })),
       el("span", { className: "invoice-row__amount" }, el("strong", { textContent: money(expense.totalCents) }), ...pills));
     return row;
   }));
@@ -314,6 +314,12 @@ function renderSettings() {
   byId("ai-status").textContent = data.ai.configured
     ? `On. Claude is reading your receipts with the key ending ${data.ai.hint.replace("…", "")} from Google Secret Manager. Each receipt costs a few cents on your Anthropic account.`
     : "Off. Add your Claude API key to Google Secret Manager as EXPENSES_ANTHROPIC_CONFIG, with the value {\"apiKey\":\"sk-ant-…\"}. It’s picked up within a minute, no redeploy needed.";
+  const fees = data.stripeFees ?? {};
+  byId("stripe-fee-status").textContent = fees.problem === "permission"
+    ? "Waiting on Stripe. Your site’s Stripe key can’t read your balance yet: in Stripe, go to Developers → API keys, edit the site’s restricted key, set Balance to Read, then press Check Stripe now."
+    : fees.problem === "error" ? "Stripe didn’t answer last time. It tries again every morning, or press Check Stripe now."
+      : fees.synced ? "On. Every morning, the fees Stripe took from deposits, balances, invoices and gift cards are added as a “Stripe” expense under Payment fees. Nothing to enter."
+        : "Every morning, the fees Stripe took from your payments are added as a “Stripe” expense under Payment fees, starting with this year so far.";
   byId("telegram-status").textContent = !data.telegram.available
     ? "The Telegram bot that sends your booking alerts isn’t set up on this site, so this isn’t available here."
     : data.telegram.connected ? `On. Text a receipt photo, screenshot or PDF to your bot and it’s logged. You can also text “trip Lowe’s Arden” to log a supply run.`
@@ -469,7 +475,8 @@ function openExpense(id) {
   review.hidden = expense?.status !== "review";
   review.replaceChildren(el("strong", { textContent: "Give this one a quick check" }), el("span", { textContent: `${expense?.reviewReason || ""} Saving marks it checked.` }));
   byId("delete-expense").hidden = !expense;
-  byId("edit-status").textContent = expense?.recurringId ? "This is a repeating cost. Deleting it skips just this one." : "";
+  byId("edit-status").textContent = expense?.recurringId ? "This is a repeating cost. Deleting it skips just this one."
+    : expense?.source === "stripe" ? "Added from Stripe automatically. If you edit or delete it, it stays the way you leave it." : "";
   renderTotals();
   showReceipt(expense);
   show("edit");
@@ -563,6 +570,19 @@ byId("expense-settings").onsubmit = async event => {
     renderAll();
     status.textContent = "Saved.";
   } catch (error) { status.textContent = explain(error); }
+};
+byId("sync-stripe-fees").onclick = async () => {
+  const button = byId("sync-stripe-fees");
+  const status = byId("stripe-fee-form-status");
+  button.disabled = true;
+  status.textContent = "Checking Stripe…";
+  try {
+    const { days, overview } = await request("sync-stripe-fees", { year });
+    data = overview;
+    renderAll();
+    status.textContent = data.stripeFees?.problem ? "" : days ? `Added fees for ${days} day${days === 1 ? "" : "s"}.` : "All caught up.";
+  } catch (error) { status.textContent = explain(error); }
+  button.disabled = false;
 };
 byId("connect-telegram").onclick = async () => {
   const status = byId("telegram-form-status");

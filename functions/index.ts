@@ -78,7 +78,9 @@ export const expenseMaintenance = onSchedule({
   const now = Date.now();
   const rechecked = await queueJobDays(db, easternDate(now - 7 * 86_400_000), easternDate(now));
   const routed = await drainMileageQueue(db, 60);
-  logger.info("Expense maintenance finished", { posted, rechecked, routed });
+  const { syncStripeFees } = await import("./expense-stripe");
+  const stripeFees = await syncStripeFees(db, now).catch(error => ({ days: 0, error: error instanceof Error ? error.message : String(error) }));
+  logger.info("Expense maintenance finished", { posted, rechecked, routed, stripeFees });
 });
 
 // When a job is finished (or a finished job moves, changes address or becomes a drop-off), that day's mileage is worked out again.
