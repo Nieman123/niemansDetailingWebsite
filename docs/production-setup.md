@@ -160,6 +160,7 @@ In the Stripe Dashboard switch to **live mode**, then Developers â†’ API keys â†
 | Charges | **Read** | Confirm refunds reported by the webhook |
 | Disputes | **Read** | Confirm dispute events |
 | PaymentIntents | **Read** | Match a payment to its appointment |
+| Balance | **Read** | Count Stripe's fees as expenses (Expenses page, added daily) |
 
 Leave everything else at **None**. Line items are created inline, so Products and Prices are not needed. The webhook is created in the Dashboard, so Webhook Endpoints is not needed.
 

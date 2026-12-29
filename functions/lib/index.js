@@ -112,7 +112,9 @@ exports.expenseMaintenance = (0, scheduler_1.onSchedule)({
     const now = Date.now();
     const rechecked = await queueJobDays(db, easternDate(now - 7 * 86400000), easternDate(now));
     const routed = await drainMileageQueue(db, 60);
-    firebase_functions_1.logger.info("Expense maintenance finished", { posted, rechecked, routed });
+    const { syncStripeFees } = await Promise.resolve().then(() => __importStar(require("./expense-stripe")));
+    const stripeFees = await syncStripeFees(db, now).catch(error => ({ days: 0, error: error instanceof Error ? error.message : String(error) }));
+    firebase_functions_1.logger.info("Expense maintenance finished", { posted, rechecked, routed, stripeFees });
 });
 // When a job is finished (or a finished job moves, changes address or becomes a drop-off), that day's mileage is worked out again.
 exports.mileageForFinishedJobs = (0, firestore_1.onDocumentWritten)({

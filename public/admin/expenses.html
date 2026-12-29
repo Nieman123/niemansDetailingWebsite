@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/styles/admin-health.css?v=20261221">
 <link rel="stylesheet" href="/styles/admin-reports.css?v=20261221">
 <link rel="stylesheet" href="/styles/admin-invoices.css?v=20261221">
-<link rel="stylesheet" href="/styles/admin-expenses.css?v=20261222">
+<link rel="stylesheet" href="/styles/admin-expenses.css?v=20261229">
   <link rel="manifest" href="/admin/appointments.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
   <script src="/scripts/admin-shell.js?v=20261221"></script>
@@ -180,6 +180,12 @@
           <p class="sub" id="ai-status"></p>
         </fieldset>
         <fieldset>
+          <legend>Stripe fees</legend>
+          <p class="sub" id="stripe-fee-status"></p>
+          <button class="btn secondary" type="button" id="sync-stripe-fees">Check Stripe now</button>
+          <p role="status" id="stripe-fee-form-status"></p>
+        </fieldset>
+        <fieldset>
           <legend>Text receipts to your Telegram bot</legend>
           <p class="sub" id="telegram-status"></p>
           <button class="btn secondary" type="button" id="connect-telegram">Turn on receipts by text</button>
@@ -190,7 +196,7 @@
 
     <div class="expense-print" id="print-sheet" aria-hidden="true"></div>
   </main>
-  <script type="module" src="/scripts/admin-expenses.mjs?v=20261215"></script>
+  <script type="module" src="/scripts/admin-expenses.mjs?v=20261229"></script>
 <script type="module" src="/scripts/workspace.mjs?v=20261222"></script>
 <script type="module" src="/scripts/address-autocomplete.mjs?v=20261122"></script>
 </body>

@@ -198,6 +198,8 @@ async function overview(db, year) {
         db.collection("recurringExpenses").limit(200).get(), (0, expense_ai_1.anthropicKey)(), telegramStatus(db),
         db.collection("mileageQueue").limit(1).get(),
     ]);
+    const { stripeFeeStateRef } = await Promise.resolve().then(() => __importStar(require("./expense-stripe")));
+    const fees = (await stripeFeeStateRef(db).get()).data();
     const rateTenths = (0, expense_model_1.mileageRate)(year, settings.mileageRates);
     return {
         year, today: today(),
@@ -205,6 +207,7 @@ async function overview(db, year) {
         irsRates: expense_model_1.IRS_MILEAGE_RATES, rateTenths,
         ai: { configured: !!key, hint: key ? `…${key.slice(-4)}` : "" },
         telegram, mileagePending: !queued.empty,
+        stripeFees: { checkedAt: fees?.checkedAt ?? null, synced: typeof fees?.through === "number", problem: fees?.lastError ? (/_40[13]:/.test(fees.lastError) ? "permission" : "error") : null },
         categories: expense_model_1.CATEGORY_KEYS.map(key => ({ key, ...expense_model_1.CATEGORIES[key] })),
         expenses: records.expenses.map(({ createdBy: _by, ...expense }) => expense),
         trips: records.trips,
@@ -456,6 +459,12 @@ async function handleExpenses(db, auth, req, res, action) {
                 const { FieldValue } = await Promise.resolve().then(() => __importStar(require("firebase-admin/firestore")));
                 await recurringRef(db, expense.recurringId).set({ skipped: FieldValue.arrayUnion(expense.date) }, { merge: true });
             }
+            // Deleting a day of Stripe fees keeps it deleted.
+            if (expense.source === "stripe") {
+                const { FieldValue } = await Promise.resolve().then(() => __importStar(require("firebase-admin/firestore")));
+                const { stripeFeeStateRef } = await Promise.resolve().then(() => __importStar(require("./expense-stripe")));
+                await stripeFeeStateRef(db).set({ skipped: FieldValue.arrayUnion(expense.date) }, { merge: true });
+            }
             if (expense.receipt?.path)
                 await (0, storage_1.getStorage)().bucket().file(expense.receipt.path).delete({ ignoreNotFound: true });
             await expenseRef(db, id).delete();
@@ -525,6 +534,11 @@ async function handleExpenses(db, auth, req, res, action) {
             else
                 await (0, expense_mileage_1.tripRef)(db, id).delete();
             result = { id };
+        }
+        else if (action === "sync-stripe-fees") {
+            const { syncStripeFees } = await Promise.resolve().then(() => __importStar(require("./expense-stripe")));
+            const synced = await syncStripeFees(db);
+            result = { days: synced.days, overview: await overview(db, yearOf(body.year)) };
         }
         else if (action === "rebuild-mileage") {
             const year = yearOf(body.year);

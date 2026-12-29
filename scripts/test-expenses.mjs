@@ -63,3 +63,29 @@ assert.equal(summary.profitCents, 100000 - 9545);
 assert.equal(summary.review, 1);
 assert.deepEqual(summary.scheduleC.map(row => row.line), ['9', '22', '24b']);
 console.log('expense checks passed');
+
+// Stripe fees: one line per transaction that cost something, grouped by Eastern day.
+{
+  const { stripeFeeDays } = require('../functions/lib/expense-model.js');
+  const { easternDate } = require('../functions/lib/appointment-booking.js');
+  const at = iso => Math.floor(Date.parse(iso) / 1000);
+  const days = stripeFeeDays([
+    { id: 'txn_2', type: 'charge', amount: 30000, fee: 900, currency: 'usd', created: at('2026-12-14T15:00:00Z'), description: "Nieman's Detailing invoice 1042" },
+    { id: 'txn_1', type: 'payment', amount: 5000, fee: 175, currency: 'usd', created: at('2026-12-14T14:00:00Z'), description: null },
+    // 11:30 PM Eastern on the 14th is still the 14th.
+    { id: 'txn_3', type: 'charge', amount: 10000, fee: 320, currency: 'usd', created: at('2026-12-15T04:30:00Z'), description: "Nieman's Detailing gift card" },
+    { id: 'txn_4', type: 'refund', amount: -5000, fee: 0, currency: 'usd', created: at('2026-12-15T16:00:00Z') },
+    { id: 'txn_5', type: 'stripe_fee', amount: -50, fee: 0, currency: 'usd', created: at('2026-12-15T17:00:00Z'), description: 'Radar fee' },
+    { id: 'txn_6', type: 'payout', amount: -20000, fee: 300, currency: 'usd', created: at('2026-12-15T18:00:00Z') },
+    { id: 'txn_7', type: 'charge', amount: 1000, fee: 59, currency: 'eur', created: at('2026-12-15T18:00:00Z') },
+  ], easternDate);
+  assert.deepEqual([...days.keys()], ['2026-12-14', '2026-12-15']);
+  const dec14 = days.get('2026-12-14');
+  assert.deepEqual(dec14.map(line => line.cents), [175, 900, 320], 'oldest first, the late-night payment counts on the 14th');
+  assert.equal(dec14[0].description, 'Fee on $50.00 payment');
+  assert.equal(dec14[1].description, 'Fee on $300.00 payment · invoice 1042');
+  assert(dec14.every(line => line.category === 'fees'));
+  assert.deepEqual(days.get('2026-12-15').map(line => [line.description, line.cents]), [['Radar fee', 50], ['Instant payout fee ($200.00)', 300]],
+    'refunds with no fee and other currencies add nothing');
+}
+console.log('stripe fee checks passed');
